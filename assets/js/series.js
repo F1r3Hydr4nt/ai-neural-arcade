@@ -72,7 +72,7 @@ export const TUTORIALS = [
   { n: 21, part: 4, slug: '21-gravity', title: 'Rediscovering gravity', icon: '🪐', ready: true,
     tagline: 'A model recovers the law of gravitation from simulated orbits.',
     concepts: ['AI for science', 'Discovering laws', 'Noise and evidence'] },
-  { n: 22, part: 5, slug: '22-black-boxes', title: 'Opening the black boxes', icon: '🔦', ready: false,
+  { n: 22, part: 5, slug: '22-black-boxes', title: 'Opening the black boxes', icon: '🔦', ready: true,
     tagline: 'The earlier models are examined for what they learned and how they fail.',
     concepts: ['Interpretability', 'Safety', 'Fairness', 'Human-AI interaction'] },
   { n: 23, part: 5, slug: '23-general', title: 'How general is it?', icon: '🌐', ready: false,
