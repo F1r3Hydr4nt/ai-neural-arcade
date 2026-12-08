@@ -14,10 +14,11 @@ The series teaches the main methods and applications of AI through 23 interactiv
 | 4. Applications | 13 to 21 | Language, vision, speech, audio, multimodal, decision and action, science |
 | 5. Cross-cutting fields | 22 and 23 | Interpretability, safety, fairness, human-AI interaction, generality |
 
-Three design decisions run through the whole series:
+Four design decisions run through the whole series:
 
 - **Controls only.** Learners never write code. Every tutorial uses train, pause, step and reset buttons plus sliders.
 - **Six doodle categories.** The drawings are bed, bird, cat, dog, house and tree, because these words appear in both the Quick, Draw! doodle dataset and the Speech Commands audio dataset.
+- **Comprehension (input) and Generation (output).** Every model is tagged by direction: comprehension takes an input and works out what it means, generation makes a new output, and some models do both. The pair is introduced on the landing page, with generation first named in tutorial 2 (painting), comprehension in tutorial 4 (naming doodles), and both joined in tutorial 5 (squeeze and redraw). Tutorials 13, 16, 17 and 18 then split their concepts along the same line.
 - **A pet whodunnit.** The mystery in tutorials 9, 10 and 12 has the cat, the dog and the bird as suspects and the bed, the house and the tree as locations, so the doodle recogniser can read drawn clues.
 
 Under each tutorial, every new concept is followed by a note in brackets saying how the tutorial introduces it.

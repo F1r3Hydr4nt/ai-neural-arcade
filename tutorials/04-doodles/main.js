@@ -13,7 +13,7 @@ const T = tutorialPage(4, {
   intro: 'Thousands of labelled doodles stream past a network. It learns to name each one. Then you draw, and it guesses.',
   missions: [
     { concept: 'Supervised learning at scale', title: 'Six thousand examples',
-      html: '<p>In Pong, the neuron learned from a few recordings. Here it gets <b>6,000 labelled doodles</b>: each picture comes with the right answer.</p>',
+      html: '<p>In Pong, the neuron learned from a few recordings. Here it gets <b>6,000 labelled doodles</b>: each picture comes with the right answer.</p><p>Naming a drawing is <b>comprehension</b>: the model takes an input and works out what it means. Level 2 went the other way, with <b>generation</b>.</p>',
       try: 'Train until test accuracy hits 70%, then draw anything below.' },
     { concept: 'Deep networks', title: 'Stack the layers',
       html: '<p>A <b>deep network</b> stacks hidden layers. Each layer builds new features from the one before, like strokes into ears into cats.</p>',

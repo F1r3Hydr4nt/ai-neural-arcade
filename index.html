@@ -48,6 +48,9 @@
   .demo-wrap { display: grid; gap: 20px; align-items: center; grid-template-columns: 1fr; }
   @media (min-width: 900px) { .demo-wrap { grid-template-columns: 1.1fr 1fr; } }
   #neuron { width: 100%; aspect-ratio: 4/3; border-radius: var(--radius); background: #0a0c1c; box-shadow: inset 0 0 0 2px var(--line); touch-action: none; }
+  .io-grid { display: grid; gap: 16px; grid-template-columns: 1fr; }
+  @media (min-width: 720px) { .io-grid { grid-template-columns: 1fr 1fr; } }
+  .io-card h3 { margin-top: 12px; }
   footer.site { text-align: center; color: var(--ink-3); font-size: .85rem; padding: 24px 16px 40px; border-top: 1px solid var(--line); }
 </style>
 </head>
@@ -87,6 +90,16 @@
         <div id="demo-controls" style="display:grid;gap:4px"></div>
       </div>
     </div>
+  </section>
+
+  <section class="block" id="two-ways">
+    <h2>Two directions: in and out</h2>
+    <p class="lead">Almost every AI you will meet works in one of two directions, or both. Look for these badges on each level.</p>
+    <div class="io-grid">
+      <div class="panel io-card"><p class="io-chip io-comprehension"><span class="io-label">📥 Comprehension</span></p><h3>Input → meaning</h3><p class="note">The model takes something in and works out what it is: naming a doodle, reading the mood of a review, hearing a spoken word.</p></div>
+      <div class="panel io-card"><p class="io-chip io-generation"><span class="io-label">📤 Generation</span></p><h3>Meaning → output</h3><p class="note">The model makes something new: painting a picture, inventing a dinosaur name, writing the next word of a story.</p></div>
+    </div>
+    <p class="note" style="text-align:center;margin-top:16px">Many models do both. In level 5 one network squeezes a doodle down (comprehension) and redraws it (generation).</p>
   </section>
 
   <section class="block">

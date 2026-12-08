@@ -61,7 +61,7 @@
   <div class="reset"><button class="btn ghost small" id="reset" type="button">Reset my progress</button></div>
 </main>
 <script type="module">
-import { PARTS, TUTORIALS, loadProgress, resetProgress, el, topbar, tutorialUrl, toast } from './assets/js/arcade.js';
+import { PARTS, TUTORIALS, loadProgress, resetProgress, el, topbar, tutorialUrl, toast, ioChip } from './assets/js/arcade.js';
 topbar({ crumb: 'All levels' });
 function render() {
   const prog = loadProgress();
@@ -85,6 +85,7 @@ function render() {
         el('h3', {}, t.title),
         badge ? el('span', { class: 'badge' }, badge) : null,
         el('p', {}, t.tagline),
+        t.io ? el('div', { style: { gridColumn: '1 / -1', marginTop: '6px' } }, ioChip(t, { compact: true })) : null,
         el('div', { class: 'chips' }, t.concepts.map(c => el('span', {}, c))),
         t.ready && done ? el('div', { class: 'bar mini' }, el('span', { style: { width: `${100 * done / t.concepts.length}%` } })) : null));
     }

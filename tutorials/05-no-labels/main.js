@@ -19,7 +19,7 @@ const T = tutorialPage(5, {
       html: '<p>Every doodle has lost its label. <b>Unsupervised learning</b> finds structure anyway: here, similar doodles gather into six groups.</p><p>Only at the end do we peek at the real names.</p>',
       try: 'Let the groups settle, then flip “Reveal true labels”.' },
     { concept: 'Reconstruction error', title: 'Squeeze and redraw',
-      html: '<p>An <b>autoencoder</b> squeezes 196 pixels into a few numbers, then redraws the doodle from them. The <b>reconstruction error</b> measures how far the redraw is from the original.</p>',
+      html: '<p>An <b>autoencoder</b> squeezes 196 pixels into a few numbers, then redraws the doodle from them. The <b>reconstruction error</b> measures how far the redraw is from the original.</p><p>The squeeze is <b>comprehension</b> (input in) and the redraw is <b>generation</b> (output out), joined in one model.</p>',
       try: 'Press Train and cut the redraw error below 38%.' },
     { concept: 'Learned representations', title: 'Cat into dog',
       html: '<p>The bottleneck numbers are a <b>learned representation</b>: a short code for each doodle. Blend a cat’s code into a dog’s and the redraw morphs between them.</p>',

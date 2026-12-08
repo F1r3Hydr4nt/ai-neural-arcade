@@ -7,7 +7,7 @@ const LR_LOW = 0.003, LR_HIGH = 0.4; // zone edges for the learning-rate slider
 const ZONE_SECS = 4;                 // seconds of training needed in each extreme zone for mission 4
 
 const T = tutorialPage(2, {
-  intro: 'A network gets a pixel’s position and answers “ink” or “no ink”. Ask it about every pixel and you get a picture. Can it learn to paint a smiley?',
+  intro: 'A network gets a pixel’s position and answers “ink” or “no ink”. Ask it about every pixel and you get a picture. Can it learn to paint a smiley? This is your first taste of generation: a model making an output, here a picture.',
   missions: [
     { concept: 'Limits of one neuron', title: 'One neuron, one line',
       html: '<p>With no hidden neurons, the output neuron sees x and y directly. Whatever it learns, it can only ink one side of a <b>straight line</b>.</p>',

@@ -1,6 +1,6 @@
 // AI: Neural Arcade — shared UI toolkit for every page.
 // Import with: import { ... } from '../../assets/js/arcade.js';
-import { TUTORIALS, PARTS, byN } from './series.js';
+import { TUTORIALS, PARTS, byN, IO } from './series.js';
 
 /* ---------- Paths ---------- */
 // Root of the site, worked out from this module's URL so pages work under /ai-neural-arcade/ on Pages and locally.
@@ -200,7 +200,8 @@ export function tutorialPage(n, { missions = [], intro = '' } = {}) {
     el('section', { class: 'tut-hero' },
       el('div', { class: 'eyebrow' }, `Level ${t.n} · Part ${part.n}: ${part.scope}`),
       el('h1', {}, `${t.icon} ${t.title}`),
-      el('p', { class: 'lead' }, intro || t.tagline)),
+      el('p', { class: 'lead' }, intro || t.tagline),
+      ioChip(t)),
     el('section', { class: 'lab' }, main, side),
     el('footer', { class: 'tut-footer' },
       prev ? el('a', { class: 'btn ghost', href: tutorialUrl(prev) }, `← ${prev.n}. ${prev.title}`) : el('span'),
@@ -242,4 +243,11 @@ export function confetti(n = 120) {
   let f = 0; (function tick() { g.clearRect(0, 0, W, H); ps.forEach(p => { p.vy += .35; p.x += p.vx; p.y += p.vy; p.a += .2; g.save(); g.translate(p.x, p.y); g.rotate(p.a); g.fillStyle = p.c; g.fillRect(-p.r, -p.r / 2, p.r * 2, p.r); g.restore(); }); if (++f < 140) requestAnimationFrame(tick); else c.remove(); })();
 }
 
-export { TUTORIALS, PARTS, byN };
+/* ---------- Comprehension / Generation chip ---------- */
+export function ioChip(t, { compact = false } = {}) {
+  const k = IO[t.io]; if (!k) return null;
+  return el('p', { class: `io-chip io-${t.io}${compact ? ' compact' : ''}` },
+    el('span', { class: 'io-label' }, `${k.icon} ${k.label}`), compact ? null : el('span', { class: 'io-hint' }, k.hint));
+}
+
+export { TUTORIALS, PARTS, byN, IO };
