@@ -18,7 +18,7 @@ export const TUTORIALS = [
   { n: 3, part: 1, slug: '03-flappy', title: 'Evolving Flappy Bird', icon: '🐤', ready: true,
     tagline: 'A population of birds improves across generations.',
     concepts: ['Evolutionary optimisation', 'Swarm optimisation', 'Optimisation as separate from learning'] },
-  { n: 4, part: 1, slug: '04-doodles', title: 'Doodle recogniser', icon: '✏️', ready: false,
+  { n: 4, part: 1, slug: '04-doodles', title: 'Doodle recogniser', icon: '✏️', ready: true,
     tagline: 'A deep network names drawings from the six categories.',
     concepts: ['Supervised learning at scale', 'Deep networks', 'Overfitting and test sets', 'Inductive reasoning'] },
   { n: 5, part: 2, slug: '05-no-labels', title: 'Doodles with no labels', icon: '🧩', ready: false,

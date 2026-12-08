@@ -1,0 +1,54 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>4. Doodle recogniser · AI: Neural Arcade</title><meta name="theme-color" content="#0E1024">
+<link rel="stylesheet" href="../../assets/css/arcade.css">
+<style>
+  .stage-head { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .stage-head h3 { margin: 0; }
+  .feed-col, .ctl-col, .guess-col { display: grid; gap: 12px; align-content: start; }
+  .feed-stage { padding: 4px; }
+  .feed-stage .overlay { gap: 10px; font-size: 1.1rem; grid-auto-flow: column; }
+  .spinner { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--panel-2); border-top-color: var(--accent); animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .stat-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .stat-row .stat { padding: 8px 10px; min-width: 0; }
+  .stat-row .stat .k { white-space: nowrap; }
+  .stat-row .stat .v { font-size: 1.25rem; }
+  .stat.warn .v { color: var(--pink); }
+  .arch { margin: -6px 0 0; font-size: .8rem; color: var(--ink-3); }
+  .board-head { display: flex; justify-content: space-between; gap: 8px; font-size: .85rem; font-weight: 700; color: var(--ink-2); margin-top: 2px; }
+  .board-head .muted { font-weight: 600; font-size: .75rem; }
+  .board { display: grid; gap: 6px; margin-top: -4px; }
+  .brow, .grow { display: grid; grid-template-columns: 74px 1fr 44px; gap: 10px; align-items: center; font-size: .88rem; }
+  .brow .mono, .grow .mono { text-align: right; color: var(--ink-2); }
+  .brow.cur .blab { color: var(--accent); font-weight: 800; }
+  .brow.cur .blab::before { content: '▸ '; }
+  .bbar { height: 12px; border-radius: 99px; background: var(--bg-2); overflow: hidden; }
+  .bbar span { display: block; height: 100%; width: 0; background: var(--ink-3); border-radius: inherit; transition: width .3s ease; }
+  .brow.cur .bbar span { background: var(--accent); }
+  .note.small { font-size: .8rem; color: var(--ink-3); margin: -6px 0 0; }
+  .chart-head { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; justify-content: space-between; margin: 16px 0 8px; }
+  .chart-head h3 { margin: 0; font-size: 1.05rem; }
+  .gap-note { margin: 0; font-size: .85rem; font-weight: 700; color: var(--mint); }
+  .gap-note.warn { color: var(--pink); }
+  .draw-target { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-bottom: 12px; }
+  .draw-target .note { margin: 0; font-weight: 700; }
+  .target-seg button { min-height: 40px; padding: 6px 11px; }
+  .pad-col { display: grid; gap: 10px; justify-items: center; align-content: start; }
+  .pad-col .controls { width: 100%; max-width: 280px; }
+  .grow { grid-template-columns: 82px 1fr 44px; }
+  .grow .bbar span { background: var(--panel-2); background: var(--ink-3); }
+  .grow.top .glab { font-weight: 800; color: var(--ink); }
+  .grow.top .bbar span { background: var(--accent); }
+  .guesses { display: grid; gap: 7px; }
+  .verdict { margin: 0; min-height: 3em; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--bg-2); color: var(--ink-2); font-size: .95rem; }
+  .verdict.good { color: var(--ink); box-shadow: inset 0 0 0 2px var(--mint); }
+  .peek { display: flex; gap: 14px; flex-wrap: wrap; }
+  .peek figure { margin: 0; display: flex; gap: 10px; align-items: center; flex: 1 1 150px; }
+  .peek canvas { width: 56px; flex: none; border-radius: 8px; background: #0a0c1c; box-shadow: inset 0 0 0 1px var(--line); }
+  .peek figcaption { font-size: .8rem; color: var(--ink-3); }
+  .peek figcaption span { color: var(--ink-2); font-weight: 700; }
+  .credit { font-size: .82rem; color: var(--ink-3); margin-top: 18px; }
+</style>
+</head>
+<body><script type="module" src="main.js"></script></body></html>

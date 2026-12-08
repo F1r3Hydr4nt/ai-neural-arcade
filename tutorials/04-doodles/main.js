@@ -1,0 +1,273 @@
+// Level 4: Doodle recogniser. A small deep network learns to name doodles from six categories.
+import { tutorialPage, el, button, slider, stat, seg, makeCanvas, LineChart, Loop, toast } from '../../assets/js/arcade.js';
+import { loadDoodles, drawDoodle, drawingPad, CATEGORIES, EMOJI } from '../../assets/js/doodles.js';
+import { rng } from '../../assets/js/nn.js';
+import * as R from './recog.js';
+
+const SKY = '#6FB7FF', MINT = '#5EE6C9', PINK = '#FF6F91';
+const M1_ACC = 0.70;  // test accuracy needed before a drawing counts for mission 1
+const GAP = 0.25;     // train minus test accuracy that counts as overfitting (mission 3)
+const DEPTH_WIN = 0.04; // a 2+ layer network must beat the 0-layer score by this much (mission 2)
+
+const T = tutorialPage(4, {
+  intro: 'Thousands of labelled doodles stream past a network. It learns to name each one. Then you draw, and it guesses.',
+  missions: [
+    { concept: 'Supervised learning at scale', title: 'Six thousand examples',
+      html: '<p>In Pong, the neuron learned from a few recordings. Here it gets <b>6,000 labelled doodles</b>: each picture comes with the right answer.</p>',
+      try: 'Train until test accuracy hits 70%, then draw anything below.' },
+    { concept: 'Deep networks', title: 'Stack the layers',
+      html: '<p>A <b>deep network</b> stacks hidden layers. Each layer builds new features from the one before, like strokes into ears into cats.</p>',
+      try: 'Train with 0 hidden layers, then 2 or more. Beat the 0-layer score by 4 points.' },
+    { concept: 'Overfitting and test sets', title: 'Memorise or learn?',
+      html: '<p>The <b>test set</b> is 1,200 doodles the network never trains on. With too few examples it <b>memorises</b> them: training accuracy soars while test accuracy stalls.</p>',
+      try: 'Set Training doodles to 200 and train until the gap passes 25 points.' },
+    { concept: 'Inductive reasoning', title: 'One it has never seen',
+      html: '<p>Your drawing is not in the training data. Recognising it anyway is <b>generalising</b>: inferring a rule from examples. That is inductive reasoning.</p>',
+      try: 'Pick “cat” (or any animal), draw it, and get the network to name it.' },
+  ],
+});
+
+let accent;
+const getAccent = () => accent || (accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#FFB84D');
+const done = i => T.missions[i].classList.contains('done');
+const pct = v => Math.round(v * 100) + '%';
+
+/* ---------- State ---------- */
+let D = null, X = null;             // dataset and pooled 14×14 inputs
+let depth = 1, sizeIdx = R.TRAIN_SIZES.length - 1, seed = 1;
+let net = R.makeNet(depth, seed), trainIds = [], order = [], cursor = 0;
+let seen = 0, training = false, trainAcc = null, testAcc = null;
+const best = [null, null, null, null];  // best test accuracy per depth (0–3)
+const seenAt = [0, 0, 0, 0];             // most doodles seen by a network of that depth
+const feed = [];                        // recent {k, g} doodles from the stream
+let hasDrawing = false;
+
+/* ---------- Lab panel ---------- */
+const FW = 372, CELL = 62, FH = 2 * (CELL + 20);
+const feedCv = makeCanvas(FW, FH, { role: 'img', 'aria-label': 'The training stream: the latest labelled doodles. Under each one is its label and the network’s guess, with a tick if right and a cross if wrong.' });
+const overlay = el('div', { class: 'overlay', 'aria-live': 'polite' }, el('span', { class: 'spinner', 'aria-hidden': 'true' }), 'Loading 7,200 doodles…');
+const sSeen = stat('Seen', '0'), sTrain = stat('Train', '–'), sTest = stat('Test', '–'), sGap = stat('Gap', '–');
+const trainBtn = button('▶ Train', () => (training ? stopTrain() : startTrain()));
+const stepBtn = button('Step', () => { stopTrain(); trainBatch(); evalDirty = true; drawFeed(); }, 'ghost');
+const resetBtn = button('Reset', () => resetNet(true), 'ghost');
+[trainBtn, stepBtn, resetBtn].forEach(b => { b.disabled = true; });
+const depthSlider = slider({ label: 'Hidden layers', min: 0, max: 3, step: 1, value: depth, format: v => (v ? `${v} × ${R.WIDTH} neurons` : '0 (straight to answers)'), oninput: v => setDepth(v) });
+const sizeSlider = slider({ label: 'Training doodles', min: 0, max: R.TRAIN_SIZES.length - 1, step: 1, value: sizeIdx, format: v => R.TRAIN_SIZES[v].toLocaleString('en'), oninput: v => setSize(v) });
+const archEl = el('p', { class: 'arch mono' });
+const boardEl = el('div', { class: 'board', role: 'list', 'aria-label': 'Best test accuracy for each number of hidden layers' });
+const chartBox = el('div');
+const gapNote = el('p', { class: 'gap-note', 'aria-live': 'polite' });
+T.main.append(el('section', { class: 'panel' },
+  el('div', { class: 'stage-head' }, el('h3', {}, 'The training stream'), el('span', { class: 'pill' }, 'labelled doodles in, guesses out')),
+  el('div', { class: 'grid-2' },
+    el('div', { class: 'feed-col' },
+      el('div', { class: 'stage feed-stage' }, feedCv, overlay),
+      el('div', { class: 'stat-row' }, sSeen, sTrain, sTest, sGap),
+      el('div', { class: 'controls' }, trainBtn, stepBtn, resetBtn)),
+    el('div', { class: 'ctl-col' },
+      depthSlider, archEl,
+      el('div', { class: 'board-head' }, el('span', {}, 'Best test accuracy by depth'), el('span', { class: 'muted' }, 'scale 50–90%')),
+      boardEl,
+      sizeSlider,
+      el('p', { class: 'note small' }, 'The first hidden layer gives the big jump; extra layers add a little more here. Changing either slider starts a fresh network.'))),
+  el('div', { class: 'chart-head' }, el('h3', {}, 'Training vs test accuracy'), gapNote),
+  chartBox));
+const chart = new LineChart(chartBox, { series: [{ name: 'training doodles (seen in training)', color: getAccent() }, { name: 'test doodles (never trained on)', color: SKY }], yMin: 0, yMax: 100, height: 150, maxPoints: 300 });
+const boardRows = [0, 1, 2, 3].map(d => {
+  const fill = el('span'), val = el('span', { class: 'mono' }, '–');
+  const row = el('div', { class: 'brow', role: 'listitem' }, el('span', { class: 'blab' }, `${d} layer${d === 1 ? '' : 's'}`), el('div', { class: 'bbar' }, fill), val);
+  row.set = a => { val.textContent = a == null ? '–' : pct(a); fill.style.width = a == null ? '0' : `${Math.max(2, Math.min(100, (a - 0.5) / 0.4 * 100))}%`; };
+  boardEl.append(row); return row;
+});
+
+/* ---------- Drawing panel ---------- */
+const pad = drawingPad(280, { lineWidth: 16, onstroke: () => { hasDrawing = true; predictDrawing(true); } });
+pad.canvas.setAttribute('aria-label', 'Drawing pad. Draw a doodle with your finger or mouse.');
+const targetSeg = seg(CATEGORIES.map(c => `${EMOJI[c]} ${c}`), () => predictDrawing(true), 2);
+targetSeg.classList.add('target-seg');
+const clearBtn = button('Clear', () => { pad.clear(); hasDrawing = false; predictDrawing(false); }, 'ghost');
+const seesCv = makeCanvas(56, 56, { 'aria-hidden': 'true' }), nearCv = makeCanvas(56, 56, { 'aria-hidden': 'true' });
+const nearLab = el('span', {}, '–');
+const verdict = el('p', { class: 'verdict', 'aria-live': 'polite' }, 'Draw something on the pad.');
+const guessRows = CATEGORIES.map(c => {
+  const fill = el('span'), v = el('span', { class: 'mono' }, '–');
+  const row = el('div', { class: 'grow' }, el('span', { class: 'glab' }, `${EMOJI[c]} ${c}`), el('div', { class: 'bbar' }, fill), v);
+  row.set = (p, top) => { v.textContent = p == null ? '–' : pct(p); fill.style.width = p == null ? '0' : `${p * 100}%`; row.classList.toggle('top', !!top); };
+  return row;
+});
+T.main.append(el('section', { class: 'panel' },
+  el('div', { class: 'stage-head' }, el('h3', {}, 'Draw your own'), el('span', { class: 'pill' }, 'never seen before')),
+  el('div', { class: 'draw-target' }, el('span', { class: 'note' }, 'I’m drawing a:'), targetSeg),
+  el('div', { class: 'grid-2' },
+    el('div', { class: 'pad-col' }, pad.canvas, el('div', { class: 'controls' }, clearBtn)),
+    el('div', { class: 'guess-col' },
+      el('div', { class: 'guesses', role: 'list', 'aria-label': 'The network’s guesses' }, guessRows),
+      verdict,
+      el('div', { class: 'peek' },
+        el('figure', {}, seesCv, el('figcaption', {}, 'What it sees (14×14)')),
+        el('figure', {}, nearCv, el('figcaption', {}, 'Closest training doodle: ', nearLab)))))));
+T.main.append(el('p', { class: 'credit' }, 'Doodles from Google’s Quick, Draw! dataset (CC BY 4.0): 1,000 per category for training and 200 held back for testing. The network: 196 pixel inputs, 0–3 hidden layers of 32 ReLU neurons, 6 softmax outputs, trained with Adam in your browser.'));
+
+/* ---------- Training ---------- */
+function setupTrainIds() {
+  const n = R.TRAIN_SIZES[sizeIdx], r = rng(11);
+  // Balanced subset: the same number of each category.
+  const per = Math.floor(n / 6), byCls = CATEGORIES.map((_, c) => r.shuffle(D.train.filter(k => D.labels[k] === c)));
+  trainIds = byCls.flatMap(a => a.slice(0, per));
+  order = rng(seed).shuffle(trainIds.slice()); cursor = 0;
+}
+function trainBatch() {
+  const xs = [], ys = [];
+  for (let i = 0; i < R.BATCH; i++) {
+    if (cursor >= order.length) { rng(seed + seen).shuffle(order); cursor = 0; }
+    const k = order[cursor++]; xs.push(X[k]); ys.push(D.labels[k]);
+  }
+  net.trainBatch(xs, ys, { loss: 'xent', lr: R.LR });
+  seen += R.BATCH;
+  const k = order[(cursor + order.length - 1) % order.length];
+  feed.push({ k, g: R.guess(net, X[k]) }); if (feed.length > 12) feed.shift();
+}
+function startTrain() { if (!D) return; training = true; trainBtn.textContent = '⏸ Pause'; trainBtn.classList.add('active'); }
+function stopTrain() { training = false; trainBtn.textContent = '▶ Train'; trainBtn.classList.remove('active'); }
+function resetNet(newSeed) {
+  if (newSeed) seed++;
+  net = R.makeNet(depth, seed); seen = 0; trainAcc = testAcc = null; feed.length = 0;
+  if (D) setupTrainIds();
+  chart.reset(); evalStart(); evalDirty = true;
+  archEl.textContent = `196 pixels → ${Array(depth).fill(R.WIDTH).join(' → ')}${depth ? ' → ' : ''}6 answers`;
+  boardRows.forEach((r, d) => r.classList.toggle('cur', d === depth));
+  paintStats(); drawFeed(); predictDrawing(false);
+}
+function setDepth(v) { if (v === depth) return; depth = v; resetNet(false); flash(v ? `${v} hidden layer${v > 1 ? 's' : ''}: fresh network` : 'No hidden layers: fresh network'); }
+function setSize(v) { if (v === sizeIdx) return; sizeIdx = v; resetNet(false); flash(`${R.TRAIN_SIZES[v].toLocaleString('en')} training doodles`); }
+
+/* ---------- Evaluation (spread over frames) ---------- */
+// Measures accuracy on the 1,200 test doodles and on up to 600 of the training doodles in use.
+let evalList = [], evalPos = 0, evalOk = [0, 0], evalN = [0, 0], evalDirty = false, evalSeen = 0;
+function evalStart() {
+  if (!D) return;
+  const trS = trainIds.length > 600 ? rng(3).shuffle(trainIds.slice()).slice(0, 600) : trainIds;
+  evalList = [...D.test.map(k => [k, 1]), ...trS.map(k => [k, 0])];
+  evalPos = 0; evalOk = [0, 0]; evalN = [0, 0]; evalSeen = seen; evalDirty = false;
+}
+function evalChunk(deadline) {
+  if (!evalList.length) return;
+  while (evalPos < evalList.length && performance.now() < deadline) {
+    for (let i = 0; i < 25 && evalPos < evalList.length; i++, evalPos++) {
+      const [k, isTest] = evalList[evalPos];
+      evalN[isTest]++; if (R.guess(net, X[k]) === D.labels[k]) evalOk[isTest]++;
+    }
+  }
+  if (evalPos >= evalList.length) {
+    trainAcc = evalOk[0] / evalN[0]; testAcc = evalOk[1] / evalN[1];
+    chart.push([trainAcc * 100, testAcc * 100]);
+    if (evalSeen > 0 && (best[depth] == null || testAcc > best[depth])) { best[depth] = testAcc; boardRows[depth].set(testAcc); }
+    seenAt[depth] = Math.max(seenAt[depth], evalSeen);
+    paintStats(); checkMissions(); if (hasDrawing) predictDrawing(false);
+    evalList = [];
+  }
+}
+
+const fmtSeen = n => (n >= 10000 ? (n / 1000).toFixed(n >= 100000 ? 0 : 1) + 'k' : n.toLocaleString('en'));
+function paintStats() {
+  sSeen.set(fmtSeen(seen));
+  sTrain.set(trainAcc == null ? '–' : pct(trainAcc)); sTest.set(testAcc == null ? '–' : pct(testAcc));
+  const gap = trainAcc == null ? null : trainAcc - testAcc;
+  sGap.set(gap == null ? '–' : `${Math.round(gap * 100)} pts`);
+  sGap.classList.toggle('warn', gap != null && gap >= 0.15);
+  gapNote.textContent = gap == null || seen === 0 ? '' : gap >= 0.15 ? `⚠ ${Math.round(gap * 100)}-point gap: memorising, not learning` : gap >= 0.06 ? 'A small gap is normal.' : '✓ Test keeps up with training';
+  gapNote.className = 'gap-note' + (gap >= 0.15 ? ' warn' : '');
+}
+
+let lastBestToast = 0;
+function checkMissions() {
+  if (testAcc >= M1_ACC && !done(0) && hasDrawing) { toast(`${pct(testAcc)} on doodles it never trained on. Now it guesses yours.`, 3000); T.complete(0); }
+  else if (testAcc >= M1_ACC && !done(0) && lastBestToast < M1_ACC) { lastBestToast = M1_ACC; toast(`${pct(testAcc)} test accuracy! Now draw something below.`, 3000); }
+  const deep = Math.max(...[2, 3].map(d => best[d] ?? 0));
+  if (best[0] != null && seenAt[0] >= 3000 && deep >= best[0] + DEPTH_WIN && !done(1)) { toast(`Deep beats shallow: ${pct(deep)} vs ${pct(best[0])}.`, 3000); T.complete(1); }
+  if (trainAcc != null && trainAcc >= 0.9 && trainAcc - testAcc >= GAP && !done(2)) { toast(`Memorised! ${pct(trainAcc)} on training, only ${pct(testAcc)} on new doodles.`, 3500); T.complete(2); }
+}
+
+/* ---------- Drawing ---------- */
+function drawFeed() {
+  const g = feedCv.ctx; g.clearRect(0, 0, FW, FH);
+  const cols = 6, gapX = (FW - cols * CELL) / (cols + 1);
+  for (let i = 0; i < 12; i++) {
+    const f = feed[feed.length - 1 - i], col = i % cols, row = Math.floor(i / cols);
+    const x = gapX + col * (CELL + gapX), y = 6 + row * (CELL + 20);
+    g.fillStyle = '#171A36'; g.fillRect(x, y, CELL, CELL);
+    if (!f) continue;
+    const ok = f.g === D.labels[f.k];
+    drawDoodle(g, D.images[f.k], x + 3, y + 3, (CELL - 6) / 28);
+    g.strokeStyle = ok ? MINT : PINK; g.lineWidth = 2; g.strokeRect(x + 1, y + 1, CELL - 2, CELL - 2);
+    g.font = '600 11px "Nunito Sans", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'top';
+    g.fillStyle = '#C9CBE0'; g.fillText(`${CATEGORIES[D.labels[f.k]]}`, x + CELL / 2 - 6, y + CELL + 3);
+    g.fillStyle = ok ? MINT : PINK; g.font = '700 12px "Nunito Sans", sans-serif'; g.fillText(ok ? '✓' : '✗', x + CELL - 4, y + CELL + 2);
+  }
+}
+function predictDrawing(fromStroke) {
+  const empty = !hasDrawing || !D;
+  if (empty) {
+    guessRows.forEach(r => r.set(null)); nearLab.textContent = '–';
+    seesCv.ctx.clearRect(0, 0, 56, 56); nearCv.ctx.clearRect(0, 0, 56, 56);
+    verdict.textContent = D ? 'Draw something on the pad.' : 'Loading doodles…'; verdict.className = 'verdict';
+    return;
+  }
+  const img = pad.toVector(), x = R.pool(img), p = R.probs(net, x);
+  let top = 0; p.forEach((v, i) => { if (v > p[top]) top = i; });
+  guessRows.forEach((r, i) => r.set(p[i], i === top));
+  // What the network sees, upscaled.
+  const g = seesCv.ctx; g.fillStyle = '#0a0c1c'; g.fillRect(0, 0, 56, 56);
+  for (let i = 0; i < R.INPUTS; i++) { const v = x[i]; if (v > 0.02) { g.fillStyle = `rgba(246,241,231,${Math.min(1, v * 1.4)})`; g.fillRect((i % 14) * 4, Math.floor(i / 14) * 4, 4, 4); } }
+  if (fromStroke) {
+    const nb = R.nearest(D.images, trainIds, img);
+    drawDoodle(nearCv.ctx, D.images[nb.k], 0, 0, 2, [246, 241, 231], '#0a0c1c');
+    nearLab.textContent = `${pct(Math.max(0, nb.sim))} alike`;
+  }
+  const target = targetSeg.index, name = CATEGORIES[top];
+  if (seen === 0) { verdict.textContent = 'Untrained: these guesses are random. Press Train first.'; verdict.className = 'verdict'; return; }
+  if (top === target) {
+    verdict.innerHTML = `It says <b>${EMOJI[name]} ${name}</b> (${pct(p[top])}). It never saw your drawing, yet it got it.`; verdict.className = 'verdict good';
+    if (fromStroke && seen >= 3000 && !done(3)) { toast(`It recognised your ${name}: a rule learned from examples.`, 3200); T.complete(3); }
+  } else {
+    verdict.innerHTML = `It says <b>${EMOJI[name]} ${name}</b>, not ${CATEGORIES[target]}. ${testAcc != null && testAcc < M1_ACC ? 'Train longer,' : 'Try bolder, simpler strokes,'} then draw again.`; verdict.className = 'verdict';
+  }
+  if (fromStroke) checkMissions();
+}
+
+let flashT;
+function flash(msg, ms = 1100) { overlay.replaceChildren(msg); clearTimeout(flashT); flashT = setTimeout(() => { overlay.replaceChildren(); }, ms); }
+
+/* ---------- Loop ---------- */
+let feedT = 0;
+const loop = new Loop(dt => {
+  if (!D) return;
+  const t0 = performance.now();
+  if (training) {
+    do trainBatch(); while (performance.now() - t0 < 8);
+    if (!evalList.length) evalDirty = true;
+  }
+  if (!evalList.length && evalDirty && seen !== evalSeen) evalStart();
+  evalChunk(t0 + 11);
+  feedT += dt;
+  if (training && feedT > 0.15) { feedT = 0; drawFeed(); sSeen.set(fmtSeen(seen)); }
+});
+
+/* ---------- Go ---------- */
+resetNet(false);
+boardRows.forEach(r => r.set(null));
+loop.start();
+document.addEventListener('visibilitychange', () => { if (document.hidden) loop.stop(); else loop.start(); });
+loadDoodles().then(d => {
+  D = d; X = D.images.map(R.pool);
+  [trainBtn, stepBtn, resetBtn].forEach(b => { b.disabled = false; });
+  resetNet(false); overlay.replaceChildren();
+  startTrain(); flash('Training…', 900); // instant hook
+}).catch(e => { overlay.replaceChildren('Could not load the doodles. Please reload.'); console.warn(e); });
+
+window.__doodles = {
+  get seen() { return seen; }, get trainAcc() { return trainAcc; }, get testAcc() { return testAcc; }, get best() { return best; }, get depth() { return depth; },
+  get ready() { return !!D; },
+  // test helper: paint a test-set doodle onto the pad (as if drawn)
+  drawTest(k) { const g = pad.canvas.getContext('2d'); pad.clear(); const img = D.images[k]; g.fillStyle = '#F6F1E7'; for (let p = 0; p < 784; p++) if (img[p] > 0.3) g.fillRect((p % 28) * 10, Math.floor(p / 28) * 10, 10, 10); hasDrawing = true; predictDrawing(true); },
+};
