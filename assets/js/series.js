@@ -9,7 +9,7 @@ export const PARTS = [
 ];
 
 export const TUTORIALS = [
-  { n: 1, part: 1, slug: '01-pong', title: 'One-neuron Pong', icon: '🏓', ready: false,
+  { n: 1, part: 1, slug: '01-pong', title: 'One-neuron Pong', icon: '🏓', ready: true,
     tagline: 'A single neuron learns paddle control from recordings of a perfect player, then plays live.',
     concepts: ['Weights and bias', 'Error', 'Gradient descent', 'Training versus inference'] },
   { n: 2, part: 1, slug: '02-paint', title: 'Teaching a network to paint', icon: '🎨', ready: false,

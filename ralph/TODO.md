@@ -1,7 +1,7 @@
 # Ralph loop task list
 Pick the first unchecked task. One task per iteration.
 
-- [ ] 1. One-neuron Pong (tutorials/01-pong)
+- [x] 1. One-neuron Pong (tutorials/01-pong)
 - [ ] 2. Teaching a network to paint (tutorials/02-paint)
 - [ ] 3. Evolving Flappy Bird (tutorials/03-flappy)
 - [ ] 4. Doodle recogniser (tutorials/04-doodles)
