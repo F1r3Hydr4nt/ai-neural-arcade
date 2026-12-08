@@ -48,7 +48,7 @@ export const TUTORIALS = [
   { n: 13, part: 4, slug: '13-language', title: 'Language', icon: '💬', ready: true,
     tagline: 'A review classifier, a word map, and a small transformer that writes.',
     concepts: ['Language comprehension', 'Word embeddings and analogical reasoning', 'Transformers and attention', 'Language generation', 'Commonsense reasoning'] },
-  { n: 14, part: 4, slug: '14-thinking', title: 'Thinking before answering', icon: '🧮', ready: false,
+  { n: 14, part: 4, slug: '14-thinking', title: 'Thinking before answering', icon: '🧮', ready: true,
     tagline: 'The transformer does addition with and without written steps.',
     concepts: ['Chain-of-thought', 'Reasoning models'] },
   { n: 15, part: 4, slug: '15-pet-names', title: 'The pet-naming machine', icon: '🐾', ready: false,

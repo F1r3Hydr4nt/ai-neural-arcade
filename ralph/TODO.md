@@ -14,7 +14,7 @@ Pick the first unchecked task. One task per iteration.
 - [x] 11. Snake by lookahead (tutorials/11-snake-search)
 - [x] 12. Drawn clues (tutorials/12-drawn-clues)
 - [x] 13. Language (tutorials/13-language)
-- [ ] 14. Thinking before answering (tutorials/14-thinking)
+- [x] 14. Thinking before answering (tutorials/14-thinking)
 - [ ] 15. The pet-naming machine (tutorials/15-pet-names)
 - [ ] 16. Vision (tutorials/16-vision)
 - [ ] 17. Speech and audio (tutorials/17-audio)
