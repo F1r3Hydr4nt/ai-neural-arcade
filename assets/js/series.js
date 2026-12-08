@@ -57,7 +57,7 @@ export const TUTORIALS = [
   { n: 16, part: 4, slug: '16-vision', title: 'Vision', icon: '👁️', ready: true,
     tagline: 'A convolutional doodle classifier and a model that draws new doodles.',
     concepts: ['Convolution', 'Vision generation', 'Stroke-based generation'] },
-  { n: 17, part: 4, slug: '17-audio', title: 'Speech and audio', icon: '🎙️', ready: false,
+  { n: 17, part: 4, slug: '17-audio', title: 'Speech and audio', icon: '🎙️', ready: true,
     tagline: 'A six-word recogniser and a melody generator.',
     concepts: ['Spectrograms', 'Speech comprehension', 'Audio generation'] },
   { n: 18, part: 4, slug: '18-say-see', title: 'Say it, see it', icon: '🗣️', ready: false,
