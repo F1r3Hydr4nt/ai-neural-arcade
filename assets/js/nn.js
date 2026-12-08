@@ -95,10 +95,10 @@ export class MLP {
         d = p.map((v, i) => v - (i === y ? 1 : 0));
         // softmax+xent gradient is wrt logits; last layer must be linear
       } else if (loss === 'bce') {
-        const yy = [].concat(y); d = new Float32Array(out.length);
+        const yy = typeof y === 'number' ? [y] : y; d = new Float32Array(out.length);
         for (let i = 0; i < out.length; i++) { const o = Math.min(Math.max(out[i], 1e-7), 1 - 1e-7); total += -(yy[i] * Math.log(o) + (1 - yy[i]) * Math.log(1 - o)); d[i] = (o - yy[i]) / (o * (1 - o)); }
       } else {
-        const yy = [].concat(y); d = new Float32Array(out.length);
+        const yy = typeof y === 'number' ? [y] : y; d = new Float32Array(out.length);
         for (let i = 0; i < out.length; i++) { const e = out[i] - yy[i]; total += e * e / 2; d[i] = e; }
       }
       this.backward(d);

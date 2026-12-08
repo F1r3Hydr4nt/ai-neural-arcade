@@ -21,7 +21,7 @@ export const TUTORIALS = [
   { n: 4, part: 1, slug: '04-doodles', title: 'Doodle recogniser', icon: '✏️', ready: true,
     tagline: 'A deep network names drawings from the six categories.',
     concepts: ['Supervised learning at scale', 'Deep networks', 'Overfitting and test sets', 'Inductive reasoning'] },
-  { n: 5, part: 2, slug: '05-no-labels', title: 'Doodles with no labels', icon: '🧩', ready: false,
+  { n: 5, part: 2, slug: '05-no-labels', title: 'Doodles with no labels', icon: '🧩', ready: true,
     tagline: 'Clustering plus an autoencoder that redraws its input.',
     concepts: ['Unsupervised learning', 'Reconstruction error', 'Learned representations'] },
   { n: 6, part: 2, slug: '06-few-labels', title: 'Doodles with 100 labels', icon: '🏷️', ready: false,
