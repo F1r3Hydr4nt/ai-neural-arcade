@@ -24,7 +24,7 @@ export const TUTORIALS = [
   { n: 5, part: 2, slug: '05-no-labels', title: 'Doodles with no labels', icon: '🧩', ready: true,
     tagline: 'Clustering plus an autoencoder that redraws its input.',
     concepts: ['Unsupervised learning', 'Reconstruction error', 'Learned representations'] },
-  { n: 6, part: 2, slug: '06-few-labels', title: 'Doodles with 100 labels', icon: '🏷️', ready: false,
+  { n: 6, part: 2, slug: '06-few-labels', title: 'Doodles with 100 labels', icon: '🏷️', ready: true,
     tagline: 'A classifier that also learns from the unlabeled remainder.',
     concepts: ['Semi-supervised learning', 'Label cost'] },
   { n: 7, part: 2, slug: '07-dino-names', title: 'Inventing dinosaur names', icon: '🦕', ready: false,
