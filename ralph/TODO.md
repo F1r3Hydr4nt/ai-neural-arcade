@@ -18,7 +18,7 @@ Pick the first unchecked task. One task per iteration.
 - [x] 15. The pet-naming machine (tutorials/15-pet-names)
 - [x] 16. Vision (tutorials/16-vision)
 - [x] 17. Speech and audio (tutorials/17-audio)
-- [ ] 18. Say it, see it (tutorials/18-say-see)
+- [x] 18. Say it, see it (tutorials/18-say-see)
 - [ ] 19. Recommending and forecasting (tutorials/19-recommend)
 - [ ] 20. Lunar lander (tutorials/20-lander)
 - [ ] 21. Rediscovering gravity (tutorials/21-gravity)
