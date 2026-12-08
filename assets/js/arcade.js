@@ -148,7 +148,7 @@ export class LineChart {
     g.strokeStyle = 'rgba(255,255,255,.07)'; g.fillStyle = '#8D90B8'; g.font = '11px "JetBrains Mono", monospace'; g.lineWidth = 1;
     for (let k = 0; k <= 4; k++) {
       const y = pad.t + (H - pad.t - pad.b) * k / 4; g.beginPath(); g.moveTo(pad.l, y); g.lineTo(W - pad.r, y); g.stroke();
-      const v = hi - (hi - lo) * k / 4; g.fillText(Math.abs(v) >= 100 ? v.toFixed(0) : v.toFixed(2), 2, y + 4);
+      const v = hi - (hi - lo) * k / 4; g.fillText(hi - lo >= 8 ? v.toFixed(0) : hi - lo >= 1 ? v.toFixed(1) : v.toFixed(2), 2, y + 4);
     }
     if (this.xLabel) g.fillText(this.xLabel, W - pad.r - g.measureText(this.xLabel).width, H - 4);
     const n = Math.max(2, ...this.data.map(d => d.length));
