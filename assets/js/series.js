@@ -54,7 +54,7 @@ export const TUTORIALS = [
   { n: 15, part: 4, slug: '15-pet-names', title: 'The pet-naming machine', icon: '🐾', ready: true,
     tagline: "The text model becomes a name generator tuned to the learner's taste.",
     concepts: ['Pretraining', 'Fine-tuning', 'Reinforcement learning from human feedback', 'Over-optimisation'] },
-  { n: 16, part: 4, slug: '16-vision', title: 'Vision', icon: '👁️', ready: false,
+  { n: 16, part: 4, slug: '16-vision', title: 'Vision', icon: '👁️', ready: true,
     tagline: 'A convolutional doodle classifier and a model that draws new doodles.',
     concepts: ['Convolution', 'Vision generation', 'Stroke-based generation'] },
   { n: 17, part: 4, slug: '17-audio', title: 'Speech and audio', icon: '🎙️', ready: false,
