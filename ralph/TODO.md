@@ -24,4 +24,4 @@ Pick the first unchecked task. One task per iteration.
 - [ ] 21. Rediscovering gravity (tutorials/21-gravity)
 - [ ] 22. Opening the black boxes (tutorials/22-black-boxes)
 - [ ] 23. How general is it? (tutorials/23-general)
-- [ ] 24. Polish pass: run every page at 390px and 1366px, fix console errors, overflow, inconsistent styling; check every next/prev link.
+- [ ] 24. Polish pass (also: in tutorial 2, make the single neuron's straight dividing line visibly cross the canvas, e.g. better init or show the line explicitly): run every page at 390px and 1366px, fix console errors, overflow, inconsistent styling; check every next/prev link.
