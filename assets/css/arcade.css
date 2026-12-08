@@ -192,7 +192,7 @@ input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 
 @media (max-width: 1079px) { .tut-wrap { padding-bottom: 110px; } .toast { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 66px); } }
 
 /* Toast */
-.toast { position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translate(-50%, 140%); background: var(--ink); color: var(--bg); padding: 12px 20px; border-radius: 999px; font-weight: 800; box-shadow: var(--shadow); transition: transform .35s cubic-bezier(.2,1.4,.4,1); z-index: 100; max-width: calc(100vw - 32px); text-align: center; }
+.toast { position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translate(-50%, 140%); background: var(--ink); color: var(--bg); padding: 12px 20px; border-radius: 999px; font-weight: 800; box-shadow: var(--shadow); transition: transform .35s cubic-bezier(.2,1.4,.4,1); z-index: 100; width: max-content; max-width: calc(100vw - 32px); text-align: center; }
 .toast.show { transform: translate(-50%, 0); }
 
 /* Grids for multi-panel content */

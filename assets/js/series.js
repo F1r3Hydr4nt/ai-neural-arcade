@@ -30,7 +30,7 @@ export const TUTORIALS = [
   { n: 7, part: 2, slug: '07-dino-names', title: 'Inventing dinosaur names', icon: '🦕', ready: true,
     tagline: 'A next-character model makes up plausible new names.',
     concepts: ['Self-supervised learning', 'Generation by sampling', 'Temperature'] },
-  { n: 8, part: 2, slug: '08-snake-rl', title: 'Snake by trial and error', icon: '🐍', ready: false,
+  { n: 8, part: 2, slug: '08-snake-rl', title: 'Snake by trial and error', icon: '🐍', ready: true,
     tagline: 'An agent learns Snake from rewards, then meets a rival.',
     concepts: ['Reinforcement learning', 'Delayed reward and credit assignment', 'Exploration versus exploitation', 'Multi-agent learning'] },
   { n: 9, part: 3, slug: '09-whodunnit', title: 'Whodunnit solver', icon: '🔍', ready: false,

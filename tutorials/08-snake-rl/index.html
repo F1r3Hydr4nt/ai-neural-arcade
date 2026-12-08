@@ -1,0 +1,43 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>8. Snake by trial and error · AI: Neural Arcade</title><meta name="theme-color" content="#0E1024">
+<link rel="stylesheet" href="../../assets/css/arcade.css">
+<style>
+  .stage-head { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .stage-head h3 { margin: 0; }
+  .col { display: grid; gap: 12px; align-content: start; min-width: 0; }
+  .board { width: 100%; max-width: 400px; margin: 0 auto; }
+  .stat-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .stat-row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .stat-row .stat { padding: 8px 10px; min-width: 0; }
+  .stat-row .stat .k { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .68rem; letter-spacing: .6px; }
+  .stat-row .stat .v { font-size: 1.25rem; white-space: nowrap; }
+  .stat.hot { box-shadow: inset 0 0 0 2px var(--mint); }
+  .speed { display: flex; align-items: center; gap: 8px; font-size: .85rem; color: var(--ink-3); font-weight: 700; flex-wrap: wrap; }
+  .senses { display: grid; gap: 6px; background: #0a0c1c; border-radius: var(--radius-sm); box-shadow: inset 0 0 0 2px var(--line); padding: 10px 12px; min-height: 150px; }
+  .senses .k { font-weight: 800; font-size: .7rem; letter-spacing: 1px; text-transform: uppercase; color: var(--ink-3); }
+  .sense-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .sense-row .k { margin-right: 2px; }
+  .chip { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; background: var(--bg-2); font: 700 .8rem var(--font-body); color: var(--ink-2); white-space: nowrap; }
+  .chip.ok { color: var(--mint); }
+  .chip.bad { background: color-mix(in srgb, var(--pink) 20%, var(--bg-2)); color: var(--pink); }
+  .chip.food { background: color-mix(in srgb, var(--amber) 20%, var(--bg-2)); color: var(--amber); }
+  .qrow { display: grid; grid-template-columns: 6.2em minmax(0, 1fr) 3.4em; gap: 8px; align-items: center; font: 600 .85rem var(--font-body); color: var(--ink-2); }
+  .qrow.best { color: var(--ink); }
+  .qrow.best .qa::after { content: ' ★'; color: var(--accent); }
+  .qt { position: relative; height: 12px; border-radius: 6px; background: var(--bg-2); overflow: hidden; }
+  .qt::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--ink-3); }
+  .qf { position: absolute; top: 0; bottom: 0; border-radius: 3px; }
+  .qf.pos { background: var(--accent); } .qf.neg { background: var(--pink); }
+  .qv { text-align: right; font: 600 .8rem var(--font-mono); }
+  .chart-head { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; justify-content: space-between; margin: 14px 0 6px; }
+  .chart-head h3 { margin: 0; font-size: 1.05rem; }
+  .muted.small { font-size: .78rem; }
+  .cap { margin: 0; font-size: .95rem; color: var(--ink-2); min-height: 4.5em; }
+  .cap b { color: var(--ink); }
+  .zone { margin: 0; font: 600 .86rem var(--font-body); color: var(--ink-2); min-height: 1.5em; white-space: pre-wrap; }
+  .credit { font-size: .82rem; color: var(--ink-3); margin-top: 18px; }
+  @media (max-width: 420px) { .stat-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } .stat-row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+</style>
+</head>
+<body><script type="module" src="main.js"></script></body></html>
