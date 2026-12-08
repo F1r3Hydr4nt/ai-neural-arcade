@@ -66,7 +66,7 @@ export const TUTORIALS = [
   { n: 19, part: 4, slug: '19-recommend', title: 'Recommending and forecasting', icon: '🎬', ready: true,
     tagline: 'A film recommender and a time-series forecaster.',
     concepts: ['Recommendation', 'Forecasting'] },
-  { n: 20, part: 4, slug: '20-lander', title: 'Lunar lander', icon: '🚀', ready: false,
+  { n: 20, part: 4, slug: '20-lander', title: 'Lunar lander', icon: '🚀', ready: true,
     tagline: 'A controller learns to touch down without crashing.',
     concepts: ['Control', 'Learning continuous actions', 'The gap between simulation and reality'] },
   { n: 21, part: 4, slug: '21-gravity', title: 'Rediscovering gravity', icon: '🪐', ready: false,
