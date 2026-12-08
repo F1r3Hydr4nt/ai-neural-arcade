@@ -15,7 +15,7 @@ Pick the first unchecked task. One task per iteration.
 - [x] 12. Drawn clues (tutorials/12-drawn-clues)
 - [x] 13. Language (tutorials/13-language)
 - [x] 14. Thinking before answering (tutorials/14-thinking)
-- [ ] 15. The pet-naming machine (tutorials/15-pet-names)
+- [x] 15. The pet-naming machine (tutorials/15-pet-names)
 - [ ] 16. Vision (tutorials/16-vision)
 - [ ] 17. Speech and audio (tutorials/17-audio)
 - [ ] 18. Say it, see it (tutorials/18-say-see)

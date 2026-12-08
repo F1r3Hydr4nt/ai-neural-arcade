@@ -51,7 +51,7 @@ export const TUTORIALS = [
   { n: 14, part: 4, slug: '14-thinking', title: 'Thinking before answering', icon: '🧮', ready: true,
     tagline: 'The transformer does addition with and without written steps.',
     concepts: ['Chain-of-thought', 'Reasoning models'] },
-  { n: 15, part: 4, slug: '15-pet-names', title: 'The pet-naming machine', icon: '🐾', ready: false,
+  { n: 15, part: 4, slug: '15-pet-names', title: 'The pet-naming machine', icon: '🐾', ready: true,
     tagline: "The text model becomes a name generator tuned to the learner's taste.",
     concepts: ['Pretraining', 'Fine-tuning', 'Reinforcement learning from human feedback', 'Over-optimisation'] },
   { n: 16, part: 4, slug: '16-vision', title: 'Vision', icon: '👁️', ready: false,
