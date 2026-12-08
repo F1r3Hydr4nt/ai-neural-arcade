@@ -45,7 +45,7 @@ export const TUTORIALS = [
   { n: 12, part: 3, slug: '12-drawn-clues', title: 'Drawn clues', icon: '🖍️', ready: true,
     tagline: 'The doodle recogniser reads sketched evidence for the whodunnit solver.',
     concepts: ['Neuro-symbolic systems', 'Error propagation'] },
-  { n: 13, part: 4, slug: '13-language', title: 'Language', icon: '💬', ready: false,
+  { n: 13, part: 4, slug: '13-language', title: 'Language', icon: '💬', ready: true,
     tagline: 'A review classifier, a word map, and a small transformer that writes.',
     concepts: ['Language comprehension', 'Word embeddings and analogical reasoning', 'Transformers and attention', 'Language generation', 'Commonsense reasoning'] },
   { n: 14, part: 4, slug: '14-thinking', title: 'Thinking before answering', icon: '🧮', ready: false,

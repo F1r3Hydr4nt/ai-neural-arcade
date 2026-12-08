@@ -13,7 +13,7 @@ Pick the first unchecked task. One task per iteration.
 - [x] 10. Unreliable witnesses (tutorials/10-witnesses)
 - [x] 11. Snake by lookahead (tutorials/11-snake-search)
 - [x] 12. Drawn clues (tutorials/12-drawn-clues)
-- [ ] 13. Language (tutorials/13-language)
+- [x] 13. Language (tutorials/13-language)
 - [ ] 14. Thinking before answering (tutorials/14-thinking)
 - [ ] 15. The pet-naming machine (tutorials/15-pet-names)
 - [ ] 16. Vision (tutorials/16-vision)
