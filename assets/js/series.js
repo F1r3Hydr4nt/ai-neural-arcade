@@ -33,7 +33,7 @@ export const TUTORIALS = [
   { n: 8, part: 2, slug: '08-snake-rl', title: 'Snake by trial and error', icon: '🐍', ready: true,
     tagline: 'An agent learns Snake from rewards, then meets a rival.',
     concepts: ['Reinforcement learning', 'Delayed reward and credit assignment', 'Exploration versus exploitation', 'Multi-agent learning'] },
-  { n: 9, part: 3, slug: '09-whodunnit', title: 'Whodunnit solver', icon: '🔍', ready: false,
+  { n: 9, part: 3, slug: '09-whodunnit', title: 'Whodunnit solver', icon: '🔍', ready: true,
     tagline: 'A rule engine works out which pet stole the sausages.',
     concepts: ['Symbolic reasoning', 'Deduction', 'Knowledge graphs', 'Constraint solving'] },
   { n: 10, part: 3, slug: '10-witnesses', title: 'Unreliable witnesses', icon: '🕵️', ready: false,

@@ -9,7 +9,7 @@ Pick the first unchecked task. One task per iteration.
 - [x] 6. Doodles with 100 labels (tutorials/06-few-labels)
 - [x] 7. Inventing dinosaur names (tutorials/07-dino-names)
 - [x] 8. Snake by trial and error (tutorials/08-snake-rl)
-- [ ] 9. Whodunnit solver (tutorials/09-whodunnit)
+- [x] 9. Whodunnit solver (tutorials/09-whodunnit)
 - [ ] 10. Unreliable witnesses (tutorials/10-witnesses)
 - [ ] 11. Snake by lookahead (tutorials/11-snake-search)
 - [ ] 12. Drawn clues (tutorials/12-drawn-clues)
