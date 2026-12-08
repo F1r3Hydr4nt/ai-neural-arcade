@@ -42,7 +42,7 @@ export const TUTORIALS = [
   { n: 11, part: 3, slug: '11-snake-search', title: 'Snake by lookahead', icon: '🌳', ready: true,
     tagline: 'A planner that searches paths, raced against the learned snake.',
     concepts: ['Search', 'Planning depth', 'Planning versus learning'] },
-  { n: 12, part: 3, slug: '12-drawn-clues', title: 'Drawn clues', icon: '🖍️', ready: false,
+  { n: 12, part: 3, slug: '12-drawn-clues', title: 'Drawn clues', icon: '🖍️', ready: true,
     tagline: 'The doodle recogniser reads sketched evidence for the whodunnit solver.',
     concepts: ['Neuro-symbolic systems', 'Error propagation'] },
   { n: 13, part: 4, slug: '13-language', title: 'Language', icon: '💬', ready: false,
