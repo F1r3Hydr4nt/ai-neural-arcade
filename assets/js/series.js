@@ -36,7 +36,7 @@ export const TUTORIALS = [
   { n: 9, part: 3, slug: '09-whodunnit', title: 'Whodunnit solver', icon: '🔍', ready: true,
     tagline: 'A rule engine works out which pet stole the sausages.',
     concepts: ['Symbolic reasoning', 'Deduction', 'Knowledge graphs', 'Constraint solving'] },
-  { n: 10, part: 3, slug: '10-witnesses', title: 'Unreliable witnesses', icon: '🕵️', ready: false,
+  { n: 10, part: 3, slug: '10-witnesses', title: 'Unreliable witnesses', icon: '🕵️', ready: true,
     tagline: "The same mystery, with testimony that can't be fully trusted.",
     concepts: ['Probabilistic reasoning', 'Bayesian updating', 'Abductive reasoning', 'Causal inference'] },
   { n: 11, part: 3, slug: '11-snake-search', title: 'Snake by lookahead', icon: '🌳', ready: false,

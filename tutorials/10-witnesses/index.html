@@ -1,0 +1,73 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>10. Unreliable witnesses · AI: Neural Arcade</title><meta name="theme-color" content="#0E1024">
+<link rel="stylesheet" href="../../assets/css/arcade.css">
+<style>
+  .stage-head { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .stage-head h3 { margin: 0; }
+  .sub { font: 800 .72rem var(--font-body); letter-spacing: 1.2px; text-transform: uppercase; color: var(--ink-3); margin: 0 0 6px; }
+
+  .pbars { display: grid; gap: 10px; }
+  .pbar { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr) 4.6ch; gap: 10px; align-items: center; }
+  .pbar .face { font-size: 2rem; line-height: 1; text-align: center; }
+  .pbar .nm { font: 600 .95rem var(--font-display); text-transform: capitalize; color: var(--ink-2); }
+  .pbar .track { position: relative; height: 26px; border-radius: 99px; background: var(--bg-2); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; margin-top: 2px; }
+  .pbar .fill { position: absolute; inset: 0 auto 0 0; width: 33%; border-radius: inherit; background: var(--c); transition: width .6s cubic-bezier(.2, .9, .3, 1); }
+  .pbar .ghost { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--ink); opacity: .55; transition: left .6s; }
+  .pbar .pct { font: 600 1.25rem var(--font-display); text-align: right; font-variant-numeric: tabular-nums; }
+  .pbar .delta { display: block; white-space: nowrap; min-height: 1.1em; font: 600 .72rem var(--font-mono); color: var(--ink-3); text-align: right; }
+  .pbar.top .pct { color: var(--ink); }
+  .pbar.top .nm::after { content: ' · most likely'; text-transform: none; color: var(--accent); font-family: var(--font-body); font-weight: 800; font-size: .75rem; letter-spacing: .5px; }
+
+  .bubble { margin: 14px 0 0; padding: 10px 14px; border-radius: 14px; background: #0a0c1c; box-shadow: inset 0 0 0 2px var(--line); min-height: 3.6em; font-size: .97rem; color: var(--ink-2); }
+  .bubble b { color: var(--ink); }
+  .bubble.flash { animation: flash .7s ease-out; }
+  @keyframes flash { from { box-shadow: inset 0 0 0 2px var(--accent); } to { box-shadow: inset 0 0 0 2px var(--line); } }
+
+  .evid { display: grid; gap: 10px; }
+  .card { padding: 10px 12px; border-radius: var(--radius-sm); background: var(--bg-2); box-shadow: inset 0 0 0 1px var(--line); transition: box-shadow .3s, opacity .3s; }
+  .card.on { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 70%, transparent); }
+  .card.off .quote { opacity: .55; }
+  .card .top { display: flex; align-items: center; gap: 10px; }
+  .card .who { font-size: 1.9rem; line-height: 1; flex: none; }
+  .card .quote { flex: 1; min-width: 0; font-size: .93rem; color: var(--ink); }
+  .card .quote small { display: block; color: var(--ink-3); font-size: .78rem; }
+  .card .toggle { flex: none; gap: 0; }
+  .card .slider { margin-top: 2px; }
+  .card .slider label { font-size: .85rem; }
+  .card .push { font: 600 .78rem var(--font-mono); color: var(--ink-3); margin-top: -4px; }
+  .card .push b { color: var(--accent); }
+  .card .seg { margin-top: 8px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; border-radius: 14px; }
+  .card .seg button { min-height: 44px; padding: 6px 4px; border-radius: 10px; white-space: nowrap; }
+
+  .why-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+  .expl { display: grid; grid-template-columns: minmax(0, 1fr) 4.5ch; gap: 4px 10px; align-items: center; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--bg-2); }
+  .expl.best { box-shadow: inset 0 0 0 2px var(--accent); }
+  .expl .story { font-size: .9rem; color: var(--ink-2); }
+  .expl .story b { color: var(--ink); text-transform: capitalize; }
+  .expl .story .bad { color: var(--pink); }
+  .expl .story .ok { color: var(--mint); }
+  .expl .pp { font: 600 1.05rem var(--font-display); text-align: right; font-variant-numeric: tabular-nums; }
+  .expl .mini { grid-column: 1 / -1; height: 6px; border-radius: 99px; background: var(--panel-2); overflow: hidden; }
+  .expl .mini span { display: block; height: 100%; background: var(--accent); transition: width .5s; }
+  .verdict { margin: 0 0 10px; padding: 10px 12px; border-radius: var(--radius-sm); background: #0a0c1c; box-shadow: inset 0 0 0 2px var(--line); font-size: .97rem; color: var(--ink-2); }
+  .verdict b { color: var(--ink); }
+
+  table.where { border-collapse: separate; border-spacing: 4px; width: 100%; table-layout: fixed; }
+  table.where th { font: 800 .72rem var(--font-body); color: var(--ink-3); letter-spacing: .5px; text-transform: uppercase; padding: 2px; }
+  table.where th .e { display: block; font-size: 1.25rem; text-transform: none; }
+  table.where td { height: 40px; text-align: center; border-radius: 8px; font: 600 .95rem var(--font-mono); color: var(--ink); transition: background .5s; }
+
+  .cause { width: 100%; max-width: 520px; display: block; margin: 0 auto; background: #0a0c1c; border-radius: var(--radius); box-shadow: inset 0 0 0 2px var(--line); }
+  .cause text { font-family: var(--font-body); }
+  .cmp { width: 100%; border-collapse: collapse; font-size: .92rem; margin-top: 10px; }
+  .cmp th, .cmp td { padding: 6px 6px; text-align: right; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  .cmp th:first-child, .cmp td:first-child { text-align: left; }
+  .cmp th { font: 800 .72rem var(--font-body); color: var(--ink-3); letter-spacing: .5px; text-transform: uppercase; }
+  .cmp tr.cur td { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--ink); font-weight: 700; }
+  .cmp td .d { font: 600 .72rem var(--font-mono); color: var(--ink-3); margin-left: 4px; }
+  .grid-2 > div { min-width: 0; }
+  .credit { font-size: .82rem; color: var(--ink-3); margin-top: 18px; }
+</style>
+</head>
+<body><script type="module" src="main.js"></script></body></html>
