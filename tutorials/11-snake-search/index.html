@@ -1,0 +1,70 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>11. Snake by lookahead · AI: Neural Arcade</title><meta name="theme-color" content="#0E1024">
+<link rel="stylesheet" href="../../assets/css/arcade.css">
+<style>
+  .stage-head { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .stage-head h3 { margin: 0; }
+  .col { display: grid; gap: 12px; align-content: start; min-width: 0; }
+  .board { width: 100%; max-width: 400px; margin: 0 auto; }
+  .stat-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .stat-row.three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stat-row .stat { padding: 8px 10px; min-width: 0; }
+  .stat-row .stat .k { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .68rem; letter-spacing: .6px; }
+  .stat-row .stat .v { font-size: 1.25rem; white-space: nowrap; }
+  .speed { display: flex; align-items: center; gap: 8px; font-size: .85rem; color: var(--ink-3); font-weight: 700; flex-wrap: wrap; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; justify-content: center; font: 700 .8rem var(--font-body); color: var(--ink-2); }
+  .lg::before { content: ''; display: inline-block; width: 16px; height: 4px; border-radius: 2px; margin-right: 6px; vertical-align: middle; background: var(--c); }
+  .lg.ink { --c: var(--ink); } .lg.ink::before { height: 6px; }
+  .lg.food { --c: var(--amber); } .lg.sky { --c: var(--sky); } .lg.bad { --c: var(--pink); }
+  .choices { display: grid; gap: 6px; background: #0a0c1c; border-radius: var(--radius-sm); box-shadow: inset 0 0 0 2px var(--line); padding: 10px 12px; min-height: 124px; align-content: start; }
+  .choices .k, .traps .k { font-weight: 800; font-size: .7rem; letter-spacing: 1px; text-transform: uppercase; color: var(--ink-3); }
+  .crow { display: grid; grid-template-columns: 6.4em minmax(0, 1fr); gap: 8px; align-items: center; font: 600 .9rem var(--font-body); color: var(--ink-2); padding: 3px 8px; border-radius: 8px; }
+  .crow .cv { font-weight: 700; }
+  .crow.crash .cv { color: var(--pink); } .crow.food .cv { color: var(--amber); } .crow.safe .cv { color: var(--sky); }
+  .crow.best { background: var(--bg-2); box-shadow: inset 0 0 0 2px var(--accent); color: var(--ink); }
+  .crow.best .ca::after { content: ' ★'; color: var(--accent); }
+  .traps { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .traps .seg button { min-height: 44px; }
+  .zone { margin: 0; font: 600 .86rem var(--font-body); color: var(--ink-2); min-height: 1.5em; white-space: pre-wrap; }
+  .bench-head, .brow { display: grid; grid-template-columns: 3.2em minmax(0, 1.25fr) minmax(0, 1fr); gap: 10px; align-items: center; }
+  .bench-head { font: 800 .7rem var(--font-body); letter-spacing: 1px; text-transform: uppercase; color: var(--ink-3); margin-bottom: 6px; }
+  .bench { display: grid; gap: 4px; }
+  .brow { padding: 3px 6px; border-radius: 8px; }
+  .brow.cur { background: var(--bg-2); box-shadow: inset 0 0 0 2px var(--accent); }
+  .bd { font: 600 1rem var(--font-display); text-align: center; color: var(--ink-2); }
+  .brow.cur .bd { color: var(--accent); }
+  .bcell { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; min-width: 0; }
+  .btrack { height: 12px; border-radius: 6px; background: var(--bg-2); overflow: hidden; }
+  .bfill { display: block; height: 100%; border-radius: inherit; transition: width .4s; }
+  .bfill.cost { background: var(--pink); } .bfill.food { background: var(--amber); }
+  .bv { font: 600 .82rem var(--font-mono); color: var(--ink); white-space: nowrap; min-width: 3.2em; text-align: right; }
+  .bv small { color: var(--ink-3); font-size: .7rem; }
+  .race { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; max-width: 620px; margin: 0 auto; }
+  .racer { display: grid; gap: 6px; min-width: 0; }
+  .rtitle { display: grid; font-size: .8rem; color: var(--ink-3); min-width: 0; }
+  .rtitle span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rtitle b { color: var(--ink); font: 600 1rem var(--font-display); }
+  .racer.plan .rtitle b { color: var(--accent); } .racer.learn .rtitle b { color: var(--mint); }
+  .racer .stage { border-radius: 12px; }
+  .bar.think { height: 8px; } .racer.learn .bar.think > span { background: var(--mint); }
+  .bar.think > span { transition: none; }
+  .rline { font: 600 .85rem var(--font-mono); color: var(--ink-2); }
+  .race-ctl { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: center; margin-top: 12px; }
+  .race-ctl .controls { flex: 1 1 160px; max-width: 260px; }
+  .clock { font: 600 1.6rem var(--font-display); font-variant-numeric: tabular-nums; min-width: 4.2em; text-align: center; }
+  .chart-head { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; justify-content: space-between; margin: 0 0 6px; }
+  .chart-head h3 { margin: 0; font-size: 1.05rem; }
+  .muted.small { font-size: .78rem; }
+  .credit { font-size: .82rem; color: var(--ink-3); margin-top: 18px; }
+  @media (max-width: 420px) {
+    .stat-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .bench-head, .brow { grid-template-columns: 3em minmax(0, 1.3fr) minmax(0, 1fr); gap: 8px; }
+    .bench-head { font-size: .62rem; letter-spacing: .5px; }
+    .bv small, .wide { display: none; }
+    .race { gap: 8px; }
+    .rline { font-size: .74rem; }
+  }
+</style>
+</head>
+<body><script type="module" src="main.js"></script></body></html>

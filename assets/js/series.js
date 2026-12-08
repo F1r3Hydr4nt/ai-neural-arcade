@@ -39,7 +39,7 @@ export const TUTORIALS = [
   { n: 10, part: 3, slug: '10-witnesses', title: 'Unreliable witnesses', icon: '🕵️', ready: true,
     tagline: "The same mystery, with testimony that can't be fully trusted.",
     concepts: ['Probabilistic reasoning', 'Bayesian updating', 'Abductive reasoning', 'Causal inference'] },
-  { n: 11, part: 3, slug: '11-snake-search', title: 'Snake by lookahead', icon: '🌳', ready: false,
+  { n: 11, part: 3, slug: '11-snake-search', title: 'Snake by lookahead', icon: '🌳', ready: true,
     tagline: 'A planner that searches paths, raced against the learned snake.',
     concepts: ['Search', 'Planning depth', 'Planning versus learning'] },
   { n: 12, part: 3, slug: '12-drawn-clues', title: 'Drawn clues', icon: '🖍️', ready: false,
