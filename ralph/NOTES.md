@@ -5,3 +5,4 @@
 - Pages expose a harmless test hook (window.__pong) for Playwright; test script pattern in /home/claude/scripts/test-pong.js (sets sliders via input events, clicks buttons, polls .mission.done).
 - LineChart colours are canvas colours: pass a real hex (read --accent via getComputedStyle after tutorialPage()), not 'var(--accent)'. Push an initial point so the chart is never empty.
 - Missions complete fine out of order; use T.missions[i].classList.contains('done') to avoid repeat toasts.
+- Scaffold adds a docked 'current mission' bar on screens <1080px (shows mission.try). Keep 'try' text short (<90 chars). Keep stage canvases no taller than ~60% of a phone screen so controls are visible without scrolling far.

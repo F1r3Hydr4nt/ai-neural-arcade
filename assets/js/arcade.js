@@ -208,9 +208,17 @@ export function tutorialPage(n, { missions = [], intro = '' } = {}) {
       next ? el('a', { class: 'btn', href: tutorialUrl(next) }, `${next.n}. ${next.title} →`) : el('a', { class: 'btn', href: url('hub.html') }, 'Back to the arcade →')));
   document.body.append(wrap);
 
+  // Phone/tablet: a docked bar keeps the current mission in view while the learner plays.
+  const dockTxt = el('span', { class: 'dock-txt' }), dockNum = el('span', { class: 'dock-num' });
+  const dock = el('button', { class: 'mission-dock', type: 'button', 'aria-label': 'Show current mission', onclick: () => missionEls[current]?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }, dockNum, dockTxt);
+  document.body.append(dock);
   let current = -1;
   const firstOpen = () => missionEls.findIndex(m => !m.classList.contains('done'));
-  function focus(i) { missionEls.forEach((m, j) => m.classList.toggle('current', j === i)); current = i; }
+  function focus(i) {
+    missionEls.forEach((m, j) => m.classList.toggle('current', j === i)); current = i;
+    if (i >= 0) { dockNum.textContent = `${i + 1}/${missions.length}`; dockTxt.textContent = missions[i].try || missions[i].title || missions[i].concept; dock.hidden = false; }
+    else { dockNum.textContent = '🏆'; dockTxt.textContent = next ? `Level cleared! Next: ${next.title}` : 'Series cleared!'; dock.onclick = () => { location.href = next ? tutorialUrl(next) : url('hub.html'); }; }
+  }
   function complete(i) {
     const m = missionEls[i]; if (!m || m.classList.contains('done')) return;
     m.classList.add('done'); const st = markMission(n, i); paintMeter();
