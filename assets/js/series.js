@@ -80,10 +80,10 @@ export const TUTORIALS = [
     concepts: ['Narrow AI', 'AGI', 'Superintelligence'] },
 ];
 
-// Comprehension (input → meaning) and Generation (meaning → output): the two directions a model can work in.
+// Comprehension (input → understanding) and Generation (information → output): the two directions a model can work in.
 export const IO = {
-  comprehension: { icon: '🧠', label: 'Comprehension', hint: 'input → meaning: the model takes something in and works out what it is' },
-  generation: { icon: '📄', label: 'Generation', hint: 'meaning → output: the model makes something new' },
+  comprehension: { icon: '🧠', label: 'Comprehension', hint: 'input → understanding: the model takes something in and works out what it is' },
+  generation: { icon: '📄', label: 'Generation', hint: 'information → output: the model makes something new' },
   both: { icon: '🧠📄', label: 'Comprehension + Generation', hint: 'one model takes something in and makes something out' },
 };
 
