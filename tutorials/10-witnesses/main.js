@@ -9,16 +9,16 @@ const T = tutorialPage(10, {
   missions: [
     { concept: 'Probabilistic reasoning', title: 'Bars, not verdicts',
       html: '<p>Each pet gets a probability bar. A witness claim nudges the bars, but nobody drops to zero: the witness might be wrong.</p>',
-      try: 'Tap Hear next to let the mouse speak, and watch the bars.' },
+      try: 'Press “Hear next” to let the mouse speak, and watch the bars.' },
     { concept: 'Bayesian updating', title: 'How much do you trust them?',
       html: '<p>Belief after = belief before × how well each story fits the claim. A trusted witness moves the bars a lot; a coin-flip witness moves them not at all.</p>',
-      try: 'Slide a heard witness down to 50%, then up to 90% or more.' },
+      try: 'On a witness you have heard, drag its “How often … is right” slider down to 50%, then up to 90% or more.' },
     { concept: 'Abductive reasoning', title: 'Best explanation',
       html: '<p>The witnesses disagree, so someone is wrong. The detective picks the story that best explains all the evidence and says how sure it is. That is a best guess, never a proof.</p>',
-      try: 'Hear all three witnesses and the paw prints, then read the best explanation.' },
+      try: 'Press “Hear next” until all three witnesses and the paw prints are in, then read “The best explanation”.' },
     { concept: 'Causal inference', title: 'Found or planted?',
       html: '<p>Prints found by the sausages were caused by whoever was there, so they are evidence. Prints you plant yourself were caused by you, so they say nothing about the thief.</p>',
-      try: 'Set the paw prints to Found, then to Planted, and compare the bars.' },
+      try: 'In “Found or planted?”, tap 🔍 Found, then 🫵 Planted, and compare the thief chances.' },
   ],
 });
 
@@ -74,7 +74,7 @@ for (const w of B.WITNESSES) {
   const card = el('div', { class: 'card off' },
     el('div', { class: 'top' }, el('span', { class: 'who', 'aria-hidden': 'true' }, w.icon),
       el('div', { class: 'quote' }, `“${w.quote}”`, el('small', {}, `${w.name} · claims ${B.statement(w)}`)), tg),
-    sl, push);
+    T.gate(1, sl), push);
   Object.assign(card, { tg, sl, push }); cards[w.id] = card;
 }
 const printsSeg = seg(['Not checked', '🔍 Found', '🫵 Planted'], i => setPrints(['none', 'found', 'planted'][i], true), 0);
@@ -86,7 +86,7 @@ const printsCard = el('div', { class: 'card off' },
   printsSeg, printsNote);
 T.main.append(el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'The evidence'), el('span', { class: 'pill' }, 'switch on to hear')),
-  el('div', { class: 'evid' }, Object.values(cards), printsCard)));
+  el('div', { class: 'evid' }, Object.values(cards), T.gate(2, printsCard))));
 
 /* =====================================================================
    Panel 3: best explanation + where was everyone
@@ -94,13 +94,13 @@ T.main.append(el('section', { class: 'panel' },
 const verdict = el('p', { class: 'verdict', 'aria-live': 'polite' });
 const explList = el('ol', { class: 'why-list', 'aria-label': 'The three most likely explanations' });
 const whereTable = el('table', { class: 'where', 'aria-label': 'Chance that each pet was in each place' });
-T.main.append(el('section', { class: 'panel' },
+T.main.append(T.gate(2, el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'The best explanation'), el('span', { class: 'pill' }, 'abduction')),
   verdict,
   el('div', { class: 'grid-2' },
     el('div', {}, el('p', { class: 'sub' }, 'Top 3 of the 6 possible stories'), explList),
     el('div', {}, el('p', { class: 'sub' }, 'Where was everyone? (chance)'), whereTable,
-      el('p', { class: 'note', style: { margin: '8px 0 0' } }, 'Level 9 could only tick or cross these cells. With shaky evidence every cell keeps a chance.')))));
+      el('p', { class: 'note', style: { margin: '8px 0 0' } }, 'Level 9 could only tick or cross these cells. With shaky evidence every cell keeps a chance.'))))));
 
 /* =====================================================================
    Panel 4: found versus planted (causal)
@@ -109,12 +109,16 @@ const NS = 'http://www.w3.org/2000/svg';
 const svg = document.createElementNS(NS, 'svg');
 svg.setAttribute('viewBox', '0 0 400 222'); svg.setAttribute('class', 'cause'); svg.setAttribute('role', 'img');
 const cmp = el('table', { class: 'cmp', 'aria-label': 'Thief probabilities with no prints, found prints and planted prints' });
+const causeSeg = seg(['🔍 Found', '🫵 Planted'], i => setPrints(['found', 'planted'][i], true), -1);
+causeSeg.setAttribute('aria-label', 'Muddy paw prints by the sausages');
 const causeNote = el('p', { class: 'note', style: { margin: '10px 0 0' }, 'aria-live': 'polite' });
-T.main.append(el('section', { class: 'panel' },
+T.main.append(T.gate(3, el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'Found or planted?'), el('span', { class: 'pill' }, 'cause and effect')),
   el('div', { class: 'grid-2' },
     el('div', {}, svg),
-    el('div', {}, el('p', { class: 'sub' }, 'Thief chances with the witnesses you heard'), el('div', { class: 'table-scroll' }, cmp), causeNote))));
+    el('div', {}, el('p', { class: 'sub' }, 'Paw prints by the sausages'), causeSeg,
+      el('p', { class: 'sub', style: { marginTop: '14px' } }, 'Thief chances with the witnesses you heard'), el('div', { class: 'table-scroll' }, cmp), causeNote)))));
+T.gate(3, printsSeg.querySelectorAll('button')[2]);   // Planted belongs to the last mission (gated after the panel so the reveal scrolls to the panel)
 T.main.append(el('p', { class: 'credit' }, 'How it works: Bayes’ rule over the 6 ways the pets could have been spread over the bed, the house and the tree. Each story starts at 1 in 6. A witness who is right r of the time multiplies the stories that match their claim by r and the others by 1 − r; the prints multiply each story by how likely the pet in the house is to leave muddy prints. Then everything is rescaled to add up to 100%.'));
 
 /* =====================================================================
@@ -221,7 +225,7 @@ function paintCause() {
   const dDog = Math.round((rows[1][2].dog - base.dog) * 100);
   causeNote.innerHTML = found ? `Finding them moves the dog by <b>${dDog > 0 ? '+' : ''}${dDog} pts</b> and nearly clears the bird (no paws).`
     : planted ? 'Planted prints change <b>nothing</b>: you caused them, not the thief. Doing is not the same as seeing.'
-    : 'Pick Found or Planted on the paw-print card above to see the difference.';
+    : 'Tap Found or Planted above to see the difference.';
 }
 
 /* ---------- Actions ---------- */
@@ -252,12 +256,12 @@ function setR(id, v) {
   }
 }
 function setPrints(mode, byHand) {
-  ev.prints = mode; printsSeg.set(['none', 'found', 'planted'].indexOf(mode));
+  ev.prints = mode; printsSeg.set(['none', 'found', 'planted'].indexOf(mode)); causeSeg.set(['found', 'planted'].indexOf(mode));
   const msg = mode === 'found' ? `${E.prints} <b>Muddy prints found by the sausages.</b> The bird has no paws, and the dog loves mud.`
     : mode === 'planted' ? `🫵 <b>You stamped muddy prints by the sausages yourself.</b> The bars ignore them: the thief didn't make them.`
     : `${E.prints} Paw prints set aside.`;
   update(`prints:${mode}`, msg);
-  if (byHand && mode !== 'none') {
+  if (byHand && mode !== 'none' && T.stage() >= 3) {
     seenPrints[mode] = true;
     if (seenPrints.found && seenPrints.planted && !done(3)) { T.complete(3); }
     else if (mode === 'found' && !done(3)) toast('Prints found: the bird is nearly cleared. Now try Planted.', 2600);
@@ -267,7 +271,7 @@ function setPrints(mode, byHand) {
 }
 function checkAll() {
   const all = B.WITNESSES.every(w => ev.heard[w.id]) && ev.prints !== 'none';
-  if (all && !done(2)) {
+  if (all && !done(2) && T.stage() >= 2) {
     const best = B.explanations(ev)[0];
     T.complete(2);
     setTimeout(() => toast(`Best guess: the ${best.thief}, ${pct(best.p)} sure. Not a proof!`, 3000), 2600);
@@ -276,7 +280,10 @@ function checkAll() {
 function hearNext(auto = false) {
   const w = B.WITNESSES.find(x => !ev.heard[x.id]);
   if (w) return setHeard(w.id, true, !auto);
-  if (ev.prints === 'none') return setPrints('found', true);
+  if (ev.prints === 'none') {
+    if (T.stage() < 2) return toast('All three witnesses have spoken. Try the trust sliders on their cards.', 2600);
+    return setPrints('found', true);
+  }
   toast('All the evidence is in. Try the trust sliders or plant the prints.');
 }
 function resetCase() {
@@ -286,6 +293,10 @@ function resetCase() {
 }
 
 /* ---------- Go: the owl speaks on arrival ---------- */
+T.onStage(s => {
+  if (s === 2) checkAll();   // evidence heard before this mission still counts
+  if (s === 3 && ev.prints !== 'none') seenPrints[ev.prints] = true;   // the prints already on screen count as seen
+});
 update('start', null);
 paintCards();
 let hookT = 0;

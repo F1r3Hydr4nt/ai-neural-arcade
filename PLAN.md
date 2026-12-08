@@ -31,10 +31,10 @@ Parts 1 and 2 are taken in order. Parts 3 and 4 can follow in either order, exce
 
 A single neuron learns paddle control from recordings of a perfect player, then plays live.
 
-- **Weights and bias** (shown as dials the learner first sets by hand, trying to make the paddle follow the ball)
+- **Weights and bias** (shown as sliders the learner first sets by hand, trying to make the paddle follow the ball)
 - **Error** (a counter of how often the neuron's move disagrees with the recorded player's)
-- **Gradient descent** (each press of Step nudges the dials in the direction that lowers the error, and a loss chart falls as it repeats)
-- **Training versus inference** (a switch freezes the dials and hands the paddle to the neuron for a live game)
+- **Gradient descent** (each press of Step nudges the sliders in the direction that lowers the error, and a loss chart falls as it repeats)
+- **Training versus inference** (a switch freezes the sliders and hands the paddle to the neuron for a live game)
 
 ### 2. Teaching a network to paint
 
@@ -212,7 +212,7 @@ A model recovers the law of gravitation from simulated orbits.
 
 The earlier models are examined for what they learned and how they fail.
 
-- **Interpretability** (the Pong neuron's dials read directly as "follow the ball", then the doodle network shows no such readable neuron and needs a heatmap of which pixels mattered)
+- **Interpretability** (the Pong neuron's sliders read directly as "follow the ball", then the doodle network shows no such readable neuron and needs a heatmap of which pixels mattered)
 - **Safety** (a reward slider on Snake switches from eating to surviving, the snake circles forever, and this is linked back to the collapsed names in tutorial 15)
 - **Fairness** (a slider skews the training doodles toward one drawing style, and an accuracy table by style shows who the model now fails)
 - **Human-AI interaction** (the learner bets on whether the classifier is right, with and without its confidence shown, and the score reveals over-trust in confident mistakes)

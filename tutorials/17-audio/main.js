@@ -22,10 +22,10 @@ const T = tutorialPage(17, {
       try: 'Turn on the mic and say a word, or tap 3 different built-in words.' },
     { concept: 'Speech comprehension', title: 'A network that listens',
       html: '<p>Level 16’s convolutional network (CNN) learns from 1,200 word pictures, said by 1,200 different people.</p><p>Your voice may sound different from theirs. Add your own recordings and it adapts.</p>',
-      try: `Train to ${REC_GOAL * 100}%, then say a word and tell it what you said (or play one).` },
+      try: `Press Train until Test score hits ${REC_GOAL * 100}%, then say or tap a word in Talk to it.` },
     { concept: 'Audio generation', title: 'Next note, please',
       html: '<p>Level 7 guessed the next letter of a name. This model guesses the next <b>note</b> of a jig, then plays its guesses as a brand-new tune.</p><p>The same temperature slider makes it safe and samey, or wild.</p>',
-      try: `Train to ${TUNE_GOAL * 100}%, then make a tune at temperature ≤ ${LOW_T} and one at ≥ ${HIGH_T}.` },
+      try: `Train the jigs to a ${TUNE_GOAL * 100}% Hit rate, then Make a tune at Temperature ≤ ${LOW_T} and ≥ ${HIGH_T}.` },
   ],
 });
 
@@ -248,6 +248,7 @@ T.main.append(el('section', { class: 'panel' },
       wfStage,
       el('div', { class: 'mic-row' }, micBtn1, el('div', { class: 'meter', role: 'meter', 'aria-label': 'Loudness' }, meterFill)),
       say,
+      el('p', { class: 'note small' }, 'Built-in words (tap one to hear it):'),
       el('div', { class: 'words', role: 'group', 'aria-label': 'Built-in voices' }, wordBtns)),
     el('div', { class: 'snap' }, snapCv, snapCap))));
 
@@ -320,13 +321,13 @@ const chartBox = el('div', { class: 'chart-wrap' });
 const recLoading = spinner('Loading 1,500 word pictures…');
 chartBox.append(recLoading);
 const recNote = el('p', { class: 'note small', 'aria-live': 'polite' }, 'Six words, so random guessing scores about 17%.');
-T.main.append(el('section', { class: 'panel' },
+T.main.append(T.gate(1, el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'Train the word recogniser'), el('span', { class: 'pill' }, '1,200 voices · 6 words')),
   el('div', { class: 'col' },
     el('div', { class: 'stat-row three' }, sSeen, sAcc, sMine),
     el('div', { class: 'controls' }, trainBtn, stepBtn, resetBtn),
     el('div', { class: 'chart-head' }, el('h3', {}, 'Words named right'), el('span', { class: 'muted small' }, `300 recordings by new people · goal ${REC_GOAL * 100}%`)),
-    chartBox, recNote)));
+    chartBox, recNote))));
 const chart = new LineChart(chartBox, { series: [{ name: 'test score %', color: getAccent() }, { name: `goal ${REC_GOAL * 100}%`, color: '#8D90B8' }], yMin: 0, yMax: 100, height: 140, maxPoints: 200 });
 chartBox.style.position = 'relative';
 
@@ -366,10 +367,10 @@ function evalChunk(deadline) {
     evalList = null; acc = evalOk / SPECS.teX.length;
     accPts.push(acc * 100); chart.set(0, accPts); chart.set(1, accPts.map(() => REC_GOAL * 100));
     sAcc.set(pct(acc));
-    if (acc >= REC_GOAL && !sAcc.classList.contains('hot')) { sAcc.classList.add('hot'); toast(`${pct(acc)} on voices it never heard. Now talk to it!`, 3200); }
+    if (acc >= REC_GOAL && !sAcc.classList.contains('hot')) { sAcc.classList.add('hot'); toast(`${pct(acc)} on voices it never heard. Now talk to it!`, 3200); if (T.stage() === 1) T.show(talkPanel); }
     if (acc > best + 0.05 && acc < REC_GOAL && seen > 0) toast(`New best: ${pct(acc)} of words named right.`, 1600);
     best = Math.max(best, acc);
-    recNote.textContent = acc >= REC_GOAL ? 'Trained! Scroll down and talk to it.' : 'Six words, so random guessing scores about 17%.';
+    recNote.textContent = acc >= REC_GOAL ? 'Trained! Now use Talk to it, just below.' : 'Six words, so random guessing scores about 17%.';
     if (lastPic) recognise(lastPic.pic, lastPic.info, true);
   }
 }
@@ -388,7 +389,7 @@ const teachBtns = WORDS.map((w, c) => el('button', { type: 'button', class: 'wbt
 const mineBox = el('div', { class: 'mine', 'aria-live': 'polite' }, el('span', { class: 'muted small' }, 'Your recordings appear here.'));
 const teachBox = el('div', { class: 'teach' }, el('p', { class: 'teach-head' }, 'What did you say? Tap it to add your recording, then it retrains.'), el('div', { class: 'words', role: 'group', 'aria-label': 'Tell it which word you said' }, teachBtns), mineBox);
 teachBox.hidden = true;
-T.main.append(el('section', { class: 'panel' },
+const talkPanel = T.main.appendChild(T.gate(1, el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'Talk to it'), el('span', { class: 'pill' }, 'your voice')),
   el('div', { class: 'col' },
     el('div', { class: 'mic-row' }, micBtn2, listenState),
@@ -397,7 +398,7 @@ T.main.append(el('section', { class: 'panel' },
       el('div', { class: 'col' }, verdict, el('div', { class: 'pbars' }, pRows))),
     el('p', { class: 'note small' }, 'Or play a built-in voice (people it never trained on):'),
     el('div', { class: 'words', role: 'group', 'aria-label': 'Built-in voices for the recogniser' }, playBtns),
-    teachBox)));
+    teachBox))));
 
 let lastPic = null, teachFor = null;
 function recognise(pic, info, quiet = false) {
@@ -463,7 +464,7 @@ const QW = 380, QH = 150;
 const quizCv = makeCanvas(QW, QH, { role: 'img', 'aria-label': 'Quiz: the last notes of a real jig as bars on a piano roll, and the model’s top three guesses for the next note.' });
 const quizNote = el('p', { class: 'roll-cap', 'aria-live': 'off' });
 const tChartBox = el('div');
-T.main.append(el('section', { class: 'panel' },
+T.main.append(T.gate(2, el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'Learn the jigs'), el('span', { class: 'pill' }, `${M.ALL.length} folk jigs · ${fmtN(TEX.length + THEX.length)} notes`)),
   el('div', { class: 'grid-2' },
     el('div', { class: 'col' },
@@ -474,7 +475,7 @@ T.main.append(el('section', { class: 'panel' },
       el('div', { class: 'controls' }, tTrainBtn, tStepBtn, tResetBtn),
       el('div', { class: 'speed' }, 'Speed', tSpeedSeg),
       el('div', { class: 'chart-head' }, el('h3', {}, 'Next notes guessed right'), el('span', { class: 'muted small' }, `jigs it never studied · goal ${TUNE_GOAL * 100}%`)),
-      tChartBox))));
+      tChartBox)))));
 const tChart = new LineChart(tChartBox, { series: [{ name: 'hit rate %', color: getAccent() }, { name: `goal ${TUNE_GOAL * 100}%`, color: '#8D90B8' }], yMin: 0, yMax: 50, height: 130, maxPoints: 200 });
 
 function tReset() {
@@ -582,14 +583,14 @@ const realBtn = button('▶ Play a real jig', () => playReal(), 'ghost');
 const stopBtn = button('■ Stop', () => stopTune(), 'ghost'); stopBtn.disabled = true;
 const rollCap = el('p', { class: 'roll-cap', 'aria-live': 'polite' }, 'A real jig is shown. Press Make a tune to hear the model’s own.');
 const checks = { trained: el('li', {}, `Model guesses ${TUNE_GOAL * 100}% of next notes`), low: el('li', {}, `A tune at temperature ≤ ${LOW_T}`), high: el('li', {}, `A tune at temperature ≥ ${HIGH_T}`) };
-T.main.append(el('section', { class: 'panel' },
+T.main.append(T.gate(2, el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'Make a tune'), el('span', { class: 'pill' }, 'one note at a time')),
   el('div', { class: 'grid-2' },
     el('div', { class: 'col' }, el('div', { class: 'stage roll-wrap' }, rollCv), rollCap),
     el('div', { class: 'col' },
       el('div', { class: 'controls' }, makeBtn, realBtn, stopBtn),
       tempS, zoneNote,
-      el('ul', { class: 'checks', 'aria-label': 'Mission checklist' }, Object.values(checks))))));
+      el('ul', { class: 'checks', 'aria-label': 'Mission checklist' }, Object.values(checks)))))));
 T.main.append(el('p', { class: 'credit' }, 'Voices: 1,500 one-second clips of “bed”, “bird”, “cat”, “dog”, “house” and “tree” from Google’s Speech Commands dataset (Warden 2018, CC BY 4.0), each turned into a 32×32 picture by this page’s own code. Tunes: 210 jigs from the Nottingham Music Database (traditional folk tunes, ABC cleaned by Jukedeck). Both models train in your browser; nothing you say leaves your device.'));
 
 function zoneName(v) { return v <= LOW_T ? 'safe' : v >= HIGH_T ? 'wild' : v <= 1.15 ? 'as learned' : 'adventurous'; }

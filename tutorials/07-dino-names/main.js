@@ -21,7 +21,7 @@ const T = tutorialPage(7, {
       try: 'Press “Invent a name” until you have 3 brand-new, sayable names.' },
     { concept: 'Temperature', title: 'Turn up the heat',
       html: '<p><b>Temperature</b> reshapes the chances before the dice roll. Low makes the favourite letter win almost every time: safe but samey. High flattens the bars: wild and unpronounceable.</p>',
-      try: `Invent 10 names at temperature ${SAFE_T} or below, then 10 at ${WILD_T} or above.` },
+      try: `Set the Temperature slider to ${SAFE_T} or below and press “Invent 10”. Then do it again at ${WILD_T} or above.` },
   ],
 });
 
@@ -179,7 +179,7 @@ const chipsHead = el('span', {}, 'Your inventions');
 const summary = el('p', { class: 'summary', 'aria-live': 'polite' });
 const newCount = el('span', { class: 'muted' }, 'brand-new & sayable: 0/3');
 
-T.main.append(el('section', { class: 'panel' },
+T.main.append(T.gate(1, el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'Invent a name'), el('span', { class: 'pill' }, 'one letter at a time')),
   el('div', { class: 'grid-2' },
     el('div', { class: 'col' },
@@ -187,10 +187,10 @@ T.main.append(el('section', { class: 'panel' },
       el('div', { class: 'stage bars-stage' }, barsCv),
       el('p', { class: 'hint' }, 'Chance of each next letter. “■” ends the name. Tap a bar to choose it yourself.')),
     el('div', { class: 'col' },
-      el('div', { class: 'controls' }, inventBtn, letterBtn, batchBtn),
-      tempS, zoneNote,
+      el('div', { class: 'controls' }, inventBtn, letterBtn, T.gate(2, batchBtn)),
+      T.gate(2, tempS), T.gate(2, zoneNote),
       el('div', { class: 'chips-head' }, chipsHead, newCount),
-      chips, summary))));
+      chips, summary)))));
 T.main.append(el('p', { class: 'credit' }, `Names: ${NAMES.length.toLocaleString('en')} dinosaur genus names (scientific names, public facts), from the list used in many character-level language-model exercises. Model: last 4 letters (one-hot) → 64 tanh units → 27 scores, trained with Adam in your browser.`));
 
 function zoneName(v) { return v <= SAFE_T ? 'safe' : v >= WILD_T ? 'wild' : v < 0.85 ? 'careful' : v <= 1.15 ? 'as learned' : 'adventurous'; }

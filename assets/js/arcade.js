@@ -172,8 +172,17 @@ export class Loop {
 
 /* ---------- Tutorial page scaffold ---------- */
 // Builds the standard tutorial page and returns handles:
-// const T = tutorialPage(n, { missions: [{concept, html, try}] });
-// T.main, T.side are containers; T.complete(i) marks mission i done; T.focus(i) highlights it.
+// const T = tutorialPage(n, { missions: [{concept, title, html, try}] });
+// T.main, T.side are containers; T.complete(i) marks mission i done.
+//
+// Step-by-step reveal: missions appear one at a time. Mission i+1 only shows once mission i is done.
+// T.gate(i, ...els) hides elements until mission i is reached (i.e. missions 0..i-1 are done),
+//   then reveals them with an animation and scrolls them into view. Gate controls that belong to
+//   mission i so the learner only sees them when that mission starts. Mission 0's controls need no gate.
+// T.onStage(fn) calls fn(stage) now and whenever the stage changes. stage = index of the current
+//   mission (missions.length once all are done).
+// T.stage() returns the current stage. T.show(el) scrolls an element into view (e.g. back to the game).
+// complete(i) for a mission not reached yet is remembered and applied as soon as it is reached.
 export function tutorialPage(n, { missions = [], intro = '' } = {}) {
   const t = byN(n), part = PARTS[t.part - 1];
   document.title = `${t.n}. ${t.title} · AI: Neural Arcade`;
@@ -181,12 +190,14 @@ export function tutorialPage(n, { missions = [], intro = '' } = {}) {
   topbar({ crumb: `Part ${part.n} · ${part.name}` });
   markVisited(n);
   const prog = loadProgress()[n] || { missions: [] };
+  const doneSet = new Set(prog.missions || []);
 
-  const missionEls = missions.map((m, i) => el('article', { class: 'mission' + ((prog.missions || []).includes(i) ? ' done' : '') },
+  const missionEls = missions.map((m, i) => el('article', { class: 'mission' + (doneSet.has(i) ? ' done' : '') },
     el('span', { class: 'concept-tag' }, m.concept),
     el('h3', {}, m.title || m.concept),
     el('div', { html: m.html || '' }),
     m.try ? el('p', { class: 'try' }, m.try) : null));
+  const lockedEl = el('p', { class: 'missions-locked' });
   const prev = byN(n - 1), next = byN(n + 1);
 
   const main = el('div', { class: 'lab-main' });
@@ -194,7 +205,7 @@ export function tutorialPage(n, { missions = [], intro = '' } = {}) {
   const side = el('aside', { class: 'lab-side' },
     el('div', { class: 'mission-head' }, el('h2', {}, 'Missions'), meterText),
     el('div', { class: 'bar', role: 'progressbar', 'aria-label': 'Missions complete' }, meterFill),
-    el('div', { class: 'missions' }, missionEls));
+    el('div', { class: 'missions' }, missionEls, lockedEl));
   const paintMeter = () => { const d = missionEls.filter(m => m.classList.contains('done')).length; meterText.textContent = `${d}/${missionEls.length}`; meterFill.style.width = `${100 * d / Math.max(1, missionEls.length)}%`; };
   const wrap = el('main', { class: 'tut-wrap' },
     el('section', { class: 'tut-hero' },
@@ -211,26 +222,54 @@ export function tutorialPage(n, { missions = [], intro = '' } = {}) {
 
   // Phone/tablet: a docked bar keeps the current mission in view while the learner plays.
   const dockTxt = el('span', { class: 'dock-txt' }), dockNum = el('span', { class: 'dock-num' });
-  const dock = el('button', { class: 'mission-dock', type: 'button', 'aria-label': 'Show current mission', onclick: () => missionEls[current]?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }, dockNum, dockTxt);
+  const dock = el('button', { class: 'mission-dock', type: 'button', 'aria-label': 'Show current mission' }, dockNum, dockTxt);
   document.body.append(dock);
-  let current = -1;
-  const firstOpen = () => missionEls.findIndex(m => !m.classList.contains('done'));
-  function focus(i) {
-    missionEls.forEach((m, j) => m.classList.toggle('current', j === i)); current = i;
-    if (i >= 0) { dockNum.textContent = `${i + 1}/${missions.length}`; dockTxt.textContent = missions[i].try || missions[i].title || missions[i].concept; dock.hidden = false; }
+
+  const reduce = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function show(target, block = 'center') { target?.scrollIntoView({ behavior: reduce() ? 'auto' : 'smooth', block }); }
+  function inView(e) { const r = e.getBoundingClientRect(); return r.top >= 60 && r.bottom <= innerHeight - 70; }
+  function pulse(e) { e.classList.remove('just-revealed'); void e.offsetWidth; e.classList.add('just-revealed'); }
+
+  let stage = -1; const gates = [], stageFns = [], pending = new Set();
+  const firstOpen = () => { const k = missionEls.findIndex(m => !m.classList.contains('done')); return k < 0 ? missions.length : k; };
+
+  function applyStage(initial) {
+    const s = firstOpen(), changed = s !== stage; stage = s;
+    missionEls.forEach((m, j) => { m.hidden = j > s; m.classList.toggle('current', j === s); });
+    const left = missions.length - Math.min(missions.length, s + 1);
+    lockedEl.hidden = left <= 0; lockedEl.textContent = `🔒 ${left} more mission${left === 1 ? '' : 's'} unlock as you go`;
+    if (s < missions.length) { dockNum.textContent = `${s + 1}/${missions.length}`; dockTxt.textContent = missions[s].try || missions[s].title || missions[s].concept; dock.onclick = () => show(missionEls[s]); }
     else { dockNum.textContent = '🏆'; dockTxt.textContent = next ? `Level cleared! Next: ${next.title}` : 'Series cleared!'; dock.onclick = () => { location.href = next ? tutorialUrl(next) : url('hub.html'); }; }
+    const revealed = [];
+    for (const g of gates) if (!g.open && s >= g.i) { g.open = true; g.els.forEach(e => { e.hidden = false; if (!initial) { pulse(e); revealed.push(e); } }); }
+    if (!changed) return;
+    stageFns.forEach(fn => fn(s));
+    if (!initial) {
+      if (revealed.length) { setTimeout(() => { if (!inView(revealed[0])) show(revealed[0], 'center'); }, 450); toast('✨ New controls unlocked'); }
+      else if (s < missions.length && window.matchMedia('(min-width: 1080px)').matches) missionEls[s].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      if (s < missions.length) pulse(missionEls[s]);
+    }
+    if (pending.has(s)) { pending.delete(s); setTimeout(() => complete(s), 900); }
   }
+  function gate(i, ...els) {
+    els = els.flat().filter(Boolean);
+    const g = { i, els, open: stage >= i };
+    els.forEach(e => { e.classList.add('gated'); e.hidden = !g.open; });
+    gates.push(g); return els[0];
+  }
+  function onStage(fn) { stageFns.push(fn); if (stage >= 0) fn(stage); }
   function complete(i) {
     const m = missionEls[i]; if (!m || m.classList.contains('done')) return;
+    if (i > stage) { pending.add(i); return; }
     m.classList.add('done'); const st = markMission(n, i); paintMeter();
     m.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.03)' }, { transform: 'scale(1)' }], { duration: 400, easing: 'ease-out' });
     if (st.complete) { toast(`🏆 Level ${n} complete! On to the next one.`, 3500); confetti(); }
     else toast(`✓ Mission done: ${missions[i].concept}`);
-    if (i === current) { const nx = firstOpen(); focus(nx); if (nx >= 0 && window.matchMedia('(min-width: 1080px)').matches) missionEls[nx].scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+    applyStage(false);
   }
   paintMeter();
-  focus(firstOpen());
-  return { tut: t, part, main, side, wrap, complete, focus, missions: missionEls };
+  applyStage(true);
+  return { tut: t, part, main, side, wrap, complete, gate, onStage, show, stage: () => stage, focus: () => {}, missions: missionEls };
 }
 
 /* ---------- Celebration ---------- */

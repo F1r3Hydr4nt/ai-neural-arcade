@@ -16,10 +16,10 @@ const T = tutorialPage(6, {
   missions: [
     { concept: 'Semi-supervised learning', title: 'Borrow from the pile',
       html: '<p><b>Semi-supervised learning</b> uses both piles: a few labelled doodles and many unlabelled ones.</p><p>An encoder learned useful features from the 5,900 unlabelled doodles. The classifier borrows them and trains on the 100 labels.</p>',
-      try: 'Watch “labels alone” train, then flip “Borrow features” and train again.' },
+      try: 'Let “Labels alone” finish training, then flip the “Borrow features…” switch and let it train again.' },
     { concept: 'Label cost', title: 'What labels cost',
       html: '<p>Each label costs a person about 5 seconds. The <b>label cost</b> curve shows how much accuracy each extra hour of labelling buys, with and without borrowed features.</p>',
-      try: 'Drag the labels slider to 4 sizes, from 100 or fewer up to 2,000 or more.' },
+      try: 'In What labels cost, drag the Labels slider to 4 sizes, from 100 or fewer up to 2,000 or more.' },
   ],
 });
 
@@ -203,14 +203,14 @@ labSlider.input.disabled = true;
 const sCostA = stat('Alone', '–'), sCostB = stat('Borrowed', '–'), sEffort = stat('Time', S.effort(N0));
 const costNote = el('p', { class: 'map-note', 'aria-live': 'polite' }, 'Each dot trains two fresh classifiers on that many labels.');
 const sizesNote = el('p', { class: 'zone-note' });
-T.main.append(el('section', { class: 'panel' },
+T.main.append(T.gate(1, el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'What labels cost'), el('span', { class: 'pill' }, `≈ ${S.SECONDS_PER_LABEL} s of human time per label`)),
   el('div', { class: 'grid-2' },
     el('div', { class: 'col' }, el('div', { class: 'stage' }, costCv),
       el('div', { class: 'legend' }, el('span', {}, el('i', { style: { background: SKY } }), 'labels alone'), el('span', {}, el('i', { style: { background: accent } }), 'with borrowed features'))),
     el('div', { class: 'col' }, labSlider,
       el('div', { class: 'stat-row three' }, sCostA, sCostB, sEffort),
-      costNote, sizesNote))));
+      costNote, sizesNote)))));
 T.main.append(el('p', { class: 'credit' }, 'Doodles from Google’s Quick, Draw! dataset (CC BY 4.0), pooled to 14×14. Classifier: one layer (inputs → 6), Adam, trained in your browser. Encoder: 196 → 128, trained in advance by contrastive learning on the 6,000 training doodles without labels (wobbled copies should match). Test accuracy is on 1,200 held-back doodles.'));
 
 const measured = new Map(); // n -> [pixAcc, featAcc]

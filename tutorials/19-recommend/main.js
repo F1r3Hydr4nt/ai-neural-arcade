@@ -14,10 +14,10 @@ const T = tutorialPage(19, {
   missions: [
     { concept: 'Recommendation', title: 'Film night',
       html: '<p>400 pretend viewers each rated a few films. The model gives every viewer and every film two numbers, which make a taste map.</p><p>Rate films and you land near viewers who agree with you. Their ratings fill in the films you haven’t seen.</p>',
-      try: 'Rate all ten films, then check your top pick.' },
+      try: 'In Rate ten films, tap the stars for all ten, then look at your Top picks for you.' },
     { concept: 'Forecasting', title: 'Peek past the curtain',
       html: '<p>The model learns only from the visible past, then guesses the hidden end. The shaded band shows how unsure it is, and it widens the further ahead it looks.</p>',
-      try: 'Hide the end of a chart, press Forecast, then Reveal the truth.' },
+      try: 'Set Hide the last (or drag the ⇔ curtain), press Forecast, then Reveal the truth.' },
   ],
 });
 const done = i => T.missions[i].classList.contains('done');
@@ -305,7 +305,7 @@ function drawFc() {
   g.textAlign = 'left'; g.fillText('past: the model sees this', L.l + 6, L.t - 11);
   g.textAlign = 'right'; g.fillText(revealed ? 'truth revealed' : 'hidden', W - L.r - 2, L.t - 11);
 }
-T.main.append(el('section', { class: 'panel' },
+T.main.append(T.gate(1, el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, '📈 Forecast the hidden end'), pickSeg),
   blurb, fcStage,
   el('div', { class: 'legend', style: { marginTop: '8px' } },
@@ -315,7 +315,7 @@ T.main.append(el('section', { class: 'panel' },
     el('span', {}, el('b', { class: 'dot', style: { background: '#FF6F91' } }), 'outside the band')),
   el('div', { class: 'grid-a', style: { marginTop: '10px' } },
     el('div', { class: 'col' }, hideSl, el('div', { class: 'controls' }, fcBtn, revBtn)),
-    el('div', { class: 'col' }, el('div', { class: 'stat-row three' }, sWidth, sIn, sMae), verdict))));
+    el('div', { class: 'col' }, el('div', { class: 'stat-row three' }, sWidth, sIn, sMae), verdict)))));
 T.main.append(el('p', { class: 'credit' }, 'Films and viewers are made up: each pretend viewer has a hidden taste and rates the films they happened to watch. Charts: Mauna Loa CO₂ (NOAA GML) and GISTEMP world temperature (NASA GISS), both public domain via the datasets project on GitHub; airline passengers from Box & Jenkins (1976), via R’s datasets package.'));
 
 /* =====================================================================

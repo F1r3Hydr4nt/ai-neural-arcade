@@ -10,16 +10,16 @@ const T = tutorialPage(9, {
   missions: [
     { concept: 'Symbolic reasoning', title: 'Rules, not training',
       html: '<p>This detective learned nothing. It holds facts and if-then rules, written as sentences you can read. Change a fact and the answer changes at once.</p>',
-      try: 'Change who hates mud to 🐶 and watch the verdict flip.' },
+      try: 'In the clue “The 🐱 hates mud”, tap 🐶 and watch the verdict flip.' },
     { concept: 'Deduction', title: 'One rule at a time',
       html: '<p>Each Step fires one rule and writes one new fact in the notebook. Tap any fact to trace it back to the clues it came from.</p>',
-      try: 'Press Reset, then Step until only one suspect is left.' },
+      try: 'Press Reset, then Step ▸ until only one suspect is left.' },
     { concept: 'Knowledge graphs', title: 'Pull a thread',
       html: '<p>The clues form a web: pets, places and objects joined by labelled links. Take away one clue and every conclusion that leaned on it falls.</p>',
-      try: 'Switch a clue off and watch which links collapse.' },
+      try: 'Use the switch beside a clue to turn it off, and watch which links in the clue web collapse.' },
     { concept: 'Constraint solving', title: 'Cross it out',
       html: '<p>Sudoku uses the same trick. Each row, column and box holds each picture once, so the solver crosses out what is impossible until one option is left.</p>',
-      try: 'Press Step a few times, then Auto to finish the grid.' },
+      try: 'In Pet Sudoku, press Step a few times, then Auto to finish the grid.' },
   ],
 });
 
@@ -60,9 +60,10 @@ hatesSeg.setAttribute('aria-label', 'Which pet hates mud');
 hatesSeg.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-label', L.PETS[i]));
 function clueRow(key, content) {
   const tg = toggle(el('span', { class: 'sr-only' }, `Use clue: ${key}`), v => setClue(key, v), true);
-  const row = el('div', { class: 'clue' }, tg, el('span', { class: 'txt' }, ...content));
+  const row = el('div', { class: 'clue' }, T.gate(2, tg), el('span', { class: 'txt' }, ...content));
   clueRows[key] = row; return row;
 }
+const cluesHead = el('p', { class: 'sub' }, 'Clues');
 const gridTable = el('table', { class: 'grid', 'aria-label': 'Logic grid: where each pet was, and who stole the sausages' });
 
 T.main.append(el('section', { class: 'panel' },
@@ -70,10 +71,10 @@ T.main.append(el('section', { class: 'panel' },
   el('div', { class: 'suspects' }, Object.values(cards)),
   el('div', { style: { height: '12px' } }),
   lastFact,
-  el('div', { class: 'controls', style: { marginTop: '12px' } }, stepBtn, solveBtn, resetBtn),
+  T.gate(1, el('div', { class: 'controls', style: { marginTop: '12px' } }, stepBtn, solveBtn, resetBtn)),
   el('div', { class: 'grid-2', style: { marginTop: '16px' } },
     el('div', { class: 'col' },
-      el('p', { class: 'sub' }, 'Clues (switch off to remove)'),
+      cluesHead,
       el('div', { class: 'clues' },
         clueRow('feathers', [`${E.feathers} Feathers were found in the tree ${E.tree}.`]),
         clueRow('prints', [`${E.prints} Muddy paw prints were found on the bed ${E.bed}.`]),
@@ -94,7 +95,7 @@ const ruleEls = Object.fromEntries(L.RULES.map((r, i) => {
 }));
 const notebook = el('ol', { class: 'notebook', 'aria-label': 'Notebook of facts. Tap one to see why it is true.' });
 const whyBox = el('div', { class: 'why', 'aria-live': 'polite' });
-T.main.append(el('section', { class: 'panel' },
+const notebookPanel = T.gate(1, el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'Rule book and notebook'), el('span', { class: 'pill' }, 'if-then rules')),
   el('div', { class: 'grid-2' },
     el('div', { class: 'col' },
@@ -114,11 +115,11 @@ const svg = document.createElementNS(NS, 'svg');
 svg.setAttribute('viewBox', '0 0 400 350'); svg.setAttribute('class', 'web'); svg.setAttribute('role', 'img');
 svg.setAttribute('aria-label', 'Clue web: pets on top, places in the middle, objects at the bottom, joined by labelled links. Purple links are conclusions, pink dashed links have collapsed.');
 const collapseList = el('ul', { class: 'collapse', 'aria-live': 'polite' });
-T.main.append(el('section', { class: 'panel' },
+T.main.append(T.gate(2, el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'The clue web'), el('span', { class: 'pill' }, 'knowledge graph')),
   svg,
   el('p', { class: 'note', style: { margin: '10px 0 6px' } }, 'Grey links are clues. Purple links are what the rules worked out. Switch a clue off above and see what falls.'),
-  collapseList));
+  collapseList)), notebookPanel);
 const POS = { cat: [70, 48], dog: [200, 48], bird: [330, 48], bed: [70, 185], house: [200, 185], tree: [330, 185], prints: [70, 295], sausages: [200, 295], feathers: [330, 295] };
 const NODE_LABEL = { prints: 'muddy prints', feathers: 'feathers', sausages: 'sausages' };
 const prevEdges = new Set();
@@ -229,7 +230,7 @@ const autoBtn = button('▶ Auto', () => setSudoAuto(!sudoAuto));
 const sStepBtn = button('Step', () => { setSudoAuto(false); sudoMove(); }, 'ghost');
 const nextCellBtn = button('Next cell', () => { setSudoAuto(false); let m; do { m = sudoMove(); } while (m && m.type === 'cross'); }, 'ghost');
 const newPuzBtn = button('New puzzle', () => { setSudoAuto(false); newPuzzle(); toast('New puzzle: same rules, new givens.'); }, 'ghost');
-T.main.append(el('section', { class: 'panel' },
+T.main.append(T.gate(3, el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'Pet Sudoku'), el('span', { class: 'pill' }, 'constraint solving')),
   el('div', { class: 'grid-2' },
     el('div', { class: 'col' }, el('div', { class: 'stage sudoku' }, sudoCv)),
@@ -237,7 +238,7 @@ T.main.append(el('section', { class: 'panel' },
       el('p', { class: 'note', style: { margin: 0 } }, 'Every row, column and 2×3 box must hold each of the six pictures exactly once. That one rule is all the solver knows.'),
       el('div', { class: 'stat-row' }, sCross, sFill, sLeft),
       el('div', { class: 'controls' }, autoBtn, sStepBtn, nextCellBtn, newPuzBtn),
-      sudoCap))));
+      sudoCap)))));
 T.main.append(el('p', { class: 'credit' }, 'How it works: forward chaining. The engine tries the rules in order and fires the first one that adds a fact the notebook does not have yet. The Sudoku solver crosses out options that clash with a filled cell, places any cell with one option left, and otherwise places a picture that has only one spot in a row, column or box. Nothing is trained, nothing is random.'));
 
 function newPuzzle() { puzzle = L.makePuzzle(SR); board = L.makeBoard(puzzle.givens); lastMove = null; paintSudoStats(); drawSudoku(); sudoCap.textContent = 'Small pictures are the options still possible in each cell. Press Step to cross one out.'; }
@@ -315,7 +316,7 @@ function doStep(byHand) {
 function verdictText() {
   const t = L.thiefOf(cs), sus = L.suspects(cs);
   if (cs.status === 'contradiction') { const [a, b] = cs.contradiction; return `<b>Contradiction!</b> “${L.factText(a)}” clashes with “${cs.F.get(b)?.text || L.factText(b)}”. The clues can't all be true.`; }
-  if (cs.status === 'closed') return `<b>${E[t]} The ${t} stole the sausages.</b> ${cs.order.length} rules fired. Tap the ${t} or the last fact to see why.`;
+  if (cs.status === 'closed') return `<b>${E[t]} The ${t} stole the sausages.</b> ${cs.order.length} rules fired.` + (T.stage() >= 1 ? ` Tap the ${t} or a fact in the notebook to see why.` : '');
   if (cs.status === 'stuck') return `<b>Stuck.</b> No rule adds anything new. Still suspected: ${sus.map(p => E[p] + ' ' + p).join(', ')}. Not enough clues to decide.`;
   if (lastNew) { const r = RULE[lastNew.rule]; return `<span class="rl">Step ${lastNew.n} · ${r.icon} ${r.name}</span><br><b>${lastNew.text}</b>`; }
   return 'Only the clues so far. Press <b>Step</b> to fire the first rule that applies.';
@@ -436,6 +437,10 @@ const loop = new Loop(dt => {
 });
 
 /* ---------- Go ---------- */
+T.onStage(s => {
+  cluesHead.textContent = s >= 2 ? 'Clues (switch one off to remove it)' : 'Clues';
+  afterChange();   // refresh hints, and redraw the web at its real width once it is on screen
+});
 newPuzzle();
 afterChange();
 autoT = AUTO_DT * 0.6;   // instant hook: the detective starts reasoning on arrival

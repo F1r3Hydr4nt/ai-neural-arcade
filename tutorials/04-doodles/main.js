@@ -14,16 +14,16 @@ const T = tutorialPage(4, {
   missions: [
     { concept: 'Supervised learning at scale', title: 'Six thousand examples',
       html: '<p>In Pong, the neuron learned from a few recordings. Here it gets <b>6,000 labelled doodles</b>: each picture comes with the right answer.</p><p>Naming a drawing is <b>comprehension</b>: the model takes an input and works out what it means. Level 2 went the other way, with <b>generation</b>.</p>',
-      try: 'Train until test accuracy hits 70%, then draw anything below.' },
+      try: 'Let it Train until Test accuracy hits 70%, then draw anything on the Draw your own pad below.' },
     { concept: 'Deep networks', title: 'Stack the layers',
       html: '<p>A <b>deep network</b> stacks hidden layers. Each layer builds new features from the one before, like strokes into ears into cats.</p>',
-      try: 'Train with 0 hidden layers, then 2 or more. Beat the 0-layer score by 4 points.' },
+      try: 'Set the Hidden layers slider to 0 and Train, then to 2 or more. Beat the 0-layer score by 4 points.' },
     { concept: 'Overfitting and test sets', title: 'Memorise or learn?',
       html: '<p>The <b>test set</b> is 1,200 doodles the network never trains on. With too few examples it <b>memorises</b> them: training accuracy soars while test accuracy stalls.</p>',
-      try: 'Set Training doodles to 200 and train until the gap passes 25 points.' },
+      try: 'Set the Training doodles slider to 200 and Train until the Gap passes 25 points.' },
     { concept: 'Inductive reasoning', title: 'One it has never seen',
       html: '<p>Your drawing is not in the training data. Recognising it anyway is <b>generalising</b>: inferring a rule from examples. That is inductive reasoning.</p>',
-      try: 'Pick “cat” (or any animal), draw it, and get the network to name it.' },
+      try: 'Put Training doodles back to 6,000 and Train. Then under “I’m drawing a:” pick cat (or any animal), draw it, and get the network to name it.' },
   ],
 });
 
@@ -62,15 +62,15 @@ T.main.append(el('section', { class: 'panel' },
   el('div', { class: 'grid-2' },
     el('div', { class: 'feed-col' },
       el('div', { class: 'stage feed-stage' }, feedCv, overlay),
-      el('div', { class: 'stat-row' }, sSeen, sTrain, sTest, sGap),
+      el('div', { class: 'stat-row' }, sSeen, sTrain, sTest, T.gate(2, sGap)),
       el('div', { class: 'controls' }, trainBtn, stepBtn, resetBtn)),
     el('div', { class: 'ctl-col' },
-      depthSlider, archEl,
-      el('div', { class: 'board-head' }, el('span', {}, 'Best test accuracy by depth'), el('span', { class: 'muted' }, 'scale 50–90%')),
-      boardEl,
-      sizeSlider,
-      el('p', { class: 'note small' }, 'The first hidden layer gives the big jump; extra layers add a little more here. Changing either slider starts a fresh network.'))),
-  el('div', { class: 'chart-head' }, el('h3', {}, 'Training vs test accuracy'), gapNote),
+      T.gate(1, depthSlider, archEl,
+        el('div', { class: 'board-head' }, el('span', {}, 'Best test accuracy by depth'), el('span', { class: 'muted' }, 'scale 50–90%')),
+        boardEl,
+        el('p', { class: 'note small' }, 'The first hidden layer gives the big jump; extra layers add a little more here. Moving a slider starts a fresh network.')),
+      T.gate(2, sizeSlider))),
+  el('div', { class: 'chart-head' }, el('h3', {}, 'Training vs test accuracy'), T.gate(2, gapNote)),
   chartBox));
 const chart = new LineChart(chartBox, { series: [{ name: 'training doodles (seen in training)', color: getAccent() }, { name: 'test doodles (never trained on)', color: SKY }], yMin: 0, yMax: 100, height: 150, maxPoints: 300 });
 const boardRows = [0, 1, 2, 3].map(d => {
@@ -97,7 +97,7 @@ const guessRows = CATEGORIES.map(c => {
 });
 T.main.append(el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'Draw your own'), el('span', { class: 'pill' }, 'never seen before')),
-  el('div', { class: 'draw-target' }, el('span', { class: 'note' }, 'I’m drawing a:'), targetSeg),
+  T.gate(3, el('div', { class: 'draw-target' }, el('span', { class: 'note' }, 'I’m drawing a:'), targetSeg)),
   el('div', { class: 'grid-2' },
     el('div', { class: 'pad-col' }, pad.canvas, el('div', { class: 'controls' }, clearBtn)),
     el('div', { class: 'guess-col' },
@@ -226,6 +226,11 @@ function predictDrawing(fromStroke) {
   }
   const target = targetSeg.index, name = CATEGORIES[top];
   if (seen === 0) { verdict.textContent = 'Untrained: these guesses are random. Press Train first.'; verdict.className = 'verdict'; return; }
+  if (T.stage() < 3) { // no target picker yet: just report the guess
+    verdict.innerHTML = `It says <b>${EMOJI[name]} ${name}</b> (${pct(p[top])}).${testAcc != null && testAcc < M1_ACC ? ' Still learning: keep training.' : ''}`; verdict.className = 'verdict';
+    if (fromStroke) checkMissions();
+    return;
+  }
   if (top === target) {
     verdict.innerHTML = `It says <b>${EMOJI[name]} ${name}</b> (${pct(p[top])}). It never saw your drawing, yet it got it.`; verdict.className = 'verdict good';
     if (fromStroke && seen >= 3000 && !done(3)) { toast(`It recognised your ${name}: a rule learned from examples.`, 3200); T.complete(3); }

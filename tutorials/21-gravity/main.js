@@ -16,13 +16,13 @@ const T = tutorialPage(21, {
   missions: [
     { concept: 'AI for science', title: 'Learn the sky from dots',
       html: '<p>The AI sees only dots: where each planet was, every tenth of a second. A small network learns how sharply each path bends at each spot.</p><p>Then it flies hollow <b>ghost</b> planets forward on its own. No physics is built in.</p>',
-      try: `Press Train until the ghosts stay within ${GOAL * 100}% of the real planets.` },
+      try: `Press Train until the Ghost gap is under ${GOAL * 100}%.` },
     { concept: 'Discovering laws', title: 'Hunt for the formula',
       html: '<p>The network predicts well, but it can’t tell you a law. So a search tries simple formulas for “pull at distance r” and scores how well each one fits the dots.</p>',
-      try: 'Press Search formulas and see which law rises to the top.' },
+      try: 'In Search for the law, press Search formulas and see which law rises to the top.' },
     { concept: 'Noise and evidence', title: 'A wobbly telescope',
       html: '<p>Real measurements wobble. Pull is measured from <i>changes in changes</i> of position, so a wobble you can barely see becomes a big scatter.</p><p>Then several formulas fit equally well, and the data can no longer choose.</p>',
-      try: `Raise telescope wobble until ${TIE_GOAL} or more formulas fit as well as the best.` },
+      try: `Raise the Telescope wobble slider until Fit as well shows ${TIE_GOAL} or more.` },
   ],
 });
 const done = i => T.missions[i].classList.contains('done');
@@ -217,15 +217,15 @@ const noiseS = slider({ label: 'Telescope wobble', min: 0, max: 0.01, step: 0.00
 const guessS = slider({ label: 'Your guess: pull = k / rⁿ', min: 0, max: 4, step: 0.1, value: 1, format: v => `n = ${v.toFixed(1)}`, oninput: () => { guessOn = true; paintGuess(); } });
 const guessCap = el('p', { class: 'note', style: { margin: 0 } }, 'Drag to fit a curve yourself (white).');
 const lawCap = el('p', { class: 'cap', 'aria-live': 'polite' }, 'Each dot is one snapshot: how far the planet was from the star, and how hard its path bent toward it.');
-T.main.append(el('section', { class: 'panel' },
+T.main.append(T.gate(1, el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'Search for the law'), el('span', { class: 'pill' }, 'pull = k · f(r)')),
   el('div', { class: 'grid-a' },
-    el('div', { class: 'col' }, el('div', { class: 'stage' }, pv), lawCap, noiseS, guessS, guessCap),
+    el('div', { class: 'col' }, el('div', { class: 'stage' }, pv), lawCap, T.gate(2, noiseS), guessS, guessCap),
     el('div', { class: 'col' },
       el('div', { class: 'stat-row three' }, sTried, sK, sTies),
       el('div', { class: 'controls' }, searchBtn),
       el('div', { class: 'board-key' }, el('span', {}, 'Bar = how much worse than the best'), el('span', {}, el('b', {}, '≈'), ' fits as well, given the noise')),
-      boardEmpty, boardEl))));
+      boardEmpty, boardEl)))));
 T.main.append(el('p', { class: 'credit' }, 'How it works: the planets are simulated with Newton’s law (pull = 1/r²), then only their positions are kept. The network has 2 inputs (x, y), three layers of 16 neurons and 2 outputs (the bend), trained with Adam. The search fits k for each formula by least squares. The “≈ as good” rule: within two standard deviations of what pure noise would change the fit. All in your browser.'));
 
 let rows = [], tried = 0, searching = false, searchT = 0, searched = false, guessOn = false, guessRow = null, guessTip = false, wrongTip = false, newIx = -1;

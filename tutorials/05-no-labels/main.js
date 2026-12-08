@@ -20,10 +20,10 @@ const T = tutorialPage(5, {
       try: 'Let the groups settle, then flip “Reveal true labels”.' },
     { concept: 'Reconstruction error', title: 'Squeeze and redraw',
       html: '<p>An <b>autoencoder</b> squeezes 196 pixels into a few numbers, then redraws the doodle from them. The <b>reconstruction error</b> measures how far the redraw is from the original.</p><p>The squeeze is <b>comprehension</b> (input in) and the redraw is <b>generation</b> (output out), joined in one model.</p>',
-      try: 'Press Train and cut the redraw error below 38%.' },
+      try: 'In Squeeze and redraw, press Train and cut the Redraw error below 38%.' },
     { concept: 'Learned representations', title: 'Cat into dog',
       html: '<p>The bottleneck numbers are a <b>learned representation</b>: a short code for each doodle. Blend a cat’s code into a dog’s and the redraw morphs between them.</p>',
-      try: 'Slide all the way from cat to dog (and back through the middle).' },
+      try: 'Drag the 🐱 cat → 🐶 dog slider through the cat end, the middle and the dog end.' },
   ],
 });
 
@@ -189,7 +189,7 @@ const bnSeg = seg(BOTTLENECKS.map(b => `${b} number${b > 1 ? 's' : ''}`), i => {
 bnSeg.setAttribute('aria-label', 'Bottleneck size');
 const pipe = el('div', { class: 'pipe', 'aria-hidden': 'true' });
 const chartBox = el('div');
-T.main.append(el('section', { class: 'panel' },
+T.main.append(T.gate(1, el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'Squeeze and redraw'), el('span', { class: 'pill' }, 'autoencoder')),
   pipe,
   el('div', { class: 'grid-2' },
@@ -201,7 +201,7 @@ T.main.append(el('section', { class: 'panel' },
       el('div', { class: 'bn-row' }, el('span', { class: 'note' }, 'Bottleneck:'), bnSeg),
       el('p', { class: 'note small' }, 'The doodles go in with no labels. The only goal is to copy the input back out, through the narrow middle.'),
       el('div', { class: 'chart-head' }, el('h3', {}, 'Redraw error'), el('span', { class: 'muted small' }, 'lower is better')),
-      chartBox))));
+      chartBox)))));
 const chart = new LineChart(chartBox, { series: [{ name: 'redraw error on doodles it never trained on (%)', color: accent }], yMin: 0, yMax: 70, height: 140, maxPoints: 240 });
 
 function paintPipe() {
@@ -282,7 +282,7 @@ const zoneEl = el('p', { class: 'zone-note', 'aria-live': 'polite' });
 const mixSlider = slider({ label: '🐱 cat → 🐶 dog', min: 0, max: 1, step: 0.01, value: 0, format: v => `${Math.round(v * 100)}% dog`, oninput: v => { mix = v; renderMorph(); trackMix(); } });
 const pairBtn = button('New pair', () => { pairN++; buildCodes(); renderMorph(); }, 'ghost');
 const morphLock = el('p', { class: 'lock' }, 'Train the autoencoder above first: an untrained bottleneck holds no useful code.');
-T.main.append(el('section', { class: 'panel' },
+T.main.append(T.gate(2, el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'Cat into dog'), el('span', { class: 'pill' }, 'walking through the bottleneck')),
   el('div', { class: 'morph-row' },
     el('figure', {}, fromCv, el('figcaption', {}, '🐱 start')),
@@ -292,7 +292,7 @@ T.main.append(el('section', { class: 'panel' },
   el('div', { class: 'grid-2 morph-extra' },
     el('div', { class: 'col' }, el('div', { class: 'groups-head' }, el('span', {}, 'The bottleneck numbers'), el('span', { class: 'muted' }, 'bar = blend · grey tick = cat · white tick = dog')), codeCv),
     el('div', { class: 'col fade-col' }, el('figure', {}, fadeCv, el('figcaption', {}, 'For comparison: just fading the pixels. Two ghosts, not one animal.')))),
-  el('div', { class: 'controls' }, pairBtn)));
+  el('div', { class: 'controls' }, pairBtn))));
 T.main.append(el('p', { class: 'credit' }, 'Doodles from Google’s Quick, Draw! dataset (CC BY 4.0), pooled to 14×14. Grouping: k-means on 1,200 doodles; map: each dot sits nearest the group centre it most resembles. Autoencoder: 196 → 64 → 2/8/32 → 64 → 196, trained with Adam in your browser.'));
 
 function buildCodes() {

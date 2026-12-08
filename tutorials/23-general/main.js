@@ -14,13 +14,13 @@ const T = tutorialPage(23, {
   missions: [
     { concept: 'Narrow AI', title: 'Out of its depth',
       html: '<p>Narrow AI is good at one task and lost outside it. The doodle network has only seen white lines on black, and the Pong neuron only knows “up” or “down”.</p>',
-      try: 'Show the doodle network 3 photos, and watch the Pong neuron play 3 games of Snake.' },
+      try: 'Tap 3 photos, and let the Pong neuron finish 3 Snake games.' },
     { concept: 'AGI', title: 'Fill a whole row',
       html: '<p>Each row is one model, each column a task. Artificial general intelligence (AGI) means one system that can do the whole row, the way you can.</p>',
-      try: 'Tap the names of 3 models to test them on every task.' },
+      try: 'In the grid, tap 3 model names to test them on every task.' },
     { concept: 'Superintelligence', title: 'Above the line, everywhere',
       html: '<p>The dashed line in each column is roughly human level. Superintelligence means one system above that line in every single column.</p>',
-      try: 'Switch to “How well?”, then glue every model together.' },
+      try: 'Switch the grid to How well?, then turn on Glue all 11 models into one.' },
   ],
 });
 const done = i => T.missions[i].classList.contains('done');
@@ -45,7 +45,7 @@ const pauseBtn = button('⏸ Pause', () => { snakeOn = !snakeOn; pauseBtn.textCo
 const fastBtn = button('⏩ Faster', () => { fast = !fast; fastBtn.classList.toggle('active', fast); fastBtn.setAttribute('aria-pressed', String(fast)); }, 'ghost');
 fastBtn.setAttribute('aria-pressed', 'false');
 T.main.append(el('section', { class: 'panel' },
-  el('div', { class: 'stage-head' }, el('h3', {}, 'Level 1’s Pong neuron plays Snake'), el('span', { class: 'pill' }, 'same 3 dials')),
+  el('div', { class: 'stage-head' }, el('h3', {}, 'Level 1’s Pong neuron plays Snake'), el('span', { class: 'pill' }, 'same 3 sliders')),
   el('div', { class: 'grid-a' },
     el('div', { class: 'col' }, el('div', { class: 'stage sq' }, board, boardOv), el('div', { class: 'stat-row three' }, sGames, sFood, sMoves)),
     el('div', { class: 'col' },
@@ -209,17 +209,17 @@ const TK = G.TASKS, MD = G.MODELS;
 const tested = new Set(); let youTested = false, howMode = false, gluedOn = false, selRow = null, selCol = null;
 const mtx = el('div', { class: 'mtx', role: 'table', 'aria-label': 'Models against tasks' });
 const detail = el('p', { class: 'detail', 'aria-live': 'polite' }, 'Tap a model’s name to test it on all eight tasks. Tap a task icon (or its column) to read what it measures.');
-const modeSeg = seg(['Can it?', 'How well?'], i => { howMode = i === 1; render(); explainMode(); checkMission3(); }, 0);
+const modeSeg = T.gate(2, seg(['Can it?', 'How well?'], i => { howMode = i === 1; render(); explainMode(); checkMission3(); }, 0));
 modeSeg.setAttribute('aria-label', 'Grid view');
-const glueTg = toggle('🧩 Glue all 11 models into one', v => { gluedOn = v; render(); explainGlue(); checkMission3(); });
+const glueTg = T.gate(2, toggle('🧩 Glue all 11 models into one', v => { gluedOn = v; render(); explainGlue(); checkMission3(); }));
 const testAllBtn = button('Test every model', () => { MD.forEach((_, r) => testRow(r, true)); }, 'ghost small');
 const keyRow = el('div', { class: 'keyrow' });
-T.main.append(el('section', { class: 'panel' },
+T.main.append(T.gate(1, el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'Which model can do which task?'), modeSeg),
   mtx, detail,
   el('div', { class: 'controls grid-ctl', style: { marginTop: '10px' } }, glueTg, testAllBtn),
   keyRow,
-  el('p', { class: 'note', style: { margin: '8px 0 0' } }, 'Scores come from earlier levels. Human lines are rough guesses, except whodunnit, adding and the common-sense quiz, which people get (nearly) all right.')));
+  el('p', { class: 'note', style: { margin: '8px 0 0' } }, 'Scores come from earlier levels. Human lines are rough guesses, except whodunnit, adding and the common-sense quiz, which people get (nearly) all right.'))));
 
 const cellsOf = {}; // key → array of cell elements
 function cell(cls = '') { return el('div', { class: 'cell ' + cls, role: 'cell' }); }

@@ -10,10 +10,10 @@ const T = tutorialPage(14, {
   missions: [
     { concept: 'Chain-of-thought', title: 'Show your working',
       html: '<p>This tiny transformer learned to add from examples. Answering at once, it must juggle every carry in its head in one go.</p><p>With working on, it writes one column at a time, then reads its own notes.</p>',
-      try: 'Test 40 sums both ways (flip the toggle) and compare the bars.' },
+      try: 'Press Test 40 sums, flip the Write the working switch, then test again. Compare the two bars.' },
     { concept: 'Reasoning models', title: 'Buy thinking time',
       html: '<p>Reasoning models write before they answer. Here a budget caps the steps. When it runs out, the model must answer on the spot.</p><p>Every step costs time. Does it buy accuracy?</p>',
-      try: 'Plot 4 budgets for one sum size, including 0 steps.' },
+      try: 'Set Steps allowed before answering to 4 different values for one Digits size: include 0, and one big enough to finish the sum.' },
   ],
 });
 
@@ -281,13 +281,13 @@ function drawPlot() {
 }
 new ResizeObserver(() => drawPlot()).observe(plot);
 
-T.main.append(el('section', { class: 'panel' },
+T.main.append(T.gate(1, el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, '⏱ Thinking budget'), el('div', { class: 'row' }, el('span', { class: 'lbl' }, 'Digits'), digits2)),
   el('p', { class: 'lead-note' }, 'Dots are budgets (the number inside). When the budget runs out, we write “answer now” for it.'),
   budgetSlider,
   el('div', { class: 'stat-row3' }, sAcc, sTime, sMs),
   prog, plot, insight, pad2,
-  el('div', { class: 'controls' }, runBtn)));
+  el('div', { class: 'controls' }, runBtn))));
 
 T.main.append(el('p', { class: 'credit' }, 'The transformer has the same design as Level 13’s (3 layers, 4 attention heads). It was trained offline for about 20 minutes on random sums of 1 to 6 digits, some with working and some without; your browser only runs it.'));
 
@@ -299,8 +299,11 @@ T.main.append(el('p', { class: 'credit' }, 'The transformer has the same design 
     const r = await fetch('model.json'); M = K.loadModel(await r.json());
   } catch (e) { pad.textContent = 'Could not load the model. Check your connection and reload.'; return; }
   newBtn.disabled = testBtn.disabled = runBtn.disabled = false;
-  newSum(); runBudget(false);
+  newSum();
+  if (T.stage() >= 1) runBudget(false);
 })();
+// The budget panel starts testing when mission 2 begins, so it doesn't compete with the adding machine before then.
+T.onStage(s => { if (s >= 1 && M && !POINTS[D2]?.size && !running2) runBudget(false); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { demoLoop.stop(); } else if (demo && !demo.done) demoLoop.start(); });
 
 window.__think = { get M() { return M; }, K, H2H, POINTS, get demo() { return demo; }, get jobs() { return jobs.length; }, set budget(v) { budgetSlider.value = v; budget = v; drawPlot(); queueRun(); } };

@@ -14,13 +14,13 @@ const T = tutorialPage(2, {
       try: 'Watch one neuron train for 300 steps. Does the face ever appear?' },
     { concept: 'Hidden layers', title: 'Edges make curves',
       html: '<p><b>Hidden neurons</b> each draw one soft straight edge. The output neuron mixes their edges, so together they can bend into curves, eyes and a smile.</p>',
-      try: 'Add hidden neurons (try 16+) and train until 90% of pixels are right.' },
+      try: 'Drag the Hidden neurons slider to 16 or more and Train until 90% of pixels are right.' },
     { concept: 'Backpropagation', title: 'Follow the blame',
       html: '<p>After a wrong guess, <b>backpropagation</b> passes the error backwards. Each weight gets a share of blame, sized by how much it pushed the answer.</p>',
-      try: 'Tap a pixel on the painting, then press Next until the nudge.' },
+      try: 'Tap a pixel on the painting (or press Trace), then press Next until the nudge.' },
     { concept: 'Learning rate', title: 'Too slow, too wild',
       html: '<p>The <b>learning rate</b> sets how big each nudge is. Too small and the picture crawls. Too big and it overshoots, flickering without settling.</p>',
-      try: 'Reset, then train for a few seconds in the 🐢 zone and in the 🔥 zone.' },
+      try: 'Press Reset, then drag the Learning rate slider and Train for a few seconds in the 🐢 zone and in the 🔥 zone.' },
   ],
 });
 
@@ -62,21 +62,21 @@ T.main.append(el('section', { class: 'panel' },
     el('div', { class: 'paint-controls' },
       el('div', { class: 'stat-row' }, sSteps, sAcc, sLoss),
       el('div', { class: 'controls' }, trainBtn, stepBtn, resetBtn),
-      hidSlider,
-      el('div', { class: 'lr-box' }, lrSlider, el('div', { class: 'lr-scale', 'aria-hidden': 'true' }, el('span', {}, '🐢 crawl'), el('span', {}, 'sweet spot'), el('span', {}, '🔥 wild')), el('div', { class: 'zone-row' }, zoneEl, sWobble)),
+      T.gate(1, hidSlider),
+      T.gate(3, el('div', { class: 'lr-box' }, lrSlider, el('div', { class: 'lr-scale', 'aria-hidden': 'true' }, el('span', {}, '🐢 crawl'), el('span', {}, 'sweet spot'), el('span', {}, '🔥 wild')), el('div', { class: 'zone-row' }, zoneEl, sWobble))),
       chartBox))));
 const chart = new LineChart(chartBox, { series: [{ name: 'loss (lower is better)', color: getAccent() }], yMin: 0, height: 120, maxPoints: 300 });
 
 /* ---------- Hidden neurons panel ---------- */
 const thumbsEl = el('div', { class: 'thumbs' });
 const thumbNote = el('p', { class: 'note' });
-T.main.append(el('section', { class: 'panel' },
+T.main.append(T.gate(1, el('section', { class: 'panel' },
   el('h3', {}, 'The hidden neurons'),
   thumbNote,
   thumbsEl,
   el('div', { class: 'legend', 'aria-hidden': 'true' },
     el('span', {}, el('i', { style: { color: MINT } }, '■'), ' + adds ink on its bright side'),
-    el('span', {}, el('i', { style: { color: PINK } }, '■'), ' − erases ink on its bright side'))));
+    el('span', {}, el('i', { style: { color: PINK } }, '■'), ' − erases ink on its bright side')))));
 let thumbs = [];
 const TH = 40;
 function buildThumbs() {
@@ -99,12 +99,13 @@ const stageEl = el('div', { class: 'stage-text', 'aria-live': 'polite' });
 const nextBtn = button('Next ▸', nextStage);
 const againBtn = button('Start over', () => startTrace(), 'ghost');
 const dots = el('div', { class: 'dots', 'aria-hidden': 'true' }, [0, 1, 2, 3, 4, 5].map(() => el('span')));
-T.main.append(el('section', { class: 'panel' },
+const tracePanel = el('section', { class: 'panel' },
   el('h3', {}, 'Backpropagation, one pixel at a time'),
   el('p', { class: 'note' }, 'Tap any pixel on the painting (training pauses), then step through how its error flows backwards.'),
   el('div', { class: 'grid-2' },
     el('div', { class: 'diagram-wrap' }, diagram),
-    el('div', { class: 'trace-side' }, dots, stageEl, el('div', { class: 'controls' }, nextBtn, againBtn)))));
+    el('div', { class: 'trace-side' }, dots, stageEl, el('div', { class: 'controls' }, nextBtn, againBtn))));
+T.main.append(T.gate(2, tracePanel));
 T.main.append(el('p', { class: 'credit' }, 'The network: 2 inputs (x, y), one hidden layer of tanh neurons, one sigmoid output, trained with the Adam optimiser on a 24×24 grid. All training runs in your browser.'));
 
 /* ---------- Training ---------- */
@@ -332,8 +333,10 @@ function drawDiagram() {
 
 /* ---------- Input ---------- */
 paint.addEventListener('pointerdown', e => {
+  if (T.stage() < 2) { flash(T.stage() < 1 ? 'Watch it train…' : 'Pixel tracing unlocks in mission 3', 1100); return; }
   const p = pointerPos(paint, e); pickPixel(p.x / PW * 2 - 1, p.y / PW * 2 - 1);
   flash('Pixel picked: tracing', 900);
+  T.show(tracePanel);
 });
 
 /* ---------- Loop ---------- */

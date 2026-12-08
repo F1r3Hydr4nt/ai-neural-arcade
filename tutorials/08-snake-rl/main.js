@@ -19,13 +19,13 @@ const T = tutorialPage(8, {
       try: `Train until the last 10 attempts average ${GOAL} food. Max speed helps!` },
     { concept: 'Delayed reward and credit assignment', title: 'Who gets the credit?',
       html: '<p>The +10 arrives on the move that reaches the food. But the moves before it set that up. Each earlier move gets a share of the credit that shrinks the further back it was.</p>',
-      try: 'Replay the last game and watch the gold trail light up behind a food.' },
+      try: 'Press “Replay last game” and watch the gold trail light up behind a food.' },
     { concept: 'Exploration versus exploitation', title: 'Roll the dice?',
       html: '<p>Sometimes the snake tries a random move (🎲) instead of its best habit. Too little and it gets stuck in a habit it never questions. Too much and it never settles.</p>',
-      try: `Reset with dice at 0% and watch ${STUCK_N} attempts. Then try ${WILD_EPS * 100}% or more.` },
+      try: `Set “Random moves 🎲” to 0%, press “Reset snake” and watch ${STUCK_N} attempts. Then set it to ${WILD_EPS * 100}% or more for ${WILD_N} attempts.` },
     { concept: 'Multi-agent learning', title: 'Enter the rival',
       html: '<p>A second snake learns on the same board and chases the same food. Each one’s best move now depends on what the other does, so their habits keep shifting.</p>',
-      try: `Switch on the rival and let them duel for ${DUEL_N} rounds.` },
+      try: `Switch on “Rival snake” and let them duel for ${DUEL_N} rounds.` },
   ],
 });
 
@@ -60,14 +60,15 @@ const stepBtn = button('Step', () => { stopTrain(); pauseT = 0; moveOnce(); draw
 const resetBtn = button('Reset', () => { resetAll(); toast(eps === 0 ? 'Fresh snake, no dice: pure habit from move one.' : 'Fresh snake: its habit table is empty again.'); }, 'ghost');
 const speedSeg = seg(['×1', '×5', '×50', 'Max'], i => { speed = i; acc = 0; }, speed);
 speedSeg.setAttribute('aria-label', 'Speed');
-const rivalSwitch = toggle('Rival', on => setRival(on));
+const rivalSwitch = toggle('Rival snake', on => setRival(on));
 const strip = el('div', { class: 'senses', 'aria-live': 'off' });
 const chartBox = el('div');
+const boardStage = el('div', { class: 'stage board' }, board, overlay);
 
 T.main.append(el('section', { class: 'panel' },
-  el('div', { class: 'stage-head' }, el('h3', {}, 'The arena'), rivalSwitch),
+  el('div', { class: 'stage-head' }, el('h3', {}, 'The arena')),
   el('div', { class: 'grid-2' },
-    el('div', { class: 'col' }, el('div', { class: 'stage board' }, board, overlay)),
+    el('div', { class: 'col' }, boardStage),
     el('div', { class: 'col' },
       el('div', { class: 'stat-row' }, sAtt, sScore, sAvg, sBest),
       el('div', { class: 'controls' }, trainBtn, stepBtn, resetBtn),
@@ -88,7 +89,7 @@ const nextBtn = button('Next food ⏭', () => skipToFood(), 'ghost');
 const gammaS = slider({ label: 'How far back credit reaches', min: 0, max: 0.99, step: 0.01, value: gamma,
   format: v => `${v.toFixed(2)} · ${v < 0.05 ? 'last move only' : v < 0.6 ? 'short' : v < 0.93 ? 'medium' : 'long'}`,
   oninput: v => { gamma = v; drawReplay(); } });
-T.main.append(el('section', { class: 'panel' },
+T.main.append(T.gate(1, el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'Credit replay'), el('span', { class: 'pill' }, 'delayed reward')),
   el('div', { class: 'grid-2' },
     el('div', { class: 'col' }, el('div', { class: 'stage board' }, replayCv)),
@@ -96,23 +97,24 @@ T.main.append(el('section', { class: 'panel' },
       replayCap,
       el('div', { class: 'controls' }, replayBtn, nextBtn),
       gammaS,
-      el('p', { class: 'note', style: { margin: 0 } }, 'Each step back, the credit is multiplied by this number. At 0 only the final move learns anything, and training gets about 3× slower. The snake learns with this setting too.')))));
+      el('p', { class: 'note', style: { margin: 0 } }, 'Each step back, the credit is multiplied by this number. At 0 only the final move learns anything, and training gets about 3× slower. The snake learns with this setting too.'))))));
 
 /* =====================================================================
    Panel 3: exploration
    ===================================================================== */
 const epsS = slider({ label: 'Random moves 🎲', min: 0, max: 0.5, step: 0.01, value: eps, format: v => `${Math.round(v * 100)}% · ${epsZone(v)}`, oninput: v => { eps = v; paintZone(); } });
 const zoneNote = el('p', { class: 'zone', 'aria-live': 'polite' });
+const resetSnakeBtn = button('Reset snake', () => { resetAll(); T.show(boardStage); toast(eps === 0 ? 'Fresh snake, no dice: pure habit from move one.' : 'Fresh snake: its habit table is empty again.'); }, 'ghost');
 const sMet = stat('Situations', '0'), sTest = stat('No dice', '–'), sDice = stat('Dice rolls', '0');
 sMet.title = 'How many different situations (danger + food direction + heading) the snake has seen. Its table has a row for each.';
 sDice.title = 'Random moves in the current attempt.';
 sTest.title = 'Average food in 5 test games played with no dice and no learning.';
-T.main.append(el('section', { class: 'panel' },
+T.main.append(T.gate(2, el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'Explore or exploit?'), el('span', { class: 'pill' }, 'trying vs using')),
   el('div', { class: 'grid-2' },
-    el('div', { class: 'col' }, epsS, zoneNote),
+    el('div', { class: 'col' }, epsS, el('div', { class: 'controls' }, resetSnakeBtn), zoneNote),
     el('div', { class: 'col' }, el('div', { class: 'stat-row three' }, sMet, sTest, sDice),
-      el('p', { class: 'note', style: { margin: 0 } }, '“No dice” is a test: 5 games using only its best habits, with no learning. The gap to the training score is the price of exploring.')))));
+      el('p', { class: 'note', style: { margin: 0 } }, '“No dice” is a test: 5 games using only its best habits, with no learning. The gap to the training score is the price of exploring.'))))));
 function epsZone(v) { return v === 0 ? 'pure habit' : v < 0.06 ? 'curious' : v < WILD_EPS ? 'restless' : 'dice-mad'; }
 
 /* =====================================================================
@@ -123,15 +125,16 @@ sShare.title = `Share of the food each snake ate in the last 20 rounds (${NAMES[
 sChg.title = 'Share of known situations where the best move changed over the last 10 rounds.';
 const newRivalBtn = button('New rival', () => { agents[1] = S.makeAgent(); duel.snap = null; if (rivalOn) newGame(); toast(`${NAMES[1]} starts over with an empty habit table.`); }, 'ghost');
 const duelBox = el('div');
-const duelNote = el('p', { class: 'zone', 'aria-live': 'polite' }, `Switch on “Rival” above the board to start a duel.`);
-T.main.append(el('section', { class: 'panel' },
-  el('div', { class: 'stage-head' }, el('h3', {}, 'Two learners, one board'), el('span', { class: 'pill' }, `${NAMES[0]} vs ${NAMES[1]}`)),
+const duelNote = el('p', { class: 'zone', 'aria-live': 'polite' }, `Switch on “Rival snake” to start a duel. It takes you back up to the arena.`);
+T.main.append(T.gate(3, el('section', { class: 'panel' },
+  el('div', { class: 'stage-head' }, el('h3', {}, 'Two learners, one board'), rivalSwitch),
+  duelNote,
+  el('div', { style: { margin: '0 0 10px' } }, el('span', { class: 'pill' }, `${NAMES[0]} (plain) vs ${NAMES[1]} (striped)`)),
   el('div', { class: 'stat-row three' }, sRounds, sShare, sChg),
   el('p', { class: 'note', style: { margin: '8px 0 0' } }, `Food share: ${NAMES[0]} : ${NAMES[1]} over the last 20 rounds. Flipped: how many situations got a new favourite move in the last 10 rounds.`),
   el('div', { class: 'chart-head' }, el('h3', {}, 'Food per round'), el('span', { class: 'muted small' }, 'average of the last 10 rounds')),
   duelBox,
-  el('div', { class: 'controls', style: { marginTop: '10px' } }, newRivalBtn),
-  duelNote));
+  el('div', { class: 'controls', style: { marginTop: '10px' } }, newRivalBtn))));
 const duelChart = new LineChart(duelBox, { series: [{ name: `${NAMES[0]} (plain)`, color: ACCENT }, { name: `${NAMES[1]} (striped)`, color: RIVAL }], yMin: 0, height: 130, maxPoints: 300 });
 duelChart.push([0, 0]);
 T.main.append(el('p', { class: 'credit' }, 'How it learns: Q-learning with a table of 1,024 situations × 3 moves (turn left, straight, turn right). A situation is 10 yes/no facts: danger ahead/left/right, heading, which way the food is, and whether the rival is nearer to it. All in your browser, no network needed.'));
@@ -223,6 +226,7 @@ function setRival(on) {
   rivalOn = on;
   if (on && !duel.rounds) duelNote.textContent = `Duel on! ${NAMES[1]} starts knowing nothing. Watch the board.`;
   newGame(); if (!training) startTrain();
+  if (on) T.show(boardStage);
   toast(on ? `${NAMES[1]} (striped) joins the board. Same food, two learners.` : `${NAMES[0]} has the board to itself again.`);
 }
 
@@ -230,7 +234,7 @@ function setRival(on) {
 function paintZone() {
   const low = Math.min(zeroCount, STUCK_N), high = Math.min(wildCount, WILD_N);
   let hint = '';
-  if (eps === 0 && !freshZero && !done(2)) hint = ' Habits it already has will stick. Press Reset to see a brand-new snake with no dice.';
+  if (eps === 0 && !freshZero && !done(2)) hint = ' Habits it already has will stick. Press “Reset snake” to see a brand-new snake with no dice.';
   zoneNote.textContent = `${low >= STUCK_N ? '✓' : '○'} 0% from a fresh start: ${low}/${STUCK_N} attempts   ${high >= WILD_N ? '✓' : '○'} ${WILD_EPS * 100}%+: ${high}/${WILD_N} attempts.${hint}`;
 }
 let stuckToast = false, wildToast = false;

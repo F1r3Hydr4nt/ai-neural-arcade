@@ -8,19 +8,19 @@ const LR = 2;                      // gradient-descent step size
 const MINT = '#5EE6C9', PINK = '#FF6F91';
 
 const T = tutorialPage(1, {
-  intro: 'One artificial neuron, three dials. Tune it by hand, then let gradient descent copy a perfect Pong player, then hand it the paddle.',
+  intro: 'One artificial neuron, three sliders. Tune it by hand, then let gradient descent copy a perfect Pong player, then hand it the paddle.',
   missions: [
     { concept: 'Weights and bias', title: 'Steer by hand',
       html: '<p>The dashed paddle is the neuron. It multiplies what it sees by two <b>weights</b>, adds a <b>bias</b>, and moves down if the total is positive, up if negative.</p>',
-      try: 'Turn the dials until the dashed paddle would catch 3 balls in a row.' },
+      try: 'Move the sliders until the dashed paddle would catch 3 balls in a row.' },
     { concept: 'Error', title: 'Count the mistakes',
-      html: '<p>We recorded 300 moves by a perfect player. The <b>error</b> counter shows how often the neuron picks the other direction.</p><p>The speed dial lets it aim where the ball is heading.</p>',
-      try: 'Using the dials only, get disagreements down to 12% or less.' },
-    { concept: 'Gradient descent', title: 'Let maths turn the dials',
-      html: '<p>Each <b>Step</b> works out which way each dial lowers the error, then nudges it a little that way. Repeat, and the loss chart slides downhill.</p>',
+      html: '<p>We recorded 300 moves by a perfect player. The <b>error</b> counter shows how often the neuron picks the other direction.</p><p>The speed slider lets it aim where the ball is heading.</p>',
+      try: 'Using the sliders only, get disagreements down to 12% or less.' },
+    { concept: 'Gradient descent', title: 'Let maths move the sliders',
+      html: '<p>Each <b>Step</b> works out which way each slider lowers the error, then nudges it a little that way. Repeat, and the loss chart slides downhill.</p>',
       try: 'Press Step (or Train) until disagreements are 3% or less.' },
     { concept: 'Training versus inference', title: 'Hand over the paddle',
-      html: '<p><b>Training</b> changes the dials. <b>Inference</b> just uses them. Flip the switch to freeze the dials and let the neuron play for real.</p>',
+      html: '<p><b>Training</b> changes the sliders. <b>Inference</b> just uses them. Flip the switch to freeze the sliders and let the neuron play for real.</p>',
       try: 'Switch on Play live and get a rally of 5 returns.' },
   ],
 });
@@ -43,11 +43,12 @@ const court = makeCanvas(W, H, { role: 'img', 'aria-label': 'Pong court. The bal
 const overlay = el('div', { class: 'overlay', 'aria-live': 'polite' });
 const sStreak = stat('Neuron catches in a row', '0'), sBest = stat('Best', '0');
 let courtLegend;
-const liveSwitch = toggle('Play live (freeze dials)', on => setLive(on));
-const frozenNote = el('p', { class: 'frozen-note', hidden: true }, '❄ Dials frozen. The neuron is only using them now, not learning.');
+const liveSwitch = toggle('Play live (freeze sliders)', on => setLive(on));
+const frozenNote = el('p', { class: 'frozen-note', hidden: true }, '❄ Sliders frozen. The neuron is only using them now, not learning.');
+const courtStage = el('div', { class: 'stage' }, court, overlay);
 T.main.append(el('section', { class: 'panel' },
-  el('div', { class: 'court-head' }, el('h3', {}, 'The court'), liveSwitch),
-  el('div', { class: 'stage' }, court, overlay),
+  el('div', { class: 'court-head' }, el('h3', {}, 'The court')),
+  courtStage,
   el('div', { class: 'stat-row', style: { marginTop: '12px' } }, sStreak, sBest),
   frozenNote,
   courtLegend = el('div', { class: 'legend', 'aria-hidden': 'true' },
@@ -68,26 +69,30 @@ T.main.append(el('section', { class: 'panel' },
   el('h3', {}, 'The neuron'),
   el('div', { class: 'grid-2' },
     el('div', { class: 'dials' }, dials, formula),
-    el('div', { class: 'scatter-wrap' }, sErr, el('div', { style: { height: '10px' } }), scatter,
+    T.gate(1, el('div', { class: 'scatter-wrap' }, sErr, el('div', { style: { height: '10px' } }), scatter,
       el('div', { class: 'legend' },
         el('span', {}, el('i', { style: { color: MINT } }, '▼'), ' pro moved down'),
         el('span', {}, el('i', { style: { color: PINK } }, '▲'), ' pro moved up'),
-        el('span', {}, el('i', {}, '◯'), ' neuron disagrees'))))));
+        el('span', {}, el('i', {}, '◯'), ' neuron disagrees')))))));
 
 /* ---------- Gradient descent panel ---------- */
 const stepBtn = button('Step', () => { stopTrain(); gdStep(); });
 const trainBtn = button('▶ Train', () => (training ? stopTrain() : startTrain()), 'ghost');
-const resetBtn = button('Reset dials', resetDials, 'ghost');
+const resetBtn = button('Reset sliders', resetDials, 'ghost');
 const sSteps = stat('Steps', '0'), sLoss = stat('Loss', '–');
 const nudge = el('p', { class: 'nudge', 'aria-live': 'polite' });
 const chartBox = el('div');
-T.main.append(el('section', { class: 'panel' },
+T.main.append(T.gate(2, el('section', { class: 'panel' },
   el('h3', {}, 'Gradient descent'),
   el('p', { class: 'note' }, 'Loss is a smooth version of the error: it also counts how confident the wrong answers were. Lower is better.'),
   el('div', { class: 'controls' }, stepBtn, trainBtn, resetBtn),
   nudge,
   el('div', { class: 'stat-row', style: { margin: '8px 0 12px' } }, sSteps, sLoss),
-  chartBox));
+  chartBox)));
+T.main.append(T.gate(3, el('section', { class: 'panel live-panel' },
+  el('h3', {}, 'Play live'),
+  el('p', { class: 'note' }, 'Freeze the sliders and give the neuron the real paddle. Turning this on takes you back up to the court.'),
+  liveSwitch)));
 const chart = new LineChart(chartBox, { series: [{ name: 'loss on the 300 recorded moves', color: getAccent() }], yMin: 0, height: 150 });
 T.main.append(el('p', { class: 'credit' }, 'The “perfect player” is a scripted paddle that aims where the ball will be 0.4 s from now. All training runs in your browser.'));
 
@@ -134,6 +139,7 @@ function setLive(on) {
   rally = 0; streak = 0; sStreak.set('0'); sBest.set(String(on ? bestRally : bestStreak));
   ball = P.newBall(); neuronY = H / 2; proY = H / 2;
   showOverlay(on ? 'Live! The neuron plays.' : 'Back to training');
+  if (on) T.show(courtStage);
   refresh();
 }
 let overlayT;

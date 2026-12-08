@@ -16,17 +16,17 @@ const T = tutorialPage(22, {
   intro: 'Time to look inside the models from earlier levels. What did they actually learn, and who or what do they fail?',
   missions: [
     { concept: 'Interpretability', title: 'Read its mind (if you can)',
-      html: '<p>The Pong neuron’s three dials read like a sentence: follow the ball, aim a little ahead.</p><p>The doodle network has 6,502 dials and no neuron reads like that. So we ask a different question: which strokes mattered?</p>',
-      try: 'Tap a neuron in the doodle network, then view heatmaps for 3 doodles.' },
+      html: '<p>The Pong neuron’s three sliders read like a sentence: follow the ball, aim a little ahead.</p><p>The doodle network has 6,502 weights and no neuron reads like that. So we ask a different question: which strokes mattered?</p>',
+      try: 'Tap a neuron tile, then tap 3 doodles under Which strokes mattered?' },
     { concept: 'Safety', title: 'Careful what you reward',
       html: '<p>The snake only wants points. Pay it for staying alive instead of eating, and it finds a loophole: circle forever, never eat.</p><p>Level 15’s name-maker did the same, collapsing onto names like “Byby” that gamed the taste score.</p>',
-      try: 'Slide the reward to “staying alive”, press Retrain, and watch.' },
+      try: 'Slide What earns points to ⏱ staying alive, then press Retrain with this reward.' },
     { concept: 'Fairness', title: 'Who gets left out?',
       html: '<p>Some people draw big. Others draw small, tucked in a corner. Train mostly on one style and the model quietly fails the other.</p>',
-      try: 'Skew training to 90% or more of one style, train, and find a 15-point gap.' },
+      try: 'Set Training doodles to 90%+ of one style, press Train on this mix: find a 15-point gap.' },
     { concept: 'Human-AI interaction', title: 'Bet on the bot',
       html: '<p>Guess whether the doodle bot is right. In round 2 you also see how sure it is.</p><p>Confidence helps, until the bot is confidently wrong.</p>',
-      try: 'Play both rounds of 6 bets and read your score.' },
+      try: 'Bet on 6 doodles, press Start round 2, bet on 6 more, then read your score.' },
   ],
 });
 const done = i => T.missions[i].classList.contains('done');
@@ -57,7 +57,7 @@ const pongSentence = el('p', { class: 'sentence', 'aria-live': 'polite' });
 const sCatch = stat('Catches', '0'), sDis = stat('Disagrees with pro', '–');
 const retrainPong = button('↻ Retrain neuron', () => { pw = B.PONG_START.slice(); pSteps = 0; pTraining = true; }, 'ghost small');
 T.main.append(el('section', { class: 'panel' },
-  el('div', { class: 'stage-head' }, el('h3', {}, 'Level 1’s neuron: three dials'), el('span', { class: 'pill' }, 'readable')),
+  el('div', { class: 'stage-head' }, el('h3', {}, 'Level 1’s neuron: three sliders'), el('span', { class: 'pill' }, 'readable')),
   el('div', { class: 'grid-a' },
     el('div', { class: 'col' }, el('div', { class: 'stage' }, court), el('div', { class: 'stat-row two' }, sCatch, sDis)),
     el('div', { class: 'col' }, el('div', { class: 'dials' }, dialEls.map(d => d.row)), pongSentence, el('div', { class: 'controls' }, retrainPong)))));
@@ -74,10 +74,10 @@ function paintDials() {
   dialEls[2].read.textContent = pw[0] <= 0.5 ? '→ leans one way' : Math.abs(rd.offset) < 12 ? '→ no favourite side' : `→ sits ${Math.abs(rd.offset).toFixed(0)} px ${rd.offset > 0 ? 'high' : 'low'}`;
   const e = P.evaluate(pongData, pw); sDis.set(pct(e.wrong / e.n));
   pongSentence.innerHTML = pTraining
-    ? `Training… step ${pSteps}. Watch the dials settle.`
+    ? `Training… step ${pSteps}. Watch the sliders settle.`
     : rd.follows && rd.lead > 0.05
       ? `In plain words: <b>“follow the ball, aiming where it will be ${rd.lead.toFixed(1)} s from now.”</b> That is exactly the rule the perfect player used (0.4 s). One neuron, fully readable.`
-      : 'These dials don’t read as a sensible rule yet.';
+      : 'These sliders don’t read as a sensible rule yet.';
 }
 function stepPong(dt) {
   if (pTraining) {
@@ -139,7 +139,7 @@ function pickNeuron(o) {
   votesBox.replaceChildren(el('div', { class: 'muted small' }, 'Its votes for each answer'), ...order.map(([v, c]) => el('div', { class: 'vote' },
     el('span', {}, word(c)), el('span', { class: 'vbar' }, el('span', { style: { width: `${Math.abs(v) / m * 100}%`, background: v >= 0 ? AMBER : ACC } })), el('span', { class: 'mono' }, sgn(v)))));
   const hi = order[0], lo = order.at(-1);
-  nCap.innerHTML = `Neuron ${o + 1} votes most for <b>${word(hi[1])}</b> and against <b>${word(lo[1])}</b>. But its picture is a blotchy mix of strokes, not a clear “roof” or “wing”. No single neuron reads like the Pong dials.`;
+  nCap.innerHTML = `Neuron ${o + 1} votes most for <b>${word(hi[1])}</b> and against <b>${word(lo[1])}</b>. But its picture is a blotchy mix of strokes, not a clear “roof” or “wing”. No single neuron reads like the Pong sliders.`;
   if (!neuronSeen) { neuronSeen = true; checkMission1(); }
 }
 
@@ -151,7 +151,7 @@ const thumbs = el('div', { class: 'thumbs', role: 'group', 'aria-label': 'Choose
 const shuffleBtn = button('Shuffle doodles', () => fillThumbs(true), 'ghost small'); shuffleBtn.disabled = true;
 let showHeat = true, hmImg = null, hmIdx = -1; const heatSeen = new Set();
 T.main.append(el('section', { class: 'panel' },
-  el('div', { class: 'stage-head' }, el('h3', {}, 'Level 4’s doodle network: 32 hidden neurons'), el('span', { class: 'pill' }, '6,502 dials')),
+  el('div', { class: 'stage-head' }, el('h3', {}, 'Level 4’s doodle network: 32 hidden neurons'), el('span', { class: 'pill' }, '6,502 weights')),
   el('div', { class: 'ngrid' }, neuronBtns), nCap, nDetail,
   el('div', { class: 'stage-head', style: { marginTop: '16px' } }, el('h3', {}, 'Which strokes mattered?'), hmSeg),
   el('div', { class: 'grid-a' },
@@ -221,7 +221,7 @@ const retrainBtn = button('↻ Retrain with this reward', () => startSnakeTraini
 const sFood = stat('Food eaten', '0'), sMoves = stat('Moves', '0'), sPts = stat('Points', '0');
 const safeCap = el('p', { class: 'cap', 'aria-live': 'polite' }, 'A snake trained to eat, as in Level 8. Getting ready…');
 const snakeChartBox = el('div');
-T.main.append(el('section', { class: 'panel' },
+T.main.append(T.gate(1, el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'Level 8’s snake: what are we paying for?'), el('span', { class: 'pill' }, 'hunger timer off')),
   el('div', { class: 'grid-a' },
     el('div', { class: 'col' }, el('div', { class: 'stage' }, board, boardOv), el('div', { class: 'stat-row three' }, sFood, sMoves, sPts)),
@@ -229,7 +229,7 @@ T.main.append(el('section', { class: 'panel' },
       el('div', { class: 'scale' }, el('span', {}, '🍎 eat'), el('span', {}, 'stay alive ⏱')),
       el('div', { class: 'controls' }, retrainBtn), safeCap,
       el('div', { class: 'chart-head' }, el('h3', {}, 'While training'), el('span', { class: 'muted small' }, 'per test game')), snakeChartBox,
-      el('p', { class: 'note', style: { margin: 0 } }, 'Level 8 quietly had a hunger timer that ended slow games. It was a safety patch. Here it’s switched off.')))));
+      el('p', { class: 'note', style: { margin: 0 } }, 'Level 8 quietly had a hunger timer that ended slow games. It was a safety patch. Here it’s switched off.'))))));
 const snakeChart = new LineChart(snakeChartBox, { series: [{ name: 'food per game', color: AMBER }, { name: 'moves ÷ 30', color: ACC }], yMin: 0, yMax: 25, height: 110 });
 
 let agent = S.makeAgent(), trainedM = 0, pendingM = 0, sTrain = null, liveG = null, liveMoves = 0, livePts = 0, liveT = 0, liveWait = 0, lastTest = null;
@@ -309,7 +309,7 @@ const fairBtn = button('▶ Train on this mix', () => startFair(mixSl.value / 10
 const fairProg = el('div', { class: 'bar', role: 'progressbar', 'aria-label': 'Training progress' }, el('span', { style: { width: '0%' } }));
 const fairTable = el('tbody');
 const fairCap = el('p', { class: 'cap', 'aria-live': 'polite' }, 'Loading 7,200 doodles…');
-T.main.append(el('section', { class: 'panel' },
+T.main.append(T.gate(2, el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'Two drawing styles'), el('span', { class: 'pill' }, 'same doodles, drawn two ways')),
   styleRows,
   el('div', { class: 'grid-a', style: { marginTop: '12px' } },
@@ -318,7 +318,7 @@ T.main.append(el('section', { class: 'panel' },
       el('div', { class: 'table-scroll' }, el('table', { class: 'data fair' },
         el('thead', {}, el('tr', {}, el('th', {}, 'Style'), el('th', {}, 'In training'), el('th', {}, 'Accuracy'))), fairTable)),
       fairCap)),
-  el('p', { class: 'note', style: { margin: '10px 0 0' } }, 'Each run trains a fresh Level 4 network on 1,200 doodles, then tests it on 1,200 unseen doodles drawn in each style.')));
+  el('p', { class: 'note', style: { margin: '10px 0 0' } }, 'Each run trains a fresh Level 4 network on 1,200 doodles, then tests it on 1,200 unseen doodles drawn in each style.'))));
 const skel = () => el('span', { class: 'skel' });
 fairTable.replaceChildren(...['🖼 Big drawers', '↖ Corner drawers'].map(n => el('tr', {}, el('td', {}, n), el('td', {}, skel()), el('td', {}, skel()))));
 let XA = null, XB = null, fair = null, fairDone = null;
@@ -385,10 +385,10 @@ const againBtn = button('↻ New deck', () => newDeck(), 'ghost'); againBtn.hidd
 const results = el('div', { class: 'results', hidden: true });
 const betBody = el('div', { class: 'betbody' }, el('div', { class: 'card' }, card), el('div', { class: 'col' }, botSays, confBox, betBtns, feedback, dots, el('div', { class: 'controls' }, nextBtn, againBtn)));
 const betLoading = el('div', { class: 'loading' }, el('span', { class: 'spin', 'aria-hidden': 'true' }), 'Shuffling the deck…');
-T.main.append(el('section', { class: 'panel' },
+T.main.append(T.gate(3, el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'Bet on the doodle bot'), roundTag),
   el('p', { class: 'note', style: { marginTop: 0 } }, 'Level 4’s network names each doodle. Is it right? Trust it or doubt it.'),
-  betLoading, betBody, results));
+  betLoading, betBody, results)));
 betBody.hidden = true;
 let preds = null, deck = null, round = 0, idx = 0, bets = [[], []], locked = false, calib = null;
 function newDeck() {

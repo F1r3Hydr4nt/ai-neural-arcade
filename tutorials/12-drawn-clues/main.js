@@ -64,7 +64,7 @@ T.main.append(el('section', { class: 'panel' },
   el('div', { class: 'suspects' }, Object.values(cards)),
   verdict,
   el('div', { class: 'stat-row' }, sRules, sChance),
-  el('div', { class: 'controls' }, smudgeBtn, resetBtn)));
+  el('div', { class: 'controls' }, T.gate(1, smudgeBtn), resetBtn)));
 
 /* =====================================================================
    Panel 2: draw a clue
@@ -94,13 +94,13 @@ const guardTg = toggle(`Double-check shaky readings (under ${pct(GUARD)} sure)`,
 guardTg.classList.add('guard');
 const spread = el('div', { class: 'spread', 'aria-live': 'polite' });
 const notebook = el('ol', { class: 'notebook', 'aria-label': 'Every fact the rules wrote down, with the sketches it rests on' });
-T.main.append(el('section', { class: 'panel' },
+T.main.append(T.gate(1, el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, '🔗 How the error spreads'), el('span', { class: 'pill' }, 'the rules’ notebook')),
   spread,
   el('p', { class: 'sub' }, 'Notebook · icons show which sketches each fact rests on'),
   notebook,
   guardTg,
-  el('p', { class: 'note small' }, 'Holding back unsure readings stops some errors, but the case may then stay unsolved. And a confident misread still slips through.')));
+  el('p', { class: 'note small' }, 'Holding back unsure readings stops some errors, but the case may then stay unsolved. And a confident misread still slips through.'))));
 T.main.append(el('p', { class: 'credit' }, 'Sketches from Google’s Quick, Draw! dataset (CC BY 4.0), taken from the test set Level 4 never trained on. The reader is Level 4’s network (196 pixels → 32 → 6 words, 76% test accuracy). The rules are Level 9’s.'));
 
 /* ---------- Drawing ---------- */
@@ -270,7 +270,8 @@ function checkMissions(changed) {
   if (changed && changed !== 'all' && S[changed]?.src === 'you' && !misread(changed) && cs.status === 'closed' && !done(0)) {
     toast(`Your ${S[changed].word} sketch became a fact, and the rules closed the case.`, 3200); T.complete(0);
   }
-  const wrong = cs.status === 'closed' && truth.thief && thief !== truth.thief && C.SLOTS.some(s => misread(s.id) && !heldBack(s.id));
+  // Mission 2 only counts once it is showing, so a sloppy first drawing doesn't skip it unread.
+  const wrong = T.stage() >= 1 && cs.status === 'closed' && truth.thief && thief !== truth.thief && C.SLOTS.some(s => misread(s.id) && !heldBack(s.id));
   if (wrong && !done(1)) {
     const id = C.SLOTS.find(s => misread(s.id)).id;
     setTimeout(() => { toast(`One ${pct(S[id].conf)} guess, and the rules blame the ${thief} with total certainty.`, 3500); T.complete(1); }, reduced ? 0 : 900);
@@ -282,6 +283,7 @@ witnessAll();
 buildMeant();
 solve('all');
 paintPad();
+T.onStage(s => { if (s === 1) checkMissions(null); }); // a misread left over from mission 1 counts right away
 
 window.__drawn = {
   get S() { return S; }, get status() { return result.cs.status; }, get thief() { return result.thief; }, get truth() { return truth.thief; },

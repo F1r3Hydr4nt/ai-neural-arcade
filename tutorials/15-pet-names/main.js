@@ -12,13 +12,13 @@ const T = tutorialPage(15, {
   missions: [
     { concept: 'Pretraining', title: 'A head start',
       html: '<p>The Level 13 brain already read thousands of stories, so it knows letters, spelling and sounds. That earlier training is called pretraining.</p><p>A blank brain has to learn all of it from pet names alone.</p>',
-      try: 'Switch to Blank start and train it. Compare the two lines.' },
+      try: 'Let the Level 13 start train until Surprise hits 2.6, then switch Start from to Blank start and train it. Compare the two lines.' },
     { concept: 'Fine-tuning', title: 'From stories to names',
       html: '<p>Fine-tuning means a little more training on a small, focused dataset: here, 4,378 real pet names.</p><p>Watch the samples drift from story scraps to names.</p>',
-      try: 'Train the Level 13 brain until 7 of 8 samples look like names.' },
+      try: 'Switch Start from back to Level 13 start and train until 7 of 8 samples look like names 🐾.' },
     { concept: 'Reinforcement learning from human feedback', title: 'Your thumbs, its reward',
       html: '<p>Your thumbs train a small taste model. The name machine then practises pleasing that taste model: names it scores high become more likely.</p><p>That is RLHF, in miniature.</p>',
-      try: 'Rate names and press Teach 3 times. Watch the gallery shift.' },
+      try: 'In Teach it your taste, rate at least 4 names 👍 or 👎, then press Teach it my taste. Do 3 rounds and watch the gallery shift.' },
     { concept: 'Over-optimisation', title: 'Too much of a good thing',
       html: '<p>The taste model is only a rough copy of you. Push hard enough and the machine finds a shortcut it scores highly, so every name converges on one trick.</p><p>Real systems keep a leash on this.</p>',
       try: 'Press Push harder until variety drops below 60%.' },
@@ -139,7 +139,8 @@ function checkMissions() {
     if (bv > av + 0.1) { T.complete(0); setTimeout(() => toast(`At step ${A.hitAt}: Level 13 start ${av.toFixed(2)}, blank ${bv.toFixed(2)}. Pretraining is a head start.`, 4200), 2600); }
   }
   // Fine-tuning: the Level 13 brain's samples now mostly look like names.
-  if (!done(1) && active === 0 && A.step >= 30 && A.samples.filter(looksName).length >= 7) T.complete(1);
+  // Only once mission 2 is showing: the Level 13 brain trains on its own at the start and would otherwise skip it unread.
+  if (!done(1) && T.stage() >= 1 && active === 0 && A.step >= 30 && A.samples.filter(looksName).length >= 7) T.complete(1);
   if (!rl && A.step >= UNLOCK) unlockRL();
   else if (!rl) lockNote.textContent = `Unlocks when the Level 13 brain has fine-tuned ${UNLOCK} steps (${A.step}/${UNLOCK}). Keep it training above.`;
 }
@@ -253,12 +254,12 @@ function paintTaste() {
   tasteLine.replaceChildren('Taste model thinks you like: ', ...(likes.length ? pills(likes, 'like') : ['(not sure yet)']), el('br'), 'and dislike: ', ...(dislikes.length ? pills(dislikes, 'dislike') : ['(not sure yet)']));
 }
 
-T.main.append(el('section', { class: 'panel' },
+T.main.append(T.gate(2, el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, '👍 Teach it your taste'), el('span', { class: 'muted small' }, 'RLHF')),
   el('p', { class: 'lead-note' }, 'Rate names from a copy of the fine-tuned brain. Your thumbs train a taste model, and the brain practises pleasing it.'),
   lockNote, rateBox, rlProg,
   el('div', { class: 'controls' }, teachBtn, freshBtn, restartBtn),
-  tasteLine, gallery, apBox));
+  tasteLine, gallery, apBox)));
 
 /* =====================================================================
    Panel 3: over-optimisation. Keep rewarding the same taste and watch variety fall
@@ -280,7 +281,7 @@ async function measureVariety() {
   if (v < 0.6) {
     const top = [...names.reduce((m, n) => m.set(n, (m.get(n) || 0) + 1), new Map())].sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => `“${cap(x[0]) || 'blank'}”`).join(', ');
     insight3.innerHTML = `Collapsed: the taste model gives these ${pct(sc)}, yet they are nearly all alike (${top}). It found a shortcut, not your taste.`;
-    if (!done(3) && rl.round) T.complete(3);
+    if (!done(3) && rl.round && pushes) T.complete(3); // needs a Push harder: a collapse while teaching doesn't skip mission 4
   } else if (rl.round) insight3.innerHTML = `Taste model score of these names: <b>${pct(sc)}</b>. Variety: <b>${pct(v)}</b>.`;
   return v;
 }
@@ -292,11 +293,11 @@ async function push() {
   if (before != null && lastVar < before - 0.08) toast(`Variety fell: ${pct(before)} → ${pct(lastVar)}`);
 }
 
-T.main.append(el('section', { class: 'panel' },
+T.main.append(T.gate(3, el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, '⚠️ Too much of a good thing'), el('span', { class: 'muted small' }, 'over-optimisation')),
   el('p', { class: 'lead-note' }, 'Push harder keeps rewarding the same taste model, without asking you again.'),
   varMeter, nowGrid, insight3,
-  el('div', { class: 'controls' }, pushBtn)));
+  el('div', { class: 'controls' }, pushBtn))));
 
 T.main.append(el('p', { class: 'credit' }, 'Pet names: City of Seattle Open Data, Seattle Pet Licenses (names given to at least two pets), via github.com/jnolis/pet-names. The transformer is Level 13’s (355,000 numbers), pretrained on TinyStories (Eldan & Li 2023, CDLA-Sharing-1.0); all training here runs in your browser.'));
 
@@ -313,5 +314,6 @@ T.main.append(el('p', { class: 'credit' }, 'Pet names: City of Seattle Open Data
   setTimeout(() => setTraining(true), 900);
 })();
 document.addEventListener('visibilitychange', () => { if (document.hidden) loop.stop(); else if (base) loop.start(); });
+T.onStage(s => { if (s === 1 && runs.length) checkMissions(); }); // already fine-tuned enough? count it now
 
 window.__pets = { P, get runs() { return runs; }, get rl() { return rl; }, get active() { return active; }, get training() { return training; }, get jobs() { return jobs.length; }, get variety() { return lastVar; }, setTraining, switchRun };

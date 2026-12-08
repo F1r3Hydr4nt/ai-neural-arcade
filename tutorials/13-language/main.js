@@ -18,13 +18,13 @@ const T = tutorialPage(13, {
       try: 'Pick A, B and C on the word map. Get 2 analogies right.' },
     { concept: 'Transformers and attention', title: 'Who is it looking at?',
       html: '<p>A transformer looks back at every earlier letter at once. <b>Attention</b> decides how much each one matters right now.</p><p>Lines show which earlier words a word draws on. Different layers and heads look for different things.</p>',
-      try: 'Tap 3 different words in the story to see what they look back at.' },
+      try: 'Tap 3 different words in the Tiny transformer’s story to see what they look back at.' },
     { concept: 'Language generation', title: 'One letter at a time',
       html: '<p>To write, the transformer scores every possible next letter, picks one, then feeds it back in and goes again.</p><p>Nobody wrote its stories. It learned from 20,000 simple stories which letters tend to come next.</p>',
-      try: 'Type your own story opening, then press Write.' },
+      try: 'Type your own story opening in the box above the story, then press Write.' },
     { concept: 'Commonsense reasoning', title: 'Text is not the world',
       html: '<p>The model only knows which letters follow which in stories. It has never felt the sun or dropped a glass.</p><p>So questions any child gets right can trip it up.</p>',
-      try: 'Answer the quiz. Find 3 questions the model gets wrong.' },
+      try: 'Answer the Common sense check questions. Find 3 the model gets wrong.' },
   ],
 });
 
@@ -202,12 +202,12 @@ const clearBtn = button('Clear', () => { picks = [null, null, null]; active = 0;
 const surpriseBtn = button('🎲 Surprise me', () => { const k = KEY[rng(Date.now() % 1e6)() * KEY.length | 0]; picks = k.slice(0, 3).map(w => wIdx.get(w)); active = 3; paintSlots(); solveNow(false); }, 'ghost small');
 const mapHint = el('p', { class: 'hint' });
 
-T.main.append(el('section', { class: 'panel' },
+T.main.append(T.gate(1, el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, '2 · Word map'), el('span', { class: 'pill' }, `${N} words · 50 numbers each`)),
   analogyLine,
   el('div', { class: 'map-tools' }, viewSeg, el('span', { class: 'spacer' }), surpriseBtn, clearBtn),
   mapWrap, mapHint,
-  el('div', { class: 'grid-2' }, el('div', { class: 'col' }, starterChips), el('div', { class: 'col' }, el('div', { class: 'chips-head' }, el('span', {}, 'Closest to the target'), anaCount), topList, verdictEl))));
+  el('div', { class: 'grid-2' }, el('div', { class: 'col' }, starterChips), el('div', { class: 'col' }, el('div', { class: 'chips-head' }, el('span', {}, 'Closest to the target'), anaCount), topList, verdictEl)))));
 
 let picks = [null, null, null], active = 0, result = null, lensOn = false, solvedRight = new Set();
 let view = { zoom: 1, cx: 0.5, cy: 0.5 };
@@ -374,13 +374,14 @@ layerSeg.setAttribute('aria-label', 'Attention layer'); headSeg.setAttribute('ar
 const attNote = el('p', { class: 'att-note', 'aria-live': 'polite' }, 'Tap any word in the story to see which earlier words it draws on.');
 const attCount = el('span', { class: 'muted small' }, 'words tapped: 0/3');
 
-T.main.append(el('section', { class: 'panel' },
+// Mission 3 reads the story the model already wrote; your own opening and the Write button arrive with mission 4.
+T.main.append(T.gate(2, el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, '3 · Tiny transformer'), el('span', { class: 'pill' }, '3 layers × 4 heads · 355k numbers')),
-  el('div', { class: 'prompt-row' }, promptIn, writeBtn),
-  promptChips, storyBox, nextBars,
+  T.gate(3, el('div', { class: 'prompt-row' }, promptIn, writeBtn), promptChips),
+  storyBox, nextBars,
   el('div', { class: 'att-tools' }, layerSeg, headSeg),
   el('div', { class: 'chips-head' }, attNote, attCount),
-  el('p', { class: 'hint' }, 'This tiny model mostly looks at nearby words. Big models learn to link “she” far back to “Lily”.')));
+  el('p', { class: 'hint' }, 'This tiny model mostly looks at nearby words. Big models learn to link “she” far back to “Lily”.'))));
 
 let model = null, sess = null, ids = [], promptLen = 0, writing = false, writeT = 0, logits = null, selWord = -1, attLayer = 2, attHead = -1;
 let promptTyped = false, wroteOwn = false, tapped = new Set();
@@ -512,11 +513,11 @@ const qResult = el('div', { class: 'q-result', 'aria-live': 'polite' });
 const qNext = button('Next question →', () => { qi = (qi + 1) % QUIZ.length; paintQuiz(); }, 'ghost');
 const qDots = el('div', { class: 'q-dots', 'aria-hidden': 'true' });
 const qCount = el('span', { class: 'muted small' }, 'wrong answers found: 0/3');
-T.main.append(el('section', { class: 'panel' },
+T.main.append(T.gate(4, el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, '4 · Common sense check'), el('span', { class: 'pill' }, 'same tiny transformer')),
   el('div', { class: 'quiz' }, qText, qOpts, qResult),
   el('div', { class: 'controls' }, qNext, el('span', { class: 'spacer' }), qDots),
-  el('div', { class: 'chips-head' }, el('span', { class: 'note' }, 'The model scores each ending by how likely its letters are after the question.'), qCount)));
+  el('div', { class: 'chips-head' }, el('span', { class: 'note' }, 'The model scores each ending by how likely its letters are after the question.'), qCount))));
 
 T.main.append(el('p', { class: 'credit' }, 'Reviews: “Sentiment Labelled Sentences” (Kotzias et al. 2015, UCI, CC BY 4.0). Word vectors: GloVe 6B 50d (Pennington, Socher & Manning 2014, Public Domain Dedication and License). Stories: TinyStories (Eldan & Li 2023, CDLA-Sharing-1.0). The transformer was trained offline for about 20 minutes on 18 million letters of those stories; your browser only runs it.'));
 

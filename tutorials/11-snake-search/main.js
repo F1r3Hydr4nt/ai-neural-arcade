@@ -26,11 +26,11 @@ const T = tutorialPage(11, {
       html: '<p>Before each move the planner tries every path a few moves ahead: left, straight or right, then again from each of those. Pink branches crash, gold ones reach food. It takes the first step of the best branch.</p>',
       try: `Press Step ${STEP_GOAL} times and read the three choices before each move.` },
     { concept: 'Planning depth', title: 'How far ahead?',
-      html: '<p>Depth is how many moves ahead it looks. Shallow planners grab food and walk into dead ends. Each extra move of depth roughly triples the paths to check, so deeper means slower.</p>',
-      try: 'Load a trap. Crash at depth 1–2, then raise depth until it escapes.' },
+      html: '<p><b>Depth</b> (the Look ahead slider) is how many moves ahead it looks. Shallow planners grab food and walk into dead ends. Each extra move of depth roughly triples the paths to check, so deeper means slower.</p>',
+      try: 'Tap a trap (🪤 1, 2 or 3). Set Look ahead to 1 or 2 and watch it crash, then raise Look ahead until it escapes.' },
     { concept: 'Planning versus learning', title: 'The big race',
       html: '<p>The planner needs no training but thinks before every move. Level 8’s learned snake must practise first, then answers instantly from its habit table.</p>',
-      try: 'Race the untrained snake. Then train it and race again.' },
+      try: 'Press “Race!” while the learned snake is untrained. Then press “Train learned snake +300” and race again.' },
   ],
 });
 
@@ -143,10 +143,10 @@ T.main.append(el('section', { class: 'panel' },
       el('div', { class: 'stat-row' }, sFood, sBest, sPos, sTime),
       el('div', { class: 'controls' }, playBtn, stepBtn, newBtn),
       el('div', { class: 'speed' }, 'Speed', speedSeg),
-      depthS,
+      T.gate(1, depthS),
       choices,
-      el('div', { class: 'traps' }, el('span', { class: 'k' }, 'Traps'), trapSeg),
-      trapNote))));
+      T.gate(1, el('div', { class: 'traps' }, el('span', { class: 'k' }, 'Traps'), trapSeg)),
+      T.gate(1, trapNote)))));
 
 /* =====================================================================
    Panel 2: what depth costs
@@ -155,10 +155,10 @@ const DMAX = 9, BENCH_GAMES = 20;
 const bench = Array.from({ length: DMAX }, () => ({ games: 0, food: 0, moves: 0, nodes: 0, ms: 0 }));
 const benchRows = el('div', { class: 'bench' });
 const benchNote = el('p', { class: 'note', style: { margin: '8px 0 0' } }, 'Measuring each depth on 20 practice games…');
-T.main.append(el('section', { class: 'panel' },
+T.main.append(T.gate(1, el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'What depth costs'), el('span', { class: 'pill' }, 'foresight vs effort')),
   el('div', { class: 'bench-head' }, el('span', {}, 'Depth'), el('span', {}, 'Paths per move'), el('span', {}, 'Food per game')),
-  benchRows, benchNote));
+  benchRows, benchNote)));
 let benchJob = null;
 function startBench() { if (benchJob) return; benchJob = { d: 0, k: 0, g: null }; }
 function benchSome(deadline) {
@@ -211,7 +211,7 @@ const clock = el('div', { class: 'clock', 'aria-live': 'off' }, `${RACE_S}.0 s`)
 const sTrain = stat('Training games', '0'), sTrainAvg = stat('Its food / game', '–');
 const raceNote = el('p', { class: 'zone', 'aria-live': 'polite' });
 const chartBox = el('div');
-T.main.append(el('section', { class: 'panel' },
+T.main.append(T.gate(2, el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'Planner vs learner'), el('span', { class: 'pill' }, `${RACE_S}-second race`)),
   el('div', { class: 'race' }, ...racers.map(r => el('div', { class: 'racer ' + r.kind }, r.title, el('div', { class: 'stage' }, r.cv), el('div', { class: 'bar think', title: 'Thinking before the next move' }, r.fill), r.line))),
   el('div', { class: 'race-ctl' }, clock, el('div', { class: 'controls' }, raceBtn), el('div', { class: 'speed' }, 'Planner', rdSeg)),
@@ -222,7 +222,7 @@ T.main.append(el('section', { class: 'panel' },
       raceNote),
     el('div', { class: 'col' },
       el('div', { class: 'chart-head' }, el('h3', {}, 'Food per game'), el('span', { class: 'muted small' }, 'by training games')), chartBox)),
-  el('p', { class: 'note', style: { margin: '10px 0 0' } }, `To make thinking visible, the race charges ${MS_PER_POS} ms for every path a snake imagines (at least ${MIN_MOVE * 1000} ms per move). The learned snake imagines nothing: it looks up one row of its table.`)));
+  el('p', { class: 'note', style: { margin: '10px 0 0' } }, `To make thinking visible, the race charges ${MS_PER_POS} ms for every path a snake imagines (at least ${MIN_MOVE * 1000} ms per move). The learned snake imagines nothing: it looks up one row of its table.`))));
 const chart = new LineChart(chartBox, { series: [{ name: 'learned snake (no dice)', color: LEARN }, { name: 'planner, no training', color: ACCENT }], yMin: 0, height: 130, maxPoints: 200 });
 chart.push([0, 0]);
 T.main.append(el('p', { class: 'credit' }, 'How it plans: depth-limited search. From the head it tries turn left, straight and turn right, then again from each new square, up to the depth you set. A path scores best for eating soonest, worst for crashing soonest, otherwise by distance to food. The learned snake is Level 8’s Q-learning table, trained right here.'));

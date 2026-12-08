@@ -16,11 +16,11 @@ const T = tutorialPage(20, {
       html: '<p>Fly by hand: burn the engine to slow down, nudge sideways to reach the pad. Then hand over. The autopilot reads height and speed ten times a second and corrects the throttle. That loop is called <b>control</b>.</p>',
       try: 'Fly by hand for a moment, then press Hand over and let it land.' },
     { concept: 'Learning continuous actions', title: 'Throttle by trial and error',
-      html: '<p>Snake picked one of three moves. This controller picks <b>amounts</b>: how hard to burn, and which way to push. It wobbles each amount a little and keeps the wobbles that earned more points.</p><p>The sliders set the points: what fuel costs and how much a soft touchdown is worth.</p>',
-      try: `Train until it lands ${GOAL * 100}% of its test flights. Then play with the reward sliders.` },
+      html: '<p>Snake picked one of three moves. This controller picks <b>amounts</b>: how hard to burn, and which way to push. It wobbles each amount a little and keeps the wobbles that earned more points.</p><p>The Fuel cost and Soft-landing bonus sliders set the points. Change one any time and keep training to see its habits change.</p>',
+      try: `In Teach a controller, press Train (×5 speeds it up) until Landed reaches ${GOAL * 100}%.` },
     { concept: 'The gap between simulation and reality', title: 'A different moon',
       html: '<p>The controller only ever practised in one world. Real places differ: stronger gravity, gusty wind. A controller tuned for one world can fail badly in another.</p>',
-      try: 'After training, raise gravity or add wind and watch the test landings collapse.' },
+      try: 'In the last panel, raise Gravity or add Wind and watch Here collapse.' },
   ],
 });
 const done = i => T.missions[i].classList.contains('done');
@@ -278,7 +278,7 @@ const softS = slider({ label: 'Soft-landing bonus (points)', min: 0, max: 200, s
 const trainCap = el('p', { class: 'cap', 'aria-live': 'polite' }, 'Press Train. Each practice flight wobbles the throttle a little.');
 const trainPill = el('span', { class: 'pill' }, `practises on: ${worldName(trainWorld)}`);
 const chartBox = el('div');
-T.main.append(el('section', { class: 'panel' },
+T.main.append(T.gate(1, el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'Teach a controller'), trainPill),
   el('div', { class: 'grid-a' },
     el('div', { class: 'col' }, el('div', { class: 'stage' }, tv), legend()),
@@ -291,7 +291,8 @@ T.main.append(el('section', { class: 'panel' },
       el('p', { class: 'note', style: { margin: 0 } }, `Landing on the pad: +100. Crashing or drifting away: −100. A small steady hint for getting closer and slower, like Snake’s hint toward food.`),
       fuelS, softS)),
   el('div', { class: 'chart-head' }, el('h3', {}, 'Test landings'), el('span', { class: 'muted small' }, `20 flights with no wobble · goal ${GOAL * 100}%`)),
-  chartBox));
+  chartBox)));
+T.gate(1, pilotSeg.children[2]);   // the 🧠 Learner pilot only means something once there is a learner to train
 const chart = new LineChart(chartBox, { series: [{ name: 'landed %', color: MINT }, { name: 'crashed %', color: PINK }, { name: `goal ${GOAL * 100}%`, color: GREY }], yMin: 0, yMax: 100, height: 130, maxPoints: 400 });
 let hist = [[0], [100], [GOAL * 100]], trails = [], lastEval = null, rwMark = null, fuelAha = false, tipShown = false, trainT = 0;
 
@@ -366,7 +367,7 @@ const wS = slider({ label: 'Wind', min: -1, max: 1, step: 0.05, value: 0, format
 const retrainBtn = button('🔁 Retrain in this world', () => retrainHere());
 const moonBtn = button('Back to the Moon', () => { gS.value = L.MOON.g; wS.value = 0; real.g = L.MOON.g; real.wind = 0; real.gust = 0; worldChanged(); }, 'ghost');
 const realCap = el('p', { class: 'cap', 'aria-live': 'polite' });
-T.main.append(el('section', { class: 'panel' },
+T.main.append(T.gate(2, el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'Same controller, different world'), el('span', { class: 'pill' }, 'sim vs real')),
   el('div', { class: 'grid-a' },
     el('div', { class: 'col' }, el('div', { class: 'stage' }, rv), legend()),
@@ -375,7 +376,7 @@ T.main.append(el('section', { class: 'panel' },
       gS, wS,
       el('div', { class: 'controls' }, retrainBtn, moonBtn),
       realCap,
-      el('p', { class: 'note', style: { margin: 0 } }, 'Mission control (top) also flies in this world. Switch the pilot to 🧠 Learner to watch one flight up close.')))));
+      el('p', { class: 'note', style: { margin: 0 } }, 'Mission control (top) also flies in this world. Switch the pilot to 🧠 Learner to watch one flight up close.'))))));
 T.main.append(el('p', { class: 'credit' }, 'How it learns: a neural network with 4 inputs (where the pad is, height, sideways and falling speed), 16 hidden neurons and 2 outputs (engine and side push). Policy-gradient learning (REINFORCE): 12 wobbly flights per round, then each throttle wobble is nudged up or down by how much better than average its flight scored. All in your browser.'));
 
 let realPaths = [], realProg = 1, realT = 0, realDirty = true, realAnimate = false, realEval = null, trainEval = null;

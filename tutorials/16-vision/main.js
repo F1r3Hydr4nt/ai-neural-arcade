@@ -18,13 +18,13 @@ const T = tutorialPage(16, {
   missions: [
     { concept: 'Convolution', title: 'Slide a tiny filter',
       html: '<p>A <b>convolution</b> slides a 3×3 filter across the picture. It lights up wherever the pixels match its pattern, such as an edge or a corner.</p><p>The same 9 weights are reused at every spot, so the whole network needs far fewer weights.</p>',
-      try: 'Train the convolutional network (CNN) until it matches Level 4: 76% on test doodles.' },
+      try: 'In the Race panel, keep the convolutional network (CNN) training (▶ Train) until CNN test reaches 76%, as good as Level 4.' },
     { concept: 'Vision generation', title: 'Drawings on demand',
       html: '<p>Level 5’s autoencoder could only redraw a doodle you gave it. This <b>generator</b> takes a category plus 8 random numbers and draws a brand-new doodle.</p>',
-      try: 'Draw 3 new doodles, then slide the morph from one end to the other.' },
+      try: 'Press Draw a new one 3 times, then slide Morph from one end to the other.' },
     { concept: 'Stroke-based generation', title: 'Finish my sketch',
       html: '<p>This model writes a drawing as a list of pen moves, like words in a sentence. Given your start, it predicts the next move, then the next, stroke by stroke.</p>',
-      try: 'Draw one stroke on the sketch pad, then press Finish it.' },
+      try: 'Draw one stroke on the Finish my sketch pad, then press Finish it.' },
   ],
 });
 
@@ -264,7 +264,7 @@ const mALab = el('figcaption'), mBLab = el('figcaption');
 const morphNote = el('p', { class: 'zone-note', 'aria-live': 'polite' });
 let mix = 0; const visited = { lo: false, mid: false, hi: false };
 const mixSlider = slider({ label: 'Morph', min: 0, max: 1, step: 0.01, value: 0, format: v => `${Math.round(v * 100)}%`, oninput: v => { mix = v; drawMorph(); trackMix(); } });
-T.main.append(el('section', { class: 'panel' },
+T.main.append(T.gate(1, el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'Drawings on demand'), el('span', { class: 'pill' }, 'category + 8 random numbers → doodle')),
   el('div', { class: 'gen-pick' }, genSeg),
   el('div', { class: 'grid-2' },
@@ -276,7 +276,7 @@ T.main.append(el('section', { class: 'panel' },
         el('figure', { class: 'big' }, mMid),
         el('figure', {}, mB, mBLab)),
       mixSlider, morphNote,
-      el('p', { class: 'note small' }, 'Sliding blends both the 8 numbers and the category. Every point along the way is a new drawing, not two pictures faded together.')))));
+      el('p', { class: 'note small' }, 'Sliding blends both the 8 numbers and the category. Every point along the way is a new drawing, not two pictures faded together.'))))));
 
 function draw28(g, img, x, y, s, ink = INK) {
   // Gentle contrast so soft generator output reads like pen strokes.
@@ -343,7 +343,7 @@ const clearBtn = button('Clear', () => { stopRun(); strokes = []; drawPad(); skS
 const skInfo = el('p', { class: 'sk-info', 'aria-live': 'polite' });
 const tokEl = el('p', { class: 'tok-strip mono', 'aria-label': 'The drawing as the model reads it: a list of grid cells' });
 [finishBtn, againBtn].forEach(b => { b.disabled = true; });
-T.main.append(el('section', { class: 'panel' },
+T.main.append(T.gate(2, el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'Finish my sketch'), el('span', { class: 'pill' }, 'pen moves, predicted one at a time')),
   el('div', { class: 'gen-pick' }, el('span', { class: 'note' }, 'I’m drawing a:'), skSeg),
   el('div', { class: 'grid-2' },
@@ -354,7 +354,7 @@ T.main.append(el('section', { class: 'panel' },
       skInfo,
       el('div', { class: 'mini-head' }, 'What the model reads and writes'),
       tokEl,
-      el('p', { class: 'note small' }, 'Each pen position is snapped to a 24×24 grid (the faint dots) and becomes one token. “lift” starts a new stroke, “end” says the drawing is done. A small transformer, like Level 13’s, learned to predict the next token from 160,000 real sketches.')))));
+      el('p', { class: 'note small' }, 'Each pen position is snapped to a 24×24 grid (the faint dots) and becomes one token. “lift” starts a new stroke, “end” says the drawing is done. A small transformer, like Level 13’s, learned to predict the next token from 160,000 real sketches.'))))));
 
 const toPad = t => K.cellXY(t, PW);
 function drawPad() {

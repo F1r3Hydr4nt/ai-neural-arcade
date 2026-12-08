@@ -13,13 +13,13 @@ const T = tutorialPage(3, {
   missions: [
     { concept: 'Evolutionary optimisation', title: 'Survival of the flappiest',
       html: '<p>Each bird’s brain starts with random weights. When the whole flock has crashed, the furthest flyers are copied, with small random changes called <b>mutations</b>, into the next generation.</p>',
-      try: `Press Evolve and watch until a bird clears ${GOAL_1} pipes.` },
+      try: `Watch the flock evolve until a bird clears ${GOAL_1} pipes. Speed ×5 makes it quicker.` },
     { concept: 'Swarm optimisation', title: 'Follow the leader',
       html: '<p>A <b>swarm</b> works differently. Nobody is copied. Each bird drifts toward its own best settings and toward the best settings any bird has found: the ★ on the map.</p>',
       try: `Switch on Swarm mode and get a bird past ${GOAL_1} pipes.` },
     { concept: 'Optimisation as separate from learning', title: 'No teacher, just a score',
       html: '<p>These brains are Level 2’s network with backprop switched off. There are no right answers to copy, only a score. Trying settings and keeping the best still works.</p>',
-      try: `Breed a champion that clears ${GOAL_3} pipes, backprop still off.` },
+      try: `Flip the Backpropagation switch under The leader’s brain, then breed a champion that clears ${GOAL_3} pipes.` },
   ],
 });
 
@@ -30,7 +30,7 @@ const getAccent = () => accent || (accent = getComputedStyle(document.documentEl
 let swarmMode = false, runSeed = 1, gen = 1, speed = 2, running = false;
 let sigma = 0.4, pull = 1.5;
 let r, genomes, swarm, game, champIdx = -1;
-let bestEver = 0, genBest = 0;
+let bestEver = 0, genBest = 0, bpTried = false, climbArmed = true; // climbArmed: false right after a reset to 15, until a bird climbs up from below 30 again
 const race = { evo: null, swarm: null };   // generations needed to reach GOAL_1 since the last reset, per mode
 let mapPrev = null, mapNext = null, mapT = 1, mapStar = null, mapStarPrev = null, mapFit = [];
 let acc = 0, pauseT = 0;
@@ -46,7 +46,7 @@ const speedSeg = seg(SPEEDS.map(s => `×${s}`), i => { speed = SPEEDS[i]; }, SPE
 speedSeg.setAttribute('aria-label', 'Simulation speed');
 const modeSwitch = toggle('Swarm mode', on => setMode(on));
 T.main.append(el('section', { class: 'panel' },
-  el('div', { class: 'stage-head' }, el('h3', {}, 'The flock'), modeSwitch),
+  el('div', { class: 'stage-head' }, el('h3', {}, 'The flock'), T.gate(1, modeSwitch)),
   el('div', { class: 'stage flappy-stage' }, world, overlay),
   el('div', { class: 'stat-row', style: { marginTop: '12px' } }, sGen, sAlive, sPipes, sBest),
   el('div', { class: 'controls', style: { marginTop: '12px' } }, goBtn, skipBtn, resetBtn),
@@ -62,11 +62,11 @@ T.main.append(el('section', { class: 'panel' },
   chartBox,
   el('div', { class: 'grid-2', style: { marginTop: '12px' } },
     el('div', { class: 'opt-box' }, sigmaSlider, pullSlider, el('p', { class: 'note opt-note' })),
-    el('div', {},
+    T.gate(1, el('div', {},
       el('table', { class: 'data race' },
         el('thead', {}, el('tr', {}, el('th', {}, `Race to ${GOAL_1} pipes`), el('th', {}, 'Generations'))),
         el('tbody', {}, el('tr', {}, el('td', {}, '🧬 Evolution'), raceEvo), el('tr', {}, el('td', {}, '🐝 Swarm'), raceSwarm))),
-      el('p', { class: 'note', style: { marginTop: '8px' } }, 'Switching mode starts fresh random birds, so the race is fair.')))));
+      el('p', { class: 'note', style: { marginTop: '8px' } }, 'Switching mode starts fresh random birds, so the race is fair.'))))));
 const chart = new LineChart(chartBox, { series: [{ name: 'best bird (pipes)', color: getAccent() }, { name: 'flock average', color: SKY }], yMin: 0, height: 140, maxPoints: 200 });
 const optNote = T.main.querySelector('.opt-note');
 
@@ -77,7 +77,7 @@ const BW = 340, BH = 230;
 const brain = makeCanvas(BW, BH, { role: 'img', 'aria-label': 'The leading bird’s brain: two inputs (how far the gap is above or below, and its speed), six hidden neurons, and one output that decides whether to flap.' });
 const bpSwitch = toggle('Backpropagation', on => { if (on) bpBounce(); });
 const sGrad = stat('Gradient steps', '0'), sTuned = stat('Weights set by', 'score');
-T.main.append(el('section', { class: 'panel' },
+T.main.append(T.gate(1, el('section', { class: 'panel' },
   el('div', { class: 'grid-2' },
     el('div', {},
       el('h3', {}, 'The settings map'),
@@ -86,11 +86,11 @@ T.main.append(el('section', { class: 'panel' },
         el('span', {}, el('i', { style: { color: 'var(--accent)' } }, '★'), ' best settings so far'),
         el('span', {}, el('i', { style: { color: INK } }, '●'), ' bright = flew far'),
         el('span', { class: 'swarm-only' }, el('i', { style: { color: SKY } }, '╱'), ' drift toward ★'))),
-    el('div', {},
+    T.gate(2, el('div', {},
       el('h3', {}, 'The leader’s brain'),
       el('div', { class: 'canvas-box' }, brain),
       el('div', { class: 'bp-row' }, bpSwitch, el('span', { class: 'pill' }, 'Same network as Level 2')),
-      el('div', { class: 'stat-row' }, sGrad, sTuned)))));
+      el('div', { class: 'stat-row' }, sGrad, sTuned)))))));
 T.main.append(el('p', { class: 'credit' }, `Each brain: 2 inputs, ${HIDDEN} tanh hidden neurons and a sigmoid output (flap if over 50%), built with Level 2’s code. All birds in a generation fly the same course. Evolution keeps the top 4 and mutates copies of the top 10; the swarm is particle swarm optimisation. Everything runs in your browser.`));
 
 /* ---------- Population ---------- */
@@ -140,6 +140,7 @@ function paintRace() {
 /* ---------- Missions ---------- */
 const done = i => T.missions[i].classList.contains('done');
 function onScore(s) {
+  if (!climbArmed) { if (s < GOAL_3) climbArmed = true; else return; }
   if (s > bestEver) {
     bestEver = s; sBest.set(String(s));
     if (s >= 15 && s % 5 === 0 && s !== GOAL_3) toast(`New record: ${s} pipes!`);
@@ -150,12 +151,17 @@ function onScore(s) {
     if (!swarmMode && !done(0)) { toast(`Generation ${gen} cleared ${GOAL_1} pipes. Nobody taught it: copying the best did.`, 3200); T.complete(0); }
     if (swarmMode && !done(1)) { toast(`The swarm got there in ${gen} generation${gen > 1 ? 's' : ''}, with no copying at all.`, 3200); T.complete(1); }
   }
-  if (s >= GOAL_3 && !done(2)) { toast(`${s} pipes with 0 gradient steps. A score was enough.`, 3400); T.complete(2); }
+  if (s >= GOAL_3 && bpTried && T.stage() >= 2 && !done(2)) { toast(`${s} pipes with 0 gradient steps. A score was enough.`, 3400); T.complete(2); }
 }
 let bpT;
 function bpBounce() {
+  if (T.stage() >= 2) bpTried = true;
+  // Start the climb to 30 from a visible point, so the learner watches the score alone do the work.
+  if (bpTried && !done(2) && bestEver > 20) { bestEver = 15; climbArmed = false; sBest.set('15'); setTimeout(() => toast('Best reset to 15. Watch the score alone take it back to 30.', 3000), 3500); }
   toast('No right answers here, just a score. Backprop has nothing to compare against.', 3400);
-  clearTimeout(bpT); bpT = setTimeout(() => { bpSwitch.checked = false; }, 700);
+  clearTimeout(bpT); bpT = setTimeout(() => {
+    bpSwitch.checked = false;
+  }, 700);
 }
 
 /* ---------- Play / pause ---------- */

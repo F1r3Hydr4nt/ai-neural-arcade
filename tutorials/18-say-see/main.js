@@ -21,13 +21,13 @@ const T = tutorialPage(18, {
   missions: [
     { concept: 'Shared embeddings', title: 'One map, two senses',
       html: '<p>Each network turns its input into a point on the same map: ◆ for spoken words, ● for drawings.</p><p>Training pulls every spoken word toward drawings of the same thing and pushes it away from the rest.</p>',
-      try: `Press Train until the match score passes ${GOAL * 100}%.` },
+      try: `Press Train until the Score passes ${GOAL * 100}%.` },
     { concept: 'Multimodal comprehension', title: 'Say it, find it',
       html: '<p>Your word lands on the map, and the drawings closest to it are its picks.</p><p>It works backwards too: a drawing lands on the map and finds the nearest spoken word.</p>',
-      try: 'Say or play a word and get a right pick, then tap a drawing to hear its word.' },
+      try: 'In Say it, find it, tap or say a word until pick 1 is right, then tap a drawing.' },
     { concept: 'Multimodal generation', title: 'Say it, see it',
       html: '<p>Where your word lands tells Level 16’s generator what to draw. Near the cats it draws a cat; between cats and dogs, a bit of both.</p>',
-      try: 'Say or play a word in the last panel and watch it get drawn.' },
+      try: 'In Say it, see it, tap or say a word and watch it get drawn.' },
   ],
 });
 
@@ -87,7 +87,7 @@ function playWord(c, target) {
 let micFailed = false, micBusy = false, micWords = 0;
 const micBtns = [], meters = [];
 const mic = makeMic(getAC, {
-  onWord: pcm => { micWords++; const x = F.wordPicture(pcm); heard(x, { word: null, target: 'find' }); heard(x, { word: null, target: 'draw' }); },
+  onWord: pcm => { micWords++; const x = F.wordPicture(pcm); if (T.stage() >= 1) heard(x, { word: null, target: 'find' }); if (T.stage() >= 2) heard(x, { word: null, target: 'draw' }); },
   onLevel: v => { for (const m of meters) m.style.width = `${Math.min(100, Math.sqrt(v) * 260)}%`; },
 });
 async function micToggle() {
@@ -287,14 +287,14 @@ let gridItems = [];
 const findVerdict = el('p', { class: 'verdict', 'aria-live': 'polite' }, 'Say or play a word: the map picks the drawings closest to it.');
 const checks = { fwd: el('li', {}, 'A word finds a right drawing'), rev: el('li', {}, 'A drawing finds its spoken word') };
 const newGridBtn = button('New drawings', () => newGrid(), 'ghost small');
-T.main.append(el('section', { class: 'panel' },
+T.main.append(T.gate(1, el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'Say it, find it'), el('span', { class: 'pill' }, 'word ⇄ drawing')),
   el('div', { class: 'col' },
     voiceBar('find'),
     grid,
     el('div', { class: 'find-foot' }, findVerdict, newGridBtn),
     el('ul', { class: 'checks' }, checks.fwd, checks.rev),
-    el('p', { class: 'note small' }, 'Tap any drawing to go the other way: it finds the closest of 18 built-in voices and plays it.'))));
+    el('p', { class: 'note small' }, 'Tap any drawing to go the other way: it finds the closest of 18 built-in voices and plays it.')))));
 const gR = rng(5);
 function newGrid() {
   if (!D) return;
@@ -369,7 +369,7 @@ const bars = WORDS.map((w, c) => {
 const genCap = el('p', { class: 'verdict', 'aria-live': 'polite' }, 'Say or play a word. Where it lands on the map decides what gets drawn.');
 let lastDraw = null;
 const againBtn = button('✏️ Draw it again', () => { if (lastDraw) generate(lastDraw, true); }, 'ghost'); againBtn.disabled = true;
-T.main.append(el('section', { class: 'panel' },
+T.main.append(T.gate(2, el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'Say it, see it'), el('span', { class: 'pill' }, 'voice → map → generator')),
   el('div', { class: 'col' },
     voiceBar('draw'),
@@ -377,7 +377,7 @@ T.main.append(el('section', { class: 'panel' },
       el('div', { class: 'col' }, el('p', { class: 'teach-head' }, 'Where it landed: closeness to each word’s drawings'), el('div', { class: 'pbars' }, bars.map(b => b.row))),
       el('div', { class: 'col' }, el('p', { class: 'teach-head' }, 'Level 16’s generator draws:'), genStage)),
     genCap,
-    el('div', { class: 'controls' }, againBtn))));
+    el('div', { class: 'controls' }, againBtn)))));
 T.main.append(el('p', { class: 'credit' }, 'Drawings: Google’s Quick, Draw! dataset (CC BY 4.0). Voices: Google’s Speech Commands dataset (Warden 2018, CC BY 4.0), turned into 32×32 word pictures by Level 17’s code. The generator is Level 16’s. Both encoders train in your browser; nothing you say leaves your device.'));
 
 let sharp = 4;
@@ -435,7 +435,7 @@ const loop = new Loop(dt => {
   if (training && model) {
     const dl = t0 + 8; let n = 0;
     while (performance.now() < dl && n < 6) { trainOne(); n++; }
-    if (stopTrainSoon > 0) { stopTrainSoon -= dt; if (stopTrainSoon <= 0) { stopTrain(); toast('Paused: the map is ready. Now talk to it below!', 3000); } }
+    if (stopTrainSoon > 0) { stopTrainSoon -= dt; if (stopTrainSoon <= 0) { stopTrain(); toast('Paused: the map is ready. Now try Say it, find it below!', 3000); } }
   }
   if (model) evalChunk(performance.now() + 3);
   fitView(dt); easePoints(dt); drawMap(t0); drawReveal(dt);
