@@ -12,7 +12,7 @@ export const TUTORIALS = [
   { n: 1, part: 1, slug: '01-pong', title: 'One-neuron Pong', icon: '🏓', ready: true,
     tagline: 'A single neuron learns paddle control from recordings of a perfect player, then plays live.',
     concepts: ['Weights and bias', 'Error', 'Gradient descent', 'Training versus inference'] },
-  { n: 2, part: 1, slug: '02-paint', title: 'Teaching a network to paint', icon: '🎨', ready: false,
+  { n: 2, part: 1, slug: '02-paint', title: 'Teaching a network to paint', icon: '🎨', ready: true,
     tagline: 'A network maps canvas coordinates to ink or no ink, aiming at a smiley face.',
     concepts: ['Limits of one neuron', 'Hidden layers', 'Backpropagation', 'Learning rate'] },
   { n: 3, part: 1, slug: '03-flappy', title: 'Evolving Flappy Bird', icon: '🐤', ready: false,

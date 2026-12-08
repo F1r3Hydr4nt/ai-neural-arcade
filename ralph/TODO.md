@@ -2,7 +2,7 @@
 Pick the first unchecked task. One task per iteration.
 
 - [x] 1. One-neuron Pong (tutorials/01-pong)
-- [ ] 2. Teaching a network to paint (tutorials/02-paint)
+- [x] 2. Teaching a network to paint (tutorials/02-paint)
 - [ ] 3. Evolving Flappy Bird (tutorials/03-flappy)
 - [ ] 4. Doodle recogniser (tutorials/04-doodles)
 - [ ] 5. Doodles with no labels (tutorials/05-no-labels)
