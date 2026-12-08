@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>All levels · AI: Neural Arcade</title>
+<meta name="theme-color" content="#0E1024">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='40' fill='%23FFB84D'/><circle cx='38' cy='38' r='10' fill='white'/></svg>">
+<link rel="stylesheet" href="assets/css/arcade.css">
+<style>
+  .hub { width: min(1180px, 100%); margin: 0 auto; padding: 20px 16px 100px; }
+  .hub-head { display: grid; gap: 16px; align-items: end; grid-template-columns: 1fr; margin: 12px 0 28px; }
+  @media (min-width: 820px) { .hub-head { grid-template-columns: 1fr 380px; } }
+  .score { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; }
+  .ring { width: 86px; height: 86px; }
+  .part { margin: 40px 0 0; scroll-margin-top: 72px; }
+  .part-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; border-bottom: 2px solid var(--c); padding-bottom: 8px; }
+  .part-head .num { color: var(--c); font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; font-size: .85rem; }
+  .part-head h2 { margin: 0; }
+  .part-head .note { flex-basis: 100%; margin: 0; }
+  @media (min-width: 720px) { .part-head .note { flex-basis: auto; margin-left: auto; } }
+  .levels { display: grid; gap: 14px; grid-template-columns: 1fr; }
+  @media (min-width: 560px) { .levels { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 960px) { .levels { grid-template-columns: repeat(3, 1fr); } }
+  .level { --c: var(--amber); position: relative; display: grid; grid-template-columns: 56px 1fr; gap: 4px 14px; padding: 16px; border-radius: var(--radius); background: var(--panel); color: inherit; text-decoration: none; border: 1px solid rgba(255,255,255,.05); transition: transform .18s, box-shadow .18s, border-color .18s; }
+  a.level:hover, a.level:focus-visible { transform: translateY(-3px); border-color: var(--c); box-shadow: 0 0 0 1px var(--c), 0 12px 30px rgba(0,0,0,.4); }
+  .level .icon { grid-row: span 2; width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; font-size: 1.8rem; background: color-mix(in srgb, var(--c) 18%, var(--bg-2)); }
+  .level .lnum { font: 800 .72rem var(--font-body); letter-spacing: 1.4px; color: var(--c); text-transform: uppercase; }
+  .level h3 { margin: 0; font-size: 1.12rem; }
+  .level p { grid-column: 1 / -1; margin: 6px 0 0; color: var(--ink-2); font-size: .92rem; }
+  .level .chips { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .level .chips span { font-size: .72rem; padding: 2px 8px; border-radius: 99px; background: var(--bg-2); color: var(--ink-3); }
+  .level .badge { position: absolute; top: 12px; right: 12px; font-size: .72rem; font-weight: 800; padding: 3px 9px; border-radius: 99px; }
+  .level.soon { opacity: .55; }
+  .level.soon .badge { background: var(--bg-2); color: var(--ink-3); }
+  .level.done .badge { background: var(--mint); color: #10221d; }
+  .level.started .badge { background: color-mix(in srgb, var(--c) 30%, var(--bg-2)); color: var(--ink); }
+  .level.next { border-color: var(--c); box-shadow: 0 0 0 1px var(--c), 0 0 30px color-mix(in srgb, var(--c) 30%, transparent); }
+  .level.next .badge { background: var(--c); color: #1a1030; }
+  .mini { grid-column: 1 / -1; height: 6px; margin-top: 10px; }
+  .mini > span { background: var(--c); }
+  .reset { margin-top: 48px; text-align: center; }
+</style>
+</head>
+<body>
+<main class="hub">
+  <div class="hub-head">
+    <div>
+      <h1>Choose your level</h1>
+      <p class="note" style="max-width:60ch">Parts 1 and 2 build on each other, so play them in order. After that, Parts 3 and 4 can go in either order. Level 12 needs level 9, and levels 14 and 15 need level 13.</p>
+    </div>
+    <div class="panel score">
+      <svg class="ring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.5" fill="none" stroke="#2C3163" stroke-width="4"/><circle id="ring" cx="18" cy="18" r="15.5" fill="none" stroke="#FFB84D" stroke-width="4" stroke-linecap="round" stroke-dasharray="0 100" transform="rotate(-90 18 18)" pathLength="100"/><text id="ringtxt" x="18" y="21" text-anchor="middle" fill="#F6F1E7" font-size="9" font-family="Fredoka" font-weight="600">0</text></svg>
+      <div>
+        <div class="stat-row"><div class="stat"><div class="k">Levels cleared</div><div class="v" id="cleared">0 / 23</div></div><div class="stat"><div class="k">Missions</div><div class="v" id="missions">0</div></div></div>
+        <a class="btn" id="go" style="margin-top:10px;width:100%" href="#">▶ Start level 1</a>
+      </div>
+    </div>
+  </div>
+  <div id="parts"></div>
+  <div class="reset"><button class="btn ghost small" id="reset" type="button">Reset my progress</button></div>
+</main>
+<script type="module">
+import { PARTS, TUTORIALS, loadProgress, resetProgress, el, topbar, tutorialUrl, toast } from './assets/js/arcade.js';
+topbar({ crumb: 'All levels' });
+function render() {
+  const prog = loadProgress();
+  const next = TUTORIALS.find(t => t.ready && !prog[t.n]?.complete);
+  const root = document.getElementById('parts'); root.innerHTML = '';
+  let cleared = 0, missions = 0, totalMissions = 0;
+  for (const p of PARTS) {
+    const ts = TUTORIALS.filter(t => t.part === p.n);
+    const sec = el('section', { class: 'part', id: `part-${p.n}`, style: { '--c': p.color } },
+      el('div', { class: 'part-head' }, el('span', { class: 'num' }, `Part ${p.n}`), el('h2', {}, p.name), el('p', { class: 'note' }, `${p.scope} · levels ${ts[0].n}–${ts.at(-1).n}`)));
+    const grid = el('div', { class: 'levels' });
+    for (const t of ts) {
+      const st = prog[t.n] || {}, done = (st.missions || []).length;
+      totalMissions += t.concepts.length; missions += done; if (st.complete) cleared++;
+      const state = !t.ready ? 'soon' : st.complete ? 'done' : t === next ? 'next' : done || st.visited ? 'started' : '';
+      const badge = { soon: 'Coming soon', done: '✓ Cleared', next: 'Play next', started: `${done}/${t.concepts.length}` }[state];
+      const tag = t.ready ? 'a' : 'div';
+      grid.append(el(tag, { class: `level ${state}`, href: t.ready ? tutorialUrl(t) : null, style: { '--c': p.color }, 'aria-label': `Level ${t.n}: ${t.title}${badge ? ', ' + badge : ''}` },
+        el('div', { class: 'icon', 'aria-hidden': 'true' }, t.icon),
+        el('div', { class: 'lnum' }, `Level ${t.n}`),
+        el('h3', {}, t.title),
+        badge ? el('span', { class: 'badge' }, badge) : null,
+        el('p', {}, t.tagline),
+        el('div', { class: 'chips' }, t.concepts.map(c => el('span', {}, c))),
+        t.ready && done ? el('div', { class: 'bar mini' }, el('span', { style: { width: `${100 * done / t.concepts.length}%` } })) : null));
+    }
+    sec.append(grid); root.append(sec);
+  }
+  document.getElementById('cleared').textContent = `${cleared} / ${TUTORIALS.length}`;
+  document.getElementById('missions').textContent = `${missions} / ${totalMissions}`;
+  const pct = Math.round(100 * missions / totalMissions);
+  document.getElementById('ring').setAttribute('stroke-dasharray', `${pct} 100`);
+  document.getElementById('ringtxt').textContent = pct + '%';
+  const go = document.getElementById('go');
+  if (next) { go.href = tutorialUrl(next); go.textContent = missions ? `▶ Continue: level ${next.n}` : `▶ Start level ${next.n}`; }
+  else { go.textContent = '🏆 All available levels cleared'; go.removeAttribute('href'); }
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+}
+render();
+document.getElementById('reset').onclick = () => { if (document.getElementById('reset').dataset.armed) { resetProgress(); render(); toast('Progress reset'); delete document.getElementById('reset').dataset.armed; document.getElementById('reset').textContent = 'Reset my progress'; } else { document.getElementById('reset').dataset.armed = 1; document.getElementById('reset').textContent = 'Tap again to confirm'; } };
+</script>
+</body>
+</html>

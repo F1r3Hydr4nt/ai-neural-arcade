@@ -1,0 +1,27 @@
+# Ralph loop task list
+Pick the first unchecked task. One task per iteration.
+
+- [ ] 1. One-neuron Pong (tutorials/01-pong)
+- [ ] 2. Teaching a network to paint (tutorials/02-paint)
+- [ ] 3. Evolving Flappy Bird (tutorials/03-flappy)
+- [ ] 4. Doodle recogniser (tutorials/04-doodles)
+- [ ] 5. Doodles with no labels (tutorials/05-no-labels)
+- [ ] 6. Doodles with 100 labels (tutorials/06-few-labels)
+- [ ] 7. Inventing dinosaur names (tutorials/07-dino-names)
+- [ ] 8. Snake by trial and error (tutorials/08-snake-rl)
+- [ ] 9. Whodunnit solver (tutorials/09-whodunnit)
+- [ ] 10. Unreliable witnesses (tutorials/10-witnesses)
+- [ ] 11. Snake by lookahead (tutorials/11-snake-search)
+- [ ] 12. Drawn clues (tutorials/12-drawn-clues)
+- [ ] 13. Language (tutorials/13-language)
+- [ ] 14. Thinking before answering (tutorials/14-thinking)
+- [ ] 15. The pet-naming machine (tutorials/15-pet-names)
+- [ ] 16. Vision (tutorials/16-vision)
+- [ ] 17. Speech and audio (tutorials/17-audio)
+- [ ] 18. Say it, see it (tutorials/18-say-see)
+- [ ] 19. Recommending and forecasting (tutorials/19-recommend)
+- [ ] 20. Lunar lander (tutorials/20-lander)
+- [ ] 21. Rediscovering gravity (tutorials/21-gravity)
+- [ ] 22. Opening the black boxes (tutorials/22-black-boxes)
+- [ ] 23. How general is it? (tutorials/23-general)
+- [ ] 24. Polish pass: run every page at 390px and 1366px, fix console errors, overflow, inconsistent styling; check every next/prev link.
