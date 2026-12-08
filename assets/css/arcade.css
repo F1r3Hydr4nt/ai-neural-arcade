@@ -205,6 +205,9 @@ input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 
 .io-chip .io-hint { color: var(--ink-2); }
 .io-comprehension .io-label { color: var(--sky); }
 .io-generation .io-label { color: var(--pink); }
+.io-action .io-label { color: var(--amber); }
+.io-reasoning .io-label { color: var(--violet); }
+.io-inspection .io-label { color: var(--mint); }
 .io-both .io-label { background: linear-gradient(90deg, var(--sky), var(--pink)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .io-chip.compact { padding: 2px 10px; font-size: .74rem; border-radius: 99px; }
 
