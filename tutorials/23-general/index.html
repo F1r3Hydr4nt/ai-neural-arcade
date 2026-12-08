@@ -1,0 +1,101 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>23. How general is it? · AI: Neural Arcade</title><meta name="theme-color" content="#0E1024">
+<link rel="stylesheet" href="../../assets/css/arcade.css">
+<style>
+  .stage-head { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .stage-head h3 { margin: 0; }
+  .col { display: grid; gap: 12px; align-content: start; min-width: 0; }
+  .grid-a { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 720px) { .grid-a { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+  .stat-row.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .stat-row .stat { padding: 8px 10px; min-width: 0; }
+  .stat-row .stat .k { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .68rem; letter-spacing: .6px; }
+  .stat-row .stat .v { font-size: 1.2rem; white-space: nowrap; }
+  .stat.warn { box-shadow: inset 0 0 0 2px var(--pink); }
+  .cap { margin: 0; font-size: .92rem; color: var(--ink-2); }
+  .cap b { color: var(--ink); }
+  .credit { font-size: .82rem; color: var(--ink-3); margin: 14px 0 0; }
+  .stage.sq { max-width: 320px; width: 100%; justify-self: center; }
+
+  /* Pong → Snake wiring */
+  .wires { display: grid; gap: 6px; font-size: .88rem; }
+  .wire { display: grid; grid-template-columns: minmax(0, 1fr) 1.4em minmax(0, 1fr); gap: 6px; align-items: center; padding: 6px 10px; border-radius: var(--radius-sm); background: var(--bg-2); }
+  .wire span:nth-child(2) { text-align: center; color: var(--ink-3); }
+  .wire b { color: var(--accent); }
+  .wire.dead { opacity: .55; }
+  .wire.dead b { color: var(--ink-3); }
+  .say { display: flex; gap: 10px; align-items: center; font: 600 1.05rem var(--font-display); }
+  .say .arrow { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--bg-2); box-shadow: inset 0 0 0 2px var(--accent); font-size: 1.3rem; }
+
+  /* Photos */
+  .photo-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+  .pbox { display: grid; gap: 4px; min-width: 0; }
+  .pbox .lbl { font-size: .74rem; letter-spacing: .6px; text-transform: uppercase; color: var(--ink-3); font-weight: 700; }
+  .pbox canvas { width: 100%; height: auto; border-radius: var(--radius-sm); background: #0a0c1c; display: block; }
+  .pbox canvas.px { image-rendering: pixelated; }
+  .pthumbs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  .pthumb { position: relative; padding: 0; min-height: 44px; border: 0; border-radius: 10px; overflow: hidden; background: var(--bg-2); cursor: pointer; box-shadow: inset 0 0 0 1px var(--line); aspect-ratio: 1; }
+  .pthumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .pthumb[aria-pressed=true] { box-shadow: 0 0 0 3px var(--accent); }
+  .pthumb .tick { position: absolute; right: 3px; top: 3px; font-size: .7rem; background: rgba(14,16,36,.8); border-radius: 6px; padding: 0 4px; }
+  .pthumb.upload { display: grid; place-items: center; font-size: .72rem; font-weight: 700; color: var(--ink-2); text-align: center; line-height: 1.15; padding: 4px; }
+  .pthumb.upload span { font-size: 1.3rem; display: block; }
+  .pthumb.upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .pthumb.upload:focus-within { box-shadow: 0 0 0 3px var(--accent); }
+  .verdict { font: 600 1.2rem var(--font-display); margin: 0; }
+  .verdict.bad { color: var(--pink); } .verdict.good { color: var(--mint); }
+  .probs { display: grid; gap: 3px; font-size: .85rem; }
+  .prob { display: grid; grid-template-columns: 5.4em minmax(0, 1fr) 3em; gap: 8px; align-items: center; }
+  .prob .mono { text-align: right; font-size: .8rem; color: var(--ink-2); }
+  .pbar { height: 8px; border-radius: 4px; background: var(--bg-2); overflow: hidden; }
+  .pbar > span { display: block; height: 100%; border-radius: 4px; background: var(--accent); transition: width .3s ease; }
+  .loading { display: flex; align-items: center; gap: 10px; padding: 30px; justify-content: center; color: var(--ink-3); background: var(--bg-2); border-radius: var(--radius-sm); aspect-ratio: 1; }
+  .spin { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* The grid: models × tasks */
+  .mtx { display: grid; grid-template-columns: minmax(118px, 1.7fr) repeat(8, minmax(0, 1fr)) 2.6em; gap: 3px; align-items: stretch; }
+  .mtx .h { display: grid; place-items: center; padding: 0; min-height: 44px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); font-size: 1.15rem; cursor: pointer; }
+  .mtx .h[aria-pressed=true] { background: var(--bg-2); box-shadow: inset 0 0 0 2px var(--accent); }
+  .mtx .corner { font-size: .7rem; color: var(--ink-3); align-self: end; padding-bottom: 4px; }
+  .mtx .rowname { display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 8px; border: 0; border-radius: 8px; background: var(--bg-2); color: var(--ink); font: 700 .8rem var(--font-body); text-align: left; cursor: pointer; min-width: 0; box-shadow: inset 0 0 0 1px var(--line); }
+  .mtx .rowname .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .mtx .rowname .lv { color: var(--ink-3); font-weight: 600; font-size: .7rem; flex: none; }
+  .mtx .rowname[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--accent); }
+  .mtx .rowname.tested { background: var(--panel-2); }
+  .mtx .rowname.special { background: transparent; box-shadow: inset 0 0 0 1px dashed var(--line); border: 1px dashed var(--line); }
+  .cell { position: relative; display: grid; place-items: center; min-height: 40px; border-radius: 6px; background: var(--bg-2); font-size: .9rem; font-weight: 800; color: var(--ink-3); overflow: hidden; }
+  .cell.unk::after { content: '?'; opacity: .45; }
+  .cell.no::after { content: '✗'; opacity: .55; }
+  .cell.yes { background: var(--accent); color: #0b1830; }
+  .cell.yes::after { content: '✓'; }
+  .cell.dash { background: transparent; border: 1px dashed var(--line); }
+  .cell.flip { animation: flip .32s ease; }
+  @keyframes flip { from { transform: rotateY(90deg); } to { transform: none; } }
+  .cell .lvl { position: absolute; left: 0; right: 0; bottom: 0; background: var(--ink-3); opacity: .7; transition: height .4s ease; }
+  .cell .lvl.up { background: var(--mint); opacity: 1; }
+  .cell .hl { position: absolute; left: -2px; right: -2px; height: 0; border-top: 2px dashed var(--amber); z-index: 1; }
+  .cell .mk { position: relative; z-index: 2; font-size: .72rem; color: var(--ink); text-shadow: 0 1px 2px #000; }
+  .mtx.how .cell.yes { background: var(--bg-2); color: var(--ink); }
+  .mtx.how .cell.yes::after, .mtx.how .cell.no::after, .mtx.how .cell.unk::after { content: none; }
+  .count { display: grid; place-items: center; font: 700 .78rem var(--font-mono); color: var(--ink-2); }
+  .count.full { color: var(--mint); }
+  .mtx .sep { grid-column: 1 / -1; height: 4px; }
+  .detail { margin: 12px 0 0; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--bg-2); font-size: .92rem; color: var(--ink-2); min-height: 3.2em; }
+  .detail b { color: var(--ink); }
+  .keyrow { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .8rem; color: var(--ink-2); margin-top: 10px; }
+  .keyrow span { display: inline-flex; align-items: center; gap: 6px; }
+  .keyrow .sw { width: 14px; height: 14px; border-radius: 3px; flex: none; }
+  .keyrow .ln { width: 16px; border-top: 2px dashed var(--amber); }
+  .controls.grid-ctl { align-items: center; }
+  @media (max-width: 420px) {
+    .mtx { grid-template-columns: minmax(86px, 1.6fr) repeat(8, minmax(0, 1fr)) 2.2em; gap: 2px; }
+    .mtx .rowname { padding: 0 5px; gap: 4px; font-size: .72rem; }
+    .mtx .rowname .lv { display: none; }
+    .mtx .h { font-size: 1rem; }
+    .cell { font-size: .78rem; }
+  }
+</style>
+</head>
+<body><script type="module" src="main.js"></script></body></html>

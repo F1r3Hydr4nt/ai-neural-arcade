@@ -75,7 +75,7 @@ export const TUTORIALS = [
   { n: 22, part: 5, slug: '22-black-boxes', title: 'Opening the black boxes', icon: '🔦', ready: true,
     tagline: 'The earlier models are examined for what they learned and how they fail.',
     concepts: ['Interpretability', 'Safety', 'Fairness', 'Human-AI interaction'] },
-  { n: 23, part: 5, slug: '23-general', title: 'How general is it?', icon: '🌐', ready: false,
+  { n: 23, part: 5, slug: '23-general', title: 'How general is it?', icon: '🌐', ready: true,
     tagline: 'Every earlier model is tested outside its task.',
     concepts: ['Narrow AI', 'AGI', 'Superintelligence'] },
 ];
