@@ -1,0 +1,324 @@
+// Level 7: Inventing dinosaur names. A next-letter model learns from 1,500 real dinosaur names by
+// hiding each next letter and guessing it (self-supervised), then invents names letter by letter.
+import { tutorialPage, el, button, slider, stat, seg, makeCanvas, pointerPos, LineChart, Loop, toast } from '../../assets/js/arcade.js';
+import { rng } from '../../assets/js/nn.js';
+import { NAMES } from './names.js';
+import * as M from './dino.js';
+
+const GOAL = 0.40;            // hit rate on never-seen names for mission 1
+const TRAINED = 0.35;         // "trained enough" for the sampling missions
+const LR = 0.003, BATCH = 32, MAX_BATCHES = 4000;
+const SAFE_T = 0.5, WILD_T = 1.5;
+
+const T = tutorialPage(7, {
+  intro: 'Nobody labels anything here. A tiny network reads 1,500 real dinosaur names, plays “guess the next letter” with itself, then makes up new names.',
+  missions: [
+    { concept: 'Self-supervised learning', title: 'The data marks its own homework',
+      html: '<p>The model hides the next letter of a real name and guesses it from the 4 letters before. The name itself holds the answer, so no one has to label anything.</p><p>That is <b>self-supervised learning</b>.</p>',
+      try: `Train until it guesses ${Math.round(GOAL * 100)}% of hidden letters in names it never studied.` },
+    { concept: 'Generation by sampling', title: 'Roll the letter dice',
+      html: '<p>To invent a name, the model scores every possible next letter. It then <b>samples</b>: it picks at random, with likelier letters picked more often.</p><p>The bars show those chances. You can tap a bar to pick a letter yourself.</p>',
+      try: 'Press “Invent a name” until you have 3 brand-new, sayable names.' },
+    { concept: 'Temperature', title: 'Turn up the heat',
+      html: '<p><b>Temperature</b> reshapes the chances before the dice roll. Low makes the favourite letter win almost every time: safe but samey. High flattens the bars: wild and unpronounceable.</p>',
+      try: `Invent 10 names at temperature ${SAFE_T} or below, then 10 at ${WILD_T} or above.` },
+  ],
+});
+
+const done = i => T.missions[i].classList.contains('done');
+const pct = v => Math.round(v * 100) + '%';
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#5EE6C9';
+const REAL = new Set(NAMES);
+M.setRealNames(NAMES);
+
+/* ---------- Data and model ---------- */
+const { train: TRAIN, held: HELD } = M.splitNames(NAMES);
+const EX = M.examplesOf(TRAIN), HEX = M.examplesOf(HELD);
+let seed = 1, net, trainer;
+let training = false, speed = 0, batchAcc = 0;
+let hit = null, loss = Math.log(M.V), best = 0, evalPos = 0, evalAcc = { loss: 0, hit: 0 }, evalDirty = true;
+const chartPts = [];
+const sampR = rng(11);
+
+/* =====================================================================
+   Panel 1: hide the next letter (training)
+   ===================================================================== */
+const tiles = el('div', { class: 'tiles', role: 'img', 'aria-label': 'A real dinosaur name, one tile per letter. The highlighted tiles are what the model sees; the grey tile is the hidden letter.' });
+const seesLine = el('span', { class: 'mono' });
+const guessesBox = el('div', { class: 'guesses', 'aria-live': 'off' });
+const verdict = el('p', { class: 'verdict', 'aria-live': 'polite' });
+const sStudied = stat('Studied', '0'), sHit = stat('Hit rate', '–'), sChoose = stat('Choices', '27 / 27');
+sHit.title = 'How often its top guess is the hidden letter, on 152 names it never trains on.';
+sChoose.title = 'On average, how many letters it is still torn between (27 of 27 = no idea).';
+const trainBtn = button('▶ Train', () => (training ? stopTrain() : startTrain()));
+const stepBtn = button('Step', () => { stopTrain(); trainSteps(1); }, 'ghost');
+const resetBtn = button('Reset', () => { stopTrain(); resetModel(); toast('Fresh model: it knows nothing again.'); }, 'ghost');
+const SPEEDS = ['×1', '×5', 'Max'];
+const speedSeg = seg(SPEEDS, i => { speed = i; }, 0);
+speedSeg.setAttribute('aria-label', 'Training speed');
+const idea = el('p', { class: 'idea', 'aria-live': 'off' });
+const chartBox = el('div');
+
+T.main.append(el('section', { class: 'panel' },
+  el('div', { class: 'stage-head' }, el('h3', {}, 'Hide the next letter'), el('span', { class: 'pill' }, `${NAMES.length.toLocaleString('en')} real names · no labels`)),
+  el('div', { class: 'grid-2' },
+    el('div', { class: 'col' },
+      el('div', { class: 'quiz' }, tiles,
+        el('div', { class: 'qline' }, el('span', { class: 'k' }, 'Sees'), seesLine, el('span', { class: 'k' }, 'Guesses'), guessesBox),
+        verdict),
+      el('p', { class: 'note', style: { margin: 0 } }, 'Each name becomes a quiz: one question per letter, answer included. The model studies 1,372 names; 152 are kept back to test it.'),
+      idea),
+    el('div', { class: 'col' },
+      el('div', { class: 'stat-row' }, sStudied, sHit, sChoose),
+      el('div', { class: 'controls' }, trainBtn, stepBtn, resetBtn),
+      el('div', { class: 'speed' }, 'Speed', speedSeg),
+      el('div', { class: 'chart-head' }, el('h3', {}, 'Hidden letters guessed right'), el('span', { class: 'muted small' }, `names it never studied · goal ${pct(GOAL)}`)),
+      chartBox))));
+const chart = new LineChart(chartBox, { series: [{ name: 'hit rate %', color: accent }, { name: `goal ${pct(GOAL)}`, color: '#8D90B8' }], yMin: 0, yMax: 60, height: 140, maxPoints: 200 });
+
+/* ---------- The quiz strip ---------- */
+let quiz = { name: '', pos: 0, phase: 0, t: 0, n: 0 };
+const quizOrder = rng(4).shuffle(TRAIN.filter(n => n.length <= 13).slice());
+function nextQuizName() { quiz = { name: quizOrder[quiz.n % quizOrder.length], pos: 0, phase: 0, t: 0, n: quiz.n + 1 }; }
+function paintQuiz() {
+  const { name, pos, phase } = quiz, seq = [...name, '.'];
+  const ctxStart = Math.max(0, pos - M.CTX);
+  tiles.replaceChildren(...seq.map((ch, i) => {
+    let cls = 'tile', txt = ch === '.' ? 'end' : ch;
+    if (ch === '.') cls += ' end';
+    if (i >= ctxStart && i < pos) cls += ' seen';
+    else if (i < pos) cls += ' past';
+    if (i === pos) { if (phase === 0) { cls += ' hide'; txt = '?'; } else cls += quiz.ok ? ' ok' : ' bad'; }
+    if (i > pos) txt = '';
+    return el('span', { class: cls }, txt);
+  }));
+  const ctx = M.ctxOf(name.slice(0, pos)), seen = ctx.map(k => (k ? M.VOCAB[k].toUpperCase() : '·')).join(' ');
+  seesLine.textContent = `${seen}${pos < M.CTX ? '  (· = start)' : ''}`;
+  const p = M.nextProbs(net, ctx, 1), top = p.map((v, k) => [v, k]).sort((a, b) => b[0] - a[0]).slice(0, 3);
+  quiz.ok = top[0][1] === M.VOCAB.indexOf(seq[pos]);
+  guessesBox.replaceChildren(...top.map(([v, k], j) => el('div', { class: 'g' + (j ? '' : ' top') },
+    el('span', {}, k ? M.VOCAB[k].toUpperCase() : 'end'),
+    el('span', { class: 'gt' }, el('span', { class: 'gf', style: { width: `${Math.round(v * 100)}%` } })),
+    el('span', { class: 'gv' }, pct(v)))));
+  const ans = seq[pos] === '.' ? 'the end of the name' : `“${seq[pos].toUpperCase()}”`;
+  verdict.className = 'verdict' + (phase ? (quiz.ok ? ' ok' : ' bad') : '');
+  verdict.textContent = phase ? (quiz.ok ? `✓ Right! The name says ${ans}.` : `✗ The name says ${ans}. That mistake nudges the weights.`) : 'Hidden letter: what comes next?';
+}
+function tickQuiz(dt) {
+  quiz.t += dt;
+  const per = reduced ? 1.1 : 0.7;
+  if (quiz.phase === 0 && quiz.t > per * 0.55) { quiz.phase = 1; paintQuiz(); }
+  else if (quiz.t > per) {
+    quiz.t = 0; quiz.phase = 0; quiz.pos++;
+    if (quiz.pos > quiz.name.length) nextQuizName();
+    paintQuiz();
+  }
+}
+
+/* ---------- Training ---------- */
+function resetModel() {
+  net = M.makeModel(seed++); trainer = M.makeTrainer(net, EX, seed, { lr: LR, batch: BATCH });
+  hit = null; loss = Math.log(M.V); evalPos = 0; evalAcc = { loss: 0, hit: 0 }; evalDirty = true;
+  chartPts.length = 0; chart.reset();
+  sStudied.set('0'); sHit.set('–'); sChoose.set('27 / 27'); sHit.classList.remove('hot');
+  ideaT = 0; showIdea(); paintBars(); paintQuiz();
+}
+function trainSteps(n) {
+  for (let i = 0; i < n; i++) M.trainBatch(trainer);
+  evalDirty = true;
+  sStudied.set(trainer.seen.toLocaleString('en'));
+}
+function startTrain() { if (trainer.seen >= MAX_BATCHES * BATCH) resetModel(); training = true; trainBtn.textContent = '⏸ Pause'; trainBtn.classList.add('active'); }
+function stopTrain() { training = false; trainBtn.textContent = '▶ Train'; trainBtn.classList.remove('active'); }
+
+// Hit rate on the held-back names, a slice per frame so it never janks.
+function evalChunk(deadline) {
+  if (!evalDirty && evalPos === 0) return;
+  if (evalPos === 0) { evalAcc = { loss: 0, hit: 0 }; evalDirty = false; }
+  const sub = M.evaluate; // reuse the same maths on a slice
+  while (evalPos < HEX.length && performance.now() < deadline) {
+    const end = Math.min(HEX.length, evalPos + 60), r = sub(net, HEX.slice(evalPos, end)), n = end - evalPos;
+    evalAcc.loss += r.loss * n; evalAcc.hit += r.hit * n; evalPos = end;
+  }
+  if (evalPos >= HEX.length) {
+    evalPos = 0; hit = evalAcc.hit / HEX.length; loss = evalAcc.loss / HEX.length;
+    sHit.set(pct(hit)); sChoose.set(`${Math.exp(loss).toFixed(1)} / 27`);
+    chartPts.push(hit * 100); chart.set(0, chartPts); chart.set(1, chartPts.map(() => GOAL * 100));
+    if (hit >= GOAL && !done(0)) {
+      sHit.classList.add('hot');
+      toast(`${pct(hit)} of hidden letters guessed, in names it never saw. It learned from the names alone!`, 3600);
+      T.complete(0);
+    } else if (hit > best + 0.03 && hit >= 0.3 && trainer.seen > 0) toast(`New best: ${pct(hit)} of hidden letters guessed right.`, 1800);
+    if (hit > best) best = Math.max(best, hit);
+  }
+}
+
+/* ---------- "Latest invention" ticker: watch gibberish turn into names ---------- */
+let ideaT = 0, sawSaurus = false;
+function showIdea() {
+  const s = M.sample(net, 1, sampR);
+  idea.replaceChildren('Its latest invention: ', el('b', {}, M.cap(s) || '(nothing)'), REAL.has(s) ? ' (a real one!)' : '');
+  if (!sawSaurus && trainer.seen > 0 && /saurus$/.test(s) && s.length > 6) { sawSaurus = true; toast('It invented “…saurus” on its own. Nobody told it that rule!', 3200); }
+}
+
+/* =====================================================================
+   Panel 2: invent names (sampling and temperature)
+   ===================================================================== */
+const BW = 372, BH = 180, PAD = { l: 6, r: 6, t: 32, b: 26 }, bw = (BW - PAD.l - PAD.r) / M.V;
+const barsCv = makeCanvas(BW, BH, { role: 'img', 'aria-label': 'Bar chart of the chance of each next letter, a to z, plus the end of the name. Tap a bar to pick that letter.' });
+const made = el('p', { class: 'made', 'aria-live': 'polite' });
+const madeTag = el('p', { class: 'made-tag' });
+const tempS = slider({ label: 'Temperature', min: 0.1, max: 2.5, step: 0.05, value: 0.8, format: v => `${v.toFixed(2)} · ${zoneName(v)}`, oninput: () => { paintBars(); } });
+const zoneNote = el('p', { class: 'zone', 'aria-live': 'polite' });
+const inventBtn = button('✨ Invent a name', () => { startName(true); });
+const letterBtn = button('Next letter', () => { if (gen.done) startName(false); gen.auto = false; if (!gen.flash) stepLetter(); }, 'ghost');
+const batchBtn = button('Invent 10', () => inventBatch(), 'ghost');
+const chips = el('div', { class: 'chips', 'aria-live': 'polite' });
+const chipsHead = el('span', {}, 'Your inventions');
+const summary = el('p', { class: 'summary', 'aria-live': 'polite' });
+const newCount = el('span', { class: 'muted' }, 'brand-new & sayable: 0/3');
+
+T.main.append(el('section', { class: 'panel' },
+  el('div', { class: 'stage-head' }, el('h3', {}, 'Invent a name'), el('span', { class: 'pill' }, 'one letter at a time')),
+  el('div', { class: 'grid-2' },
+    el('div', { class: 'col' },
+      made, madeTag,
+      el('div', { class: 'stage bars-stage' }, barsCv),
+      el('p', { class: 'hint' }, 'Chance of each next letter. “■” ends the name. Tap a bar to choose it yourself.')),
+    el('div', { class: 'col' },
+      el('div', { class: 'controls' }, inventBtn, letterBtn, batchBtn),
+      tempS, zoneNote,
+      el('div', { class: 'chips-head' }, chipsHead, newCount),
+      chips, summary))));
+T.main.append(el('p', { class: 'credit' }, `Names: ${NAMES.length.toLocaleString('en')} dinosaur genus names (scientific names, public facts), from the list used in many character-level language-model exercises. Model: last 4 letters (one-hot) → 64 tanh units → 27 scores, trained with Adam in your browser.`));
+
+function zoneName(v) { return v <= SAFE_T ? 'safe' : v >= WILD_T ? 'wild' : v < 0.85 ? 'careful' : v <= 1.15 ? 'as learned' : 'adventurous'; }
+
+let gen = { s: '', done: true, auto: false, flash: 0, chosen: -1, p: null, wait: 0 };
+let collection = [], sayable = new Set(), batches = { safe: false, wild: false };
+
+function curProbs() { return M.nextProbs(net, M.ctxOf(gen.done ? '' : gen.s), tempS.value); }
+function paintMade() {
+  made.classList.toggle('fin', gen.done && gen.s.length > 0);
+  made.replaceChildren(M.cap(gen.s), el('span', { class: 'cur', 'aria-hidden': 'true' }));
+}
+function startName(auto) { gen = { s: '', done: false, auto, flash: 0, chosen: -1, p: null, wait: auto ? 0.25 : 0 }; madeTag.textContent = 'Rolling the letter dice…'; paintMade(); paintBars(); }
+function stepLetter(forced) {
+  const p = curProbs(), k = forced ?? M.pick(p, sampR);
+  gen.p = p; gen.chosen = k; gen.flash = reduced ? 0.15 : 0.25;
+  if (k === M.END || gen.s.length >= 24) finishName();
+  else { gen.s += M.VOCAB[k]; paintMade(); }
+  paintBars();
+}
+function finishName() {
+  gen.done = true; gen.auto = false; paintMade();
+  const s = gen.s, kind = classify(s, collection.map(c => c.s));
+  madeTag.textContent = s.length < 3 ? 'Too short to count. Try again!' : { new: '✓ Brand new and sayable!', real: '🦖 That one is a real dinosaur!', weird: '?! Hard to say out loud.', rep: 'Already invented that one.' }[kind];
+  collection.unshift({ s, kind }); collection = collection.slice(0, 14);
+  if (kind === 'new' && s.length >= 4) sayable.add(s);
+  paintChips('Your inventions'); summary.textContent = '';
+  newCount.textContent = `brand-new & sayable: ${Math.min(3, sayable.size)}/3`;
+  if (!done(1) && sayable.size >= 3) {
+    toast(`3 new dinosaurs: ${[...sayable].slice(0, 3).map(M.cap).join(', ')}. Each letter was a dice roll!`, 3800);
+    T.complete(1);
+  } else if (kind === 'new' && sayable.size < 3) toast(`${M.cap(s)}: brand new! ${3 - sayable.size} more to go.`, 1600);
+  else if (kind === 'weird' && (hit ?? 0) < TRAINED && !done(1)) toast('Gibberish? Train the model more in the panel above.', 2400);
+}
+function classify(s, before) {
+  if (REAL.has(s)) return 'real';
+  if (before.includes(s)) return 'rep';
+  if (M.looksWeird(s)) return 'weird';
+  return 'new';
+}
+const TAG = { new: 'new', real: 'real', weird: 'weird', rep: 'repeat' };
+function paintChips(head) {
+  chipsHead.textContent = head;
+  chips.replaceChildren(...collection.map(c => el('span', { class: 'chip ' + c.kind }, M.cap(c.s) || '(empty)', el('i', {}, TAG[c.kind]))));
+}
+function inventBatch() {
+  const t = tempS.value, out = [];
+  for (let i = 0; i < 10; i++) { const s = M.sample(net, t, sampR); out.push({ s, kind: classify(s, out.map(o => o.s)) }); }
+  collection = out;
+  paintChips(`10 names at temperature ${t.toFixed(2)}`);
+  const c = k => out.filter(o => o.kind === k).length;
+  const same = M.commonEnding(out.map(o => o.s));
+  summary.textContent = `${c('new')} new & sayable · ${c('real')} copied real names · ${c('rep')} repeats · ${c('weird')} hard to say` + (same.count >= 2 ? ` · ${same.count} end in “-${same.end}”` : '');
+  out.filter(o => o.kind === 'new' && o.s.length >= 4).forEach(o => sayable.add(o.s));
+  newCount.textContent = `brand-new & sayable: ${Math.min(3, sayable.size)}/3`;
+  if ((hit ?? 0) < TRAINED) { toast(`Train the model first (to ${pct(TRAINED)} hit rate): untrained, every temperature is gibberish.`, 3200); paintZone(); return; }
+  if (t <= SAFE_T && !batches.safe) { batches.safe = true; toast(`Safe and samey: ${same.count >= 3 ? `${same.count} of 10 end in “-${same.end}”` : `${c('rep') + c('real')} of 10 are repeats or copies`}. Now try ${WILD_T}+!`, 3400); }
+  else if (t >= WILD_T && !batches.wild) { batches.wild = true; toast(`Wild: ${c('weird')} of 10 are hard to say. Now try ${SAFE_T} or lower!`, 3400); }
+  paintZone();
+  if (!done(2) && batches.safe && batches.wild) {
+    setTimeout(() => toast('Temperature trades safe for surprising. Around 0.7–1 gives the best new names.', 4000), 2600);
+    T.complete(2);
+  }
+}
+function paintZone() {
+  zoneNote.textContent = `${batches.safe ? '✓' : '○'} batch at ${SAFE_T} or below   ${batches.wild ? '✓' : '○'} batch at ${WILD_T} or above`;
+}
+
+function paintBars() {
+  if (!net) return;
+  const g = barsCv.ctx, H = BH - PAD.t - PAD.b;
+  const flashing = gen.flash > 0 && gen.p;
+  const p = flashing ? gen.p : curProbs();
+  const top = Math.max(...p);
+  const scale = Math.max(0.25, top);           // auto-zoom a little so small chances stay visible
+  g.fillStyle = '#0a0c1c'; g.fillRect(0, 0, BW, BH);
+  g.strokeStyle = 'rgba(255,255,255,.07)'; g.lineWidth = 1;
+  g.beginPath(); g.moveTo(PAD.l, PAD.t + H + .5); g.lineTo(BW - PAD.r, PAD.t + H + .5); g.stroke();
+  g.textAlign = 'center';
+  for (let k = 0; k < M.V; k++) {
+    const x = PAD.l + k * bw, h = Math.max(1, H * p[k] / scale), y = PAD.t + H - h;
+    const chosen = flashing && k === gen.chosen;
+    g.fillStyle = chosen ? '#F6F1E7' : k === M.END ? '#FF6F91' : p[k] === top ? accent : '#6FB7FF';
+    g.globalAlpha = chosen || !flashing ? 1 : 0.45;
+    g.beginPath(); g.roundRect ? g.roundRect(x + 1.5, y, bw - 3, h, [3, 3, 0, 0]) : g.rect(x + 1.5, y, bw - 3, h); g.fill();
+    g.globalAlpha = 1;
+    g.fillStyle = chosen ? '#F6F1E7' : '#C9CBE0'; g.font = (chosen ? '800 ' : '600 ') + '12px "JetBrains Mono", monospace'; g.textBaseline = 'top';
+    g.fillText(k === M.END ? '■' : M.VOCAB[k], x + bw / 2, PAD.t + H + 6);
+    if (p[k] >= 0.07) { g.font = '600 9px "JetBrains Mono", monospace'; g.textBaseline = 'bottom'; g.fillStyle = '#C9CBE0'; g.fillText(Math.round(p[k] * 100), x + bw / 2, y - 2); }
+  }
+  g.textAlign = 'left'; g.textBaseline = 'top'; g.font = '700 11px "Nunito Sans", sans-serif'; g.fillStyle = '#8D90B8';
+  g.fillText(flashing ? `rolled: ${gen.chosen === M.END ? 'end' : M.VOCAB[gen.chosen].toUpperCase()}` : `next letter after “${gen.done ? '' : M.cap(gen.s)}”  (%)`, PAD.l + 2, 6);
+}
+barsCv.addEventListener('pointerdown', e => {
+  if (!net) return;
+  const { x } = pointerPos(barsCv, e), k = Math.floor((x - PAD.l) / bw);
+  if (k < 0 || k >= M.V) return;
+  if (gen.done) { if (k === M.END) return; startName(false); }
+  gen.auto = false; stepLetter(k);
+});
+
+/* ---------- Loop ---------- */
+const loop = new Loop(dt => {
+  const t0 = performance.now();
+  if (training) {
+    if (speed === 2) { while (performance.now() - t0 < 8) trainSteps(1); }
+    else {
+      batchAcc += dt * (speed === 0 ? 20 : 100);
+      const n = Math.floor(batchAcc); batchAcc -= n; if (n) trainSteps(n);
+    }
+    if (trainer.seen >= MAX_BATCHES * BATCH) { stopTrain(); toast(`Training finished: ${hit != null ? pct(hit) : ''} hit rate. Reset to start over.`, 2600); }
+    ideaT += dt;
+    if (ideaT > 1.2) { ideaT = 0; showIdea(); }
+  }
+  evalChunk(performance.now() + 4);
+  tickQuiz(dt);
+  if (gen.flash > 0) { gen.flash -= dt; if (gen.flash <= 0) { gen.flash = 0; paintBars(); } }
+  else if (gen.auto && !gen.done) { gen.wait -= dt; if (gen.wait <= 0) { gen.wait = reduced ? 0.08 : 0.12; stepLetter(); } }
+  else if (training) paintBars();   // weights are changing: keep the bars live
+});
+
+/* ---------- Go ---------- */
+nextQuizName(); resetModel(); paintZone(); paintMade();
+madeTag.textContent = 'Press “Invent a name” to watch one appear.';
+loop.start(); startTrain(); // instant hook: training starts on arrival
+document.addEventListener('visibilitychange', () => { if (document.hidden) loop.stop(); else loop.start(); });
+
+window.__dino = {
+  get hit() { return hit; }, get seen() { return trainer.seen; }, get training() { return training; },
+  get sayable() { return [...sayable]; }, get batches() { return { ...batches }; }, setSpeed: i => speedSeg.set(i, true),
+};

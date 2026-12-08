@@ -27,7 +27,7 @@ export const TUTORIALS = [
   { n: 6, part: 2, slug: '06-few-labels', title: 'Doodles with 100 labels', icon: '🏷️', ready: true,
     tagline: 'A classifier that also learns from the unlabeled remainder.',
     concepts: ['Semi-supervised learning', 'Label cost'] },
-  { n: 7, part: 2, slug: '07-dino-names', title: 'Inventing dinosaur names', icon: '🦕', ready: false,
+  { n: 7, part: 2, slug: '07-dino-names', title: 'Inventing dinosaur names', icon: '🦕', ready: true,
     tagline: 'A next-character model makes up plausible new names.',
     concepts: ['Self-supervised learning', 'Generation by sampling', 'Temperature'] },
   { n: 8, part: 2, slug: '08-snake-rl', title: 'Snake by trial and error', icon: '🐍', ready: false,
