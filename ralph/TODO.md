@@ -21,7 +21,7 @@ Pick the first unchecked task. One task per iteration.
 - [x] 18. Say it, see it (tutorials/18-say-see)
 - [x] 19. Recommending and forecasting (tutorials/19-recommend)
 - [x] 20. Lunar lander (tutorials/20-lander)
-- [ ] 21. Rediscovering gravity (tutorials/21-gravity)
+- [x] 21. Rediscovering gravity (tutorials/21-gravity)
 - [ ] 22. Opening the black boxes (tutorials/22-black-boxes)
 - [ ] 23. How general is it? (tutorials/23-general)
 - [ ] 24. Polish pass (also: in tutorial 2, make the single neuron's straight dividing line visibly cross the canvas, e.g. better init or show the line explicitly): run every page at 390px and 1366px, fix console errors, overflow, inconsistent styling; check every next/prev link.

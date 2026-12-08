@@ -1,0 +1,50 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>21. Rediscovering gravity · AI: Neural Arcade</title><meta name="theme-color" content="#0E1024">
+<link rel="stylesheet" href="../../assets/css/arcade.css">
+<style>
+  .stage-head { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .stage-head h3 { margin: 0; }
+  .col { display: grid; gap: 12px; align-content: start; min-width: 0; }
+  .grid-a { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 720px) { .grid-a { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); } }
+  .stat-row.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .stat-row .stat { padding: 8px 10px; min-width: 0; }
+  .stat-row .stat .k { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .68rem; letter-spacing: .6px; }
+  .stat-row .stat .v { font-size: 1.2rem; white-space: nowrap; }
+  .stat.hot { box-shadow: inset 0 0 0 2px var(--mint); }
+  .stat.warn { box-shadow: inset 0 0 0 2px var(--amber); }
+  .speed { display: flex; align-items: center; gap: 8px; font-size: .85rem; color: var(--ink-3); font-weight: 700; flex-wrap: wrap; }
+  .chart-head { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; justify-content: space-between; margin: 14px 0 6px; }
+  .chart-head h3 { margin: 0; font-size: 1.05rem; }
+  .muted.small { font-size: .78rem; }
+  .cap { margin: 0; font-size: .92rem; color: var(--ink-2); min-height: 3em; }
+  .cap b { color: var(--ink); }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .8rem; color: var(--ink-2); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .legend .ring { width: 10px; height: 10px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 2px var(--ink-2); }
+  .credit { font-size: .82rem; color: var(--ink-3); margin-top: 18px; }
+  .stage.tap { cursor: crosshair; }
+
+  /* leaderboard */
+  .board { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+  .board li { display: grid; grid-template-columns: 1.6em minmax(0, 9.5em) minmax(0, 1fr) 4.6em; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 8px; background: var(--bg-2); font-size: .88rem; }
+  .board li.best { box-shadow: inset 0 0 0 2px var(--accent); }
+  .board li.new { animation: pop .5s ease-out; }
+  @keyframes pop { from { background: color-mix(in srgb, var(--accent) 35%, var(--bg-2)); } to { background: var(--bg-2); } }
+  .board .rk { color: var(--ink-3); font: 700 .8rem var(--font-mono); }
+  .board .fx { font: 600 .92rem var(--font-mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink); }
+  .board .bt { height: 8px; border-radius: 4px; background: var(--panel-2); overflow: hidden; }
+  .board .bf { height: 100%; border-radius: 4px; background: var(--ink-3); }
+  .board li.tie .bf { background: var(--amber); }
+  .board li.best .bf { background: var(--accent); }
+  .board .sc { text-align: right; font: 600 .78rem var(--font-mono); color: var(--ink-2); white-space: nowrap; }
+  .board li.tie .sc { color: var(--amber); }
+  .board .more { display: block; text-align: center; color: var(--ink-3); background: none; font-size: .8rem; padding: 2px; }
+  .board-empty { margin: 0; padding: 14px; border-radius: 8px; background: var(--bg-2); color: var(--ink-3); font-size: .9rem; text-align: center; }
+  .board-key { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: .78rem; color: var(--ink-3); }
+  .board-key b { color: var(--amber); font-weight: 700; }
+</style>
+</head>
+<body><script type="module" src="main.js"></script></body></html>

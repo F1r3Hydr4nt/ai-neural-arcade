@@ -69,7 +69,7 @@ export const TUTORIALS = [
   { n: 20, part: 4, slug: '20-lander', title: 'Lunar lander', icon: '🚀', ready: true,
     tagline: 'A controller learns to touch down without crashing.',
     concepts: ['Control', 'Learning continuous actions', 'The gap between simulation and reality'] },
-  { n: 21, part: 4, slug: '21-gravity', title: 'Rediscovering gravity', icon: '🪐', ready: false,
+  { n: 21, part: 4, slug: '21-gravity', title: 'Rediscovering gravity', icon: '🪐', ready: true,
     tagline: 'A model recovers the law of gravitation from simulated orbits.',
     concepts: ['AI for science', 'Discovering laws', 'Noise and evidence'] },
   { n: 22, part: 5, slug: '22-black-boxes', title: 'Opening the black boxes', icon: '🔦', ready: false,
