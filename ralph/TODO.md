@@ -19,7 +19,7 @@ Pick the first unchecked task. One task per iteration.
 - [x] 16. Vision (tutorials/16-vision)
 - [x] 17. Speech and audio (tutorials/17-audio)
 - [x] 18. Say it, see it (tutorials/18-say-see)
-- [ ] 19. Recommending and forecasting (tutorials/19-recommend)
+- [x] 19. Recommending and forecasting (tutorials/19-recommend)
 - [ ] 20. Lunar lander (tutorials/20-lander)
 - [ ] 21. Rediscovering gravity (tutorials/21-gravity)
 - [ ] 22. Opening the black boxes (tutorials/22-black-boxes)

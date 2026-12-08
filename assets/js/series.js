@@ -63,7 +63,7 @@ export const TUTORIALS = [
   { n: 18, part: 4, slug: '18-say-see', title: 'Say it, see it', icon: '🗣️', ready: true,
     tagline: 'Spoken words and doodles in one model.',
     concepts: ['Shared embeddings', 'Multimodal comprehension', 'Multimodal generation'] },
-  { n: 19, part: 4, slug: '19-recommend', title: 'Recommending and forecasting', icon: '🎬', ready: false,
+  { n: 19, part: 4, slug: '19-recommend', title: 'Recommending and forecasting', icon: '🎬', ready: true,
     tagline: 'A film recommender and a time-series forecaster.',
     concepts: ['Recommendation', 'Forecasting'] },
   { n: 20, part: 4, slug: '20-lander', title: 'Lunar lander', icon: '🚀', ready: false,
