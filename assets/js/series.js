@@ -15,7 +15,7 @@ export const TUTORIALS = [
   { n: 2, part: 1, slug: '02-paint', title: 'Teaching a network to paint', icon: '🎨', ready: true,
     tagline: 'A network maps canvas coordinates to ink or no ink, aiming at a smiley face.',
     concepts: ['Limits of one neuron', 'Hidden layers', 'Backpropagation', 'Learning rate'] },
-  { n: 3, part: 1, slug: '03-flappy', title: 'Evolving Flappy Bird', icon: '🐤', ready: false,
+  { n: 3, part: 1, slug: '03-flappy', title: 'Evolving Flappy Bird', icon: '🐤', ready: true,
     tagline: 'A population of birds improves across generations.',
     concepts: ['Evolutionary optimisation', 'Swarm optimisation', 'Optimisation as separate from learning'] },
   { n: 4, part: 1, slug: '04-doodles', title: 'Doodle recogniser', icon: '✏️', ready: false,
