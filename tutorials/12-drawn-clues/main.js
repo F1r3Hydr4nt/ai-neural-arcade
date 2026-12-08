@@ -70,7 +70,7 @@ T.main.append(el('section', { class: 'panel' },
    Panel 2: draw a clue
    ===================================================================== */
 const slotSeg = seg(C.SLOTS.map(s => `${s.icon} ${s.id === 'hates' ? 'mud' : s.id}`), i => selectSlot(C.SLOTS[i].id, false), C.SLOTS.findIndex(s => s.id === sel));
-slotSeg.setAttribute('aria-label', 'Which clue to redraw');
+slotSeg.setAttribute('aria-label', 'Which clue to redraw'); slotSeg.classList.add('cols2');
 const meantWrap = el('span');
 let meantSeg;
 const pad = drawingPad(280, { lineWidth: 16, onstroke: () => { padHasInk = true; useDrawing(); } });

@@ -525,7 +525,7 @@ function rollFrame(cv, W, H, g, t0, t1, bars = true) {
 }
 function noteBox(c, g, t0, t1, n, fill, alpha = 1) {
   const x = g.x0 + (n.t - t0) / (t1 - t0) * (g.x1 - g.x0), w = n.len / (t1 - t0) * (g.x1 - g.x0) - 1.5;
-  const h = Math.max(3, (g.y1 - g.y0) / g.rows), y = yOf(g, Math.max(g.pmin, Math.min(g.pmax, n.p)));
+  const h = Math.max(4, (g.y1 - g.y0) / g.rows), y = yOf(g, Math.max(g.pmin, Math.min(g.pmax, n.p)));
   c.globalAlpha = alpha; c.fillStyle = fill; c.beginPath(); c.roundRect ? c.roundRect(x, y, Math.max(2, w), h, 2) : c.rect(x, y, Math.max(2, w), h); c.fill(); c.globalAlpha = 1;
   return { x, y, w, h };
 }
@@ -571,7 +571,9 @@ function tickQuiz(dt) {
 }
 
 /* ---------- Panel 5: make a tune ---------- */
-const RW = 380, RH = 200;
+// Phones get a smaller, taller logical canvas so 8 bars of notes still read as bars, not specks.
+const NARROW = Math.min(innerWidth, screen.width || innerWidth) < 600;
+const RW = NARROW ? 300 : 380, RH = NARROW ? 260 : 200;
 const rollCv = makeCanvas(RW, RH, { role: 'img', 'aria-label': 'Piano roll of the tune: time left to right over 8 bars, pitch bottom to top. The green band is the home note.' });
 const tempS = slider({ label: 'Temperature', min: 0.1, max: 2.5, step: 0.05, value: 0.8, format: v => `${v.toFixed(2)} · ${zoneName(v)}`, oninput: () => paintZone() });
 const zoneNote = el('p', { class: 'temp-zone', 'aria-live': 'polite' });

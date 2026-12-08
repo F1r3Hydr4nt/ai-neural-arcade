@@ -62,7 +62,14 @@
 
   .pick { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-bottom: 10px; }
   .pick .note { margin: 0; font-weight: 700; min-width: 6.5em; }
-  .pick .seg button { min-height: 40px; padding: 6px 11px; }
+  .pick .seg button { min-height: 44px; padding: 6px 11px; }
+  /* Phones: even columns (2×2 clues, 3 choices) instead of a lone wrapped button. */
+  @media (max-width: 560px) {
+    .pick .seg { display: grid; width: 100%; grid-template-columns: repeat(3, 1fr); border-radius: 24px; }
+    .pick .seg.cols2 { grid-template-columns: repeat(2, 1fr); }
+    .pick > span { display: block; width: 100%; }
+    .pick .seg button { padding: 6px 6px; white-space: nowrap; }
+  }
   .pad-col { display: grid; gap: 10px; justify-items: center; align-content: start; }
   .pad-col .controls { width: 100%; max-width: 280px; }
   .guesses { display: grid; gap: 7px; }

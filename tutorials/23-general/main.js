@@ -140,7 +140,7 @@ T.main.append(el('section', { class: 'panel' },
       el('div', { class: 'photo-pair' }, photoBox, el('div', { class: 'pbox' }, el('span', { class: 'lbl' }, 'What it sees'), seesC)),
       thumbs),
     el('div', { class: 'col' }, verdict, probsBox, photoCap, tally)),
-  el('p', { class: 'credit' }, 'Photos: Chelsea the cat (Stefan van der Walt), golden eagle (Dayane Machado), coffee (Rachel Michetti), camera (Lav Varshney); all CC0, from the scikit-image sample data. Your own photo never leaves this page.')));
+  el('p', { class: 'credit' }, 'Photos: Chelsea the cat (Stefan van der Walt), golden eagle (Dayane Machado), coffee (Rachel Michetti), camera (Lav Varshney); all CC0, from the scikit-image sample data. The doodle network is Level 12’s, trained on Google’s Quick, Draw! dataset (CC BY 4.0). Your own photo never leaves this page.')));
 
 let mode = 'edges', cur = null; const imgs = [], tried = new Set(), rightSet = new Set();
 let userPhoto = null;
@@ -208,7 +208,7 @@ function checkMission1() {
 const TK = G.TASKS, MD = G.MODELS;
 const tested = new Set(); let youTested = false, howMode = false, gluedOn = false, selRow = null, selCol = null;
 const mtx = el('div', { class: 'mtx', role: 'table', 'aria-label': 'Models against tasks' });
-const detail = el('p', { class: 'detail', 'aria-live': 'polite' }, 'Tap a model’s name to test it on all eight tasks. Tap a task icon to read what it measures.');
+const detail = el('p', { class: 'detail', 'aria-live': 'polite' }, 'Tap a model’s name to test it on all eight tasks. Tap a task icon (or its column) to read what it measures.');
 const modeSeg = seg(['Can it?', 'How well?'], i => { howMode = i === 1; render(); explainMode(); checkMission3(); }, 0);
 modeSeg.setAttribute('aria-label', 'Grid view');
 const glueTg = toggle('🧩 Glue all 11 models into one', v => { gluedOn = v; render(); explainGlue(); checkMission3(); });
@@ -232,7 +232,12 @@ function rowName(label, lv, onclick, cls = '', pressed = false) {
     el('span', { class: 'nm' }, label), lv ? el('span', { class: 'lv' }, lv) : null);
 }
 // Paint one row of cells. vals: task id → score (or undefined = can't). known: whether can't-cells are revealed.
-function rowCells(vals, known, { dashed = false, you = false, super_ = false } = {}) {
+// Every cell also selects its task column: on phones the icon buttons are only ~24px wide, so the whole
+// column (44px+ tall per row) is the tap target.
+function rowCells(vals, known, opts) {
+  return rowCells0(vals, known, opts).map((c, ci) => { c.addEventListener('click', () => pickCol(ci)); c.style.cursor = 'pointer'; return c; });
+}
+function rowCells0(vals, known, { dashed = false, you = false, super_ = false } = {}) {
   return TK.map(t => {
     const v = vals?.[t.id];
     if (!howMode) {

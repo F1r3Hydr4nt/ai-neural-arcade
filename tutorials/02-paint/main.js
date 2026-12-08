@@ -174,13 +174,7 @@ function drawPaint() {
   offCtx.putImageData(img, 0, 0);
   const g = paint.ctx; g.imageSmoothingEnabled = true; g.drawImage(off, 0, 0, PW, PW);
   outline(g, PW, 'rgba(255,255,255,.55)', [5, 5]);
-  if (!hidden) { // the one straight line a lone neuron can draw
-    const L = net.layers[0], a = L.W[0], b = L.W[1], c = L.b[0] / P.S;
-    g.save(); g.strokeStyle = INK; g.lineWidth = 2.5; g.beginPath();
-    if (Math.abs(b) > Math.abs(a)) { g.moveTo(0, toPx(-(a * -1 + c) / b)); g.lineTo(PW, toPx(-(a * 1 + c) / b)); }
-    else { g.moveTo(toPx(-(b * -1 + c) / a), 0); g.lineTo(toPx(-(b * 1 + c) / a), PW); }
-    g.stroke(); g.restore();
-  }
+  if (!hidden) drawOneLine(g);
   if (picked) {
     const x = toPx(picked.x), y = toPx(picked.y), r = PW / P.N / 2 + 3;
     g.save(); g.lineWidth = 3; g.strokeStyle = '#0a0c1c'; g.strokeRect(x - r, y - r, 2 * r, 2 * r);
@@ -188,6 +182,36 @@ function drawPaint() {
   }
 }
 const toPx = v => (v + 1) / 2 * PW;
+// The one straight line a lone neuron can draw (where it is 50% sure). When training pushes that line off
+// the canvas (the best a lone neuron can do here is paint everything the same), keep a dashed copy on the
+// canvas with arrows pointing to where the real edge went, so the "one straight cut" stays visible.
+function drawOneLine(g) {
+  const L = net.layers[0], a = L.W[0], b = L.W[1], t = -L.b[0] / P.S, R = Math.abs(a) + Math.abs(b);
+  if (R < 1e-6) return;
+  const off = Math.abs(t) > 0.92 * R, tt = off ? Math.sign(t) * 0.55 * R : t, c = -tt;
+  g.save(); g.strokeStyle = INK; g.lineWidth = 2.5; g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 4;
+  if (off) g.setLineDash([10, 8]);
+  g.beginPath();
+  if (Math.abs(b) > Math.abs(a)) { g.moveTo(0, toPx(-(a * -1 + c) / b)); g.lineTo(PW, toPx(-(a * 1 + c) / b)); }
+  else { g.moveTo(toPx(-(b * -1 + c) / a), 0); g.lineTo(toPx(-(b * 1 + c) / a), PW); }
+  g.stroke();
+  if (off) { // arrows toward the real edge, off the canvas
+    const n2 = Math.hypot(a, b), nx = Math.sign(t) * a / n2, ny = Math.sign(t) * b / n2, ux = -ny, uy = nx;
+    const x0 = tt * a / (n2 * n2), y0 = tt * b / (n2 * n2);
+    g.setLineDash([]); g.fillStyle = INK; g.lineWidth = 2;
+    for (const k of [-0.45, 0, 0.45]) {
+      const sx = x0 + ux * k, sy = y0 + uy * k, ex = sx + nx * 0.16, ey = sy + ny * 0.16;
+      if (Math.abs(sx) > 0.95 || Math.abs(sy) > 0.95) continue;
+      g.beginPath(); g.moveTo(toPx(sx), toPx(sy)); g.lineTo(toPx(ex), toPx(ey)); g.stroke();
+      const hx = toPx(ex), hy = toPx(ey), s = 7;
+      g.beginPath(); g.moveTo(hx + nx * s, hy + ny * s); g.lineTo(hx - ux * s, hy - uy * s); g.lineTo(hx + ux * s, hy + uy * s); g.closePath(); g.fill();
+    }
+    g.font = '700 13px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const lx = Math.max(-0.6, Math.min(0.6, x0 - nx * 0.14)), ly = Math.max(-0.85, Math.min(0.85, y0 - ny * 0.14));
+    g.fillText('its edge, pushed off the canvas', toPx(lx), toPx(ly));
+  }
+  g.restore();
+}
 function outline(g, size, color, dash) {
   const s = v => (v + 1) / 2 * size, r = v => v / 2 * size;
   g.save(); g.strokeStyle = color; g.lineWidth = size > 150 ? 1.5 : 1; g.setLineDash(dash);

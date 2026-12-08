@@ -143,7 +143,16 @@ function edgesNow() {
   return E2;
 }
 // Bend a link sideways if a straight line would run through another node.
-function curve(a, b, placed = []) {
+let LF = 1;   // label font scale: bigger when the picture is shrunk to phone width
+const labelW = t => ([...t].length * 6.3 + 4) * LF;   // bold label width in picture units (rough)
+const boxDist = (p, q) => Math.hypot(Math.max(0, p[0] - q[2], q[0] - p[2]), Math.max(0, p[1] - q[3], q[1] - p[3]));
+// Boxes of the node names (places: to the right; pets: above; objects: below), so link labels avoid them.
+let NAME_BOXES = [];
+const nameBoxes = () => Object.entries(POS).map(([k, [x, y]]) => {
+  const w = labelW(NODE_LABEL[k] || k) + 20;
+  return L.PLACES.includes(k) ? [x + 28, y - 8, x + 28 + w, y + 8] : y > 250 ? [x - w / 2, y + 28, x + w / 2, y + 46] : [x - w / 2, y - 42, x + w / 2, y - 24];
+});
+function curve(a, b, placed = [], label = '') {
   const [x1, y1] = POS[a], [x2, y2] = POS[b];
   const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
   const nx = -dy / len, ny = dx / len;
@@ -160,33 +169,38 @@ function curve(a, b, placed = []) {
       }
     }
     if (ok) {
-      // Label at the point of the curve farthest from every node (and its label), kept inside the picture.
-      let best = null;
-      for (let t = 0.3; t <= 0.71; t += 0.05) {
-        const qx = Math.max(34, Math.min(366, (1 - t) ** 2 * x1 + 2 * (1 - t) * t * cx + t * t * x2)), qy = (1 - t) ** 2 * y1 + 2 * (1 - t) * t * cy + t * t * y2;
-        const clear = Math.min(...Object.entries(POS).map(([k, [px, py]]) => Math.min(Math.hypot(qx - px, qy - py), L.PLACES.includes(k) ? Math.hypot(qx - px - 45, qy - py) : 99)), ...placed.map(([px, py]) => Math.hypot((qx - px) / 1.8, qy - py) - 6));
-        if (!best || clear > best.c) best = { c: clear, x: qx, y: qy };
+      // Label at the point of the curve farthest from every node, node name and earlier label (measured
+      // from the label's box, not its centre, so long labels keep clear too), kept inside the picture.
+      let best = null; const hw = labelW(label) / 2;
+      for (let t = 0.2; t <= 0.81; t += 0.025) {
+        const qx = Math.max(hw + 3, Math.min(397 - hw, (1 - t) ** 2 * x1 + 2 * (1 - t) * t * cx + t * t * x2)), qy = (1 - t) ** 2 * y1 + 2 * (1 - t) * t * cy + t * t * y2;
+        const box = [qx - hw, qy - 7 * LF, qx + hw, qy + 7 * LF];
+        const clear = Math.min(...Object.values(POS).map(([px, py]) => boxDist(box, [px, py, px, py]) - 24),
+          ...NAME_BOXES.map(nb => boxDist(box, nb) * 1.4), ...placed.map(pb => boxDist(box, pb) * 1.4));
+        if (!best || clear > best.c + 0.5) best = { c: clear, x: qx, y: qy, box };
       }
-      return { d: `M${x1},${y1} Q${cx},${cy} ${x2},${y2}`, lx: best.x, ly: best.y };
+      return { d: `M${x1},${y1} Q${cx},${cy} ${x2},${y2}`, lx: best.x, ly: best.y, box: best.box };
     }
   }
-  return { d: `M${x1},${y1} L${x2},${y2}`, lx: mx, ly: my };
+  const hw = labelW(label) / 2;
+  return { d: `M${x1},${y1} L${x2},${y2}`, lx: mx, ly: my, box: [mx - hw, my - 7, mx + hw, my + 7] };
 }
 const svgEl = (tag, attrs, text) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); if (text != null) e.textContent = text; return e; };
 const STYLE = { bg: [LINE, '3 4', INK3], clue: [INK3, '', INK3], off: ['#2a2f5e', '4 5', '#4a4f80'], fact: [ACCENT, '', ACCENT], thief: [PINK, '', PINK], lost: [PINK, '5 5', PINK] };
 function drawWeb() {
   svg.replaceChildren();
+  LF = svg.clientWidth && svg.clientWidth < 420 ? 1.2 : 1; NAME_BOXES = nameBoxes();
   const edges = edgesNow();
   const gE = svgEl('g', {}), gL = svgEl('g', {}), gN = svgEl('g', {});
   const placed = [];
   for (const e of edges) {
-    const { d, lx, ly } = curve(e.a, e.b, placed); placed.push([lx, ly]);
+    const { d, lx, ly, box } = curve(e.a, e.b, placed, e.label); placed.push(box);
     const [col, dash, lc] = STYLE[e.kind];
     const fresh = !prevEdges.has(e.id) && (e.kind === 'fact' || e.kind === 'thief') && !reduced;
     const p = svgEl('path', { d, class: 'edge' + (fresh ? ' new' : '') + (e.kind === 'lost' ? ' lost' : ''), stroke: col, 'stroke-width': e.kind === 'thief' ? 3.5 : e.kind === 'fact' ? 2.8 : 2 });
     if (dash) p.setAttribute('stroke-dasharray', dash);
     gE.append(p);
-    gL.append(svgEl('text', { x: Math.max(34, Math.min(366, lx)), y: ly + 4, 'text-anchor': 'middle', class: 'elabel', fill: lc }, e.label));
+    gL.append(svgEl('text', { x: lx, y: ly + 4 * LF, 'text-anchor': 'middle', class: 'elabel', fill: lc, 'font-size': 11 * LF }, e.label));
   }
   prevEdges.clear(); edges.forEach(e => prevEdges.add(e.id));
   for (const [k, [x, y]] of Object.entries(POS)) {
@@ -196,7 +210,7 @@ function drawWeb() {
     gN.append(svgEl('text', { x, y: y + 8, 'text-anchor': 'middle', 'font-size': 22 }, E[k]));
     const lab = (NODE_LABEL[k] || k) + (thief ? ' · thief!' : clear ? ' ✓' : '');
     const side = L.PLACES.includes(k);   // places: label to the right, clear of the links below
-    gN.append(svgEl('text', { x: side ? x + 30 : x, y: side ? y + 4 : y > 250 ? y + 41 : y - 30, 'text-anchor': side ? 'start' : 'middle', class: 'elabel', fill: thief ? PINK : INK, 'font-size': 12 }, lab));
+    gN.append(svgEl('text', { x: side ? x + 30 : x, y: side ? y + 4 : y > 250 ? y + 41 : y - 30, 'text-anchor': side ? 'start' : 'middle', class: 'elabel', fill: thief ? PINK : INK, 'font-size': 12 * LF }, lab));
   }
   svg.append(gE, gL, gN);
 }

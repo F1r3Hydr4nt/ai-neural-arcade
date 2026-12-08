@@ -298,7 +298,7 @@ T.main.append(el('section', { class: 'panel' },
   varMeter, nowGrid, insight3,
   el('div', { class: 'controls' }, pushBtn)));
 
-T.main.append(el('p', { class: 'credit' }, 'Pet names: City of Seattle Open Data, Seattle Pet Licenses (names given to at least two pets), via github.com/jnolis/pet-names. The transformer is Level 13’s (355,000 numbers); all training here runs in your browser.'));
+T.main.append(el('p', { class: 'credit' }, 'Pet names: City of Seattle Open Data, Seattle Pet Licenses (names given to at least two pets), via github.com/jnolis/pet-names. The transformer is Level 13’s (355,000 numbers), pretrained on TinyStories (Eldan & Li 2023, CDLA-Sharing-1.0); all training here runs in your browser.'));
 
 /* =====================================================================
    Load Level 13's weights, then start fine-tuning straight away (the hook)

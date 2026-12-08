@@ -1,6 +1,12 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lost in the network · AI: Neural Arcade</title><link rel="stylesheet" href="/ai-neural-arcade/assets/css/arcade.css">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lost in the network · AI: Neural Arcade</title><meta name="theme-color" content="#0E1024">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='40' fill='%23FFB84D'/><circle cx='38' cy='38' r='10' fill='white'/></svg>">
+<!-- GitHub Pages serves this page at any missing path, so links are absolute to the project site.
+     When the site is served from the root instead (python -m http.server), fall back to root paths. -->
+<link rel="stylesheet" href="/ai-neural-arcade/assets/css/arcade.css" onerror="this.onerror=null;this.href='/assets/css/arcade.css'">
 </head><body style="display:grid;place-items:center;min-height:100vh;text-align:center;padding:20px">
 <div><h1>404: neuron not found</h1><p class="note">That page didn’t fire. Let’s get you back to the arcade.</p>
-<a class="btn" href="/ai-neural-arcade/">Back to the arcade</a></div></body></html>
+<a class="btn" id="home" href="/ai-neural-arcade/">Back to the arcade</a></div>
+<script>if (!location.pathname.startsWith('/ai-neural-arcade/')) document.getElementById('home').href = '/';</script>
+</body></html>

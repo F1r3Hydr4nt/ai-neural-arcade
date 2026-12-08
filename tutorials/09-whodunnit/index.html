@@ -29,7 +29,7 @@
   .clue .toggle { gap: 0; flex: none; }
   .clue .txt { flex: 1; min-width: 0; font-size: .95rem; color: var(--ink); display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
   .clue.off .txt { color: var(--ink-3); text-decoration: line-through; }
-  .clue .seg button { min-height: 40px; padding: 4px 10px; font-size: 1.1rem; }
+  .clue .seg button { min-height: 44px; padding: 4px 10px; font-size: 1.1rem; }
 
   .rules { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
   .rule { display: grid; grid-template-columns: 1.6em minmax(0, 1fr) auto; gap: 8px; align-items: start; padding: 7px 10px; border-radius: var(--radius-sm); background: var(--bg-2); font-size: .9rem; color: var(--ink-2); transition: box-shadow .3s, background .3s; }
@@ -70,7 +70,7 @@
 
   .web { width: 100%; max-width: 560px; margin: 0 auto; display: block; background: #0a0c1c; border-radius: var(--radius); box-shadow: inset 0 0 0 2px var(--line); }
   .web text { font-family: var(--font-body); }
-  .web .elabel { font-size: 11px; font-weight: 700; paint-order: stroke; stroke: #0a0c1c; stroke-width: 4px; }
+  .web .elabel { font-weight: 700; paint-order: stroke; stroke: #0a0c1c; stroke-width: 4px; }
   .web .edge { fill: none; stroke-width: 2.2; }
   .web .edge.new { stroke-dasharray: 400; animation: draw 1s ease-out; }
   @keyframes draw { from { stroke-dashoffset: 400; } to { stroke-dashoffset: 0; } }

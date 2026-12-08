@@ -143,7 +143,7 @@ export class LineChart {
     const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
     const all = this.data.flat().filter(Number.isFinite);
     let lo = this.yMin ?? Math.min(0, ...all), hi = this.yMax ?? Math.max(1e-6, ...all);
-    if (hi - lo < 1e-9) hi = lo + 1;
+    if (hi - lo < 1e-4) hi = lo + 1;   // flat or all-zero data: keep a readable axis (not five "0.00" ticks)
     const pad = { l: 38, r: 10, t: 10, b: 20 };
     g.strokeStyle = 'rgba(255,255,255,.07)'; g.fillStyle = '#8D90B8'; g.font = '11px "JetBrains Mono", monospace'; g.lineWidth = 1;
     for (let k = 0; k <= 4; k++) {
