@@ -139,7 +139,9 @@ function resetNet(newSeed) {
   paintStats(); drawFeed(); predictDrawing(false);
 }
 function setDepth(v) { if (v === depth) return; depth = v; resetNet(false); flash(v ? `${v} hidden layer${v > 1 ? 's' : ''}: fresh network` : 'No hidden layers: fresh network'); }
-function setSize(v) { if (v === sizeIdx) return; sizeIdx = v; resetNet(false); flash(`${R.TRAIN_SIZES[v].toLocaleString('en')} training doodles`); }
+// Mission 3 only counts after the learner has picked a small training set themselves (which restarts the network).
+let smallChosen = false, smallAt = 0; const WATCH_MS = 6000; // let the two curves visibly split before it counts
+function setSize(v) { if (v === sizeIdx) return; sizeIdx = v; smallChosen = T.stage() >= 2 && R.TRAIN_SIZES[v] <= 200; smallAt = performance.now(); resetNet(false); flash(`${R.TRAIN_SIZES[v].toLocaleString('en')} training doodles`); }
 
 /* ---------- Evaluation (spread over frames) ---------- */
 // Measures accuracy on the 1,200 test doodles and on up to 600 of the training doodles in use.
@@ -185,7 +187,7 @@ function checkMissions() {
   else if (testAcc >= M1_ACC && !done(0) && lastBestToast < M1_ACC) { lastBestToast = M1_ACC; toast(`${pct(testAcc)} test accuracy! Now draw something below.`, 3000); }
   const deep = Math.max(...[2, 3].map(d => best[d] ?? 0));
   if (best[0] != null && seenAt[0] >= 3000 && deep >= best[0] + DEPTH_WIN && !done(1)) { toast(`Deep beats shallow: ${pct(deep)} vs ${pct(best[0])}.`, 3000); T.complete(1); }
-  if (trainAcc != null && trainAcc >= 0.9 && trainAcc - testAcc >= GAP && !done(2)) { toast(`Memorised! ${pct(trainAcc)} on training, only ${pct(testAcc)} on new doodles.`, 3500); T.complete(2); }
+  if (smallChosen && performance.now() - smallAt >= WATCH_MS && T.stage() >= 2 && trainAcc != null && trainAcc >= 0.9 && trainAcc - testAcc >= GAP && !done(2)) { toast(`Memorised! ${pct(trainAcc)} on training, only ${pct(testAcc)} on new doodles.`, 3500); T.complete(2); }
 }
 
 /* ---------- Drawing ---------- */
@@ -276,3 +278,6 @@ window.__doodles = {
   // test helper: paint a test-set doodle onto the pad (as if drawn)
   drawTest(k) { const g = pad.canvas.getContext('2d'); pad.clear(); const img = D.images[k]; g.fillStyle = '#F6F1E7'; for (let p = 0; p < 784; p++) if (img[p] > 0.3) g.fillRect((p % 28) * 10, Math.floor(p / 28) * 10, 10, 10); hasDrawing = true; predictDrawing(true); },
 };
+
+// When the overfitting mission starts, begin from the full 6,000 doodles so the learner makes the cut themselves.
+T.onStage(st => { if (st === 2 && R.TRAIN_SIZES[sizeIdx] <= 200) { sizeSlider.value = R.TRAIN_SIZES.length - 1; setSize(R.TRAIN_SIZES.length - 1); } });
