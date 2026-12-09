@@ -76,7 +76,7 @@ function paintDials() {
   pongSentence.innerHTML = pTraining
     ? `Training… step ${pSteps}. Watch the sliders settle.`
     : rd.follows && rd.lead > 0.05
-      ? `In plain words: <b>“follow the ball, aiming where it will be ${rd.lead.toFixed(1)} s from now.”</b> That is exactly the rule the perfect player used (0.4 s). One neuron, fully readable.`
+      ? `In plain words: <b>“follow the ball, aiming where it will be ${rd.lead.toFixed(1)} s from now.”</b> That is exactly the rule the perfect player used (${P.LEAD} s). One neuron, fully readable.`
       : 'These sliders don’t read as a sensible rule yet.';
 }
 function stepPong(dt) {

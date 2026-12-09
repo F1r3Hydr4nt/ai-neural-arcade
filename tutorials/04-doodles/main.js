@@ -23,7 +23,7 @@ const T = tutorialPage(4, {
       try: 'Set the Training doodles slider to 200 and Train until the Gap passes 25 points.' },
     { concept: 'Inductive reasoning', title: 'One it has never seen',
       html: '<p>Your drawing is not in the training data. Recognising it anyway is <b>generalising</b>: inferring a rule from examples. That is inductive reasoning.</p>',
-      try: 'Put Training doodles back to 6,000 and Train. Then under “I’m drawing a:” pick cat (or any animal), draw it, and get the network to name it.' },
+      try: 'Set Training doodles to 6,000, pick an animal under “I’m drawing a:”, then draw it.' },
   ],
 });
 

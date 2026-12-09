@@ -49,7 +49,7 @@ const courtStage = el('div', { class: 'stage' }, court, overlay);
 T.main.append(el('section', { class: 'panel' },
   el('div', { class: 'court-head' }, el('h3', {}, 'The court')),
   courtStage,
-  el('p', { class: 'credit', style: { margin: '8px 2px 0' } }, 'The pro is a scripted paddle that never misses. Its rule of thumb is to aim where the ball will be 0.4 s from now, and in the last half-second it locks on to the exact spot. The 300 recorded moves follow that rule of thumb. All training runs in your browser.'),
+  el('p', { class: 'credit', style: { margin: '8px 2px 0' } }, 'The pro is a scripted paddle that never misses. Its rule of thumb is to aim where the ball will be 0.2 s from now, and in the last half-second it locks on to the exact spot. The 300 recorded moves follow that rule of thumb. All training runs in your browser.'),
   el('div', { class: 'stat-row', style: { marginTop: '12px' } }, sStreak, sBest),
   frozenNote,
   courtLegend = el('div', { class: 'legend', 'aria-hidden': 'true' },

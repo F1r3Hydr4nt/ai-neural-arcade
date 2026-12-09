@@ -194,7 +194,7 @@ export class Loop {
 //   mission (missions.length once all are done).
 // T.stage() returns the current stage. T.show(el) scrolls an element into view (e.g. back to the game).
 // complete(i) for a mission not reached yet is remembered and applied as soon as it is reached.
-export function tutorialPage(n, { missions = [], intro = '' } = {}) {
+export function tutorialPage(n, { missions = [], intro = '', setup = null } = {}) {
   const t = byN(n), part = PARTS[t.part - 1];
   document.title = `${t.n}. ${t.title} · AI: Neural Arcade`;
   document.documentElement.style.setProperty('--accent', part.color);
@@ -212,6 +212,12 @@ export function tutorialPage(n, { missions = [], intro = '' } = {}) {
   const prev = byN(n - 1), next = byN(n + 1);
 
   const main = el('div', { class: 'lab-main' });
+  // Optional "How this level works" card: setup = { why, steps: [[title, text], …], note } (HTML strings).
+  if (setup) main.append(el('section', { class: 'panel setup-card' },
+    el('h3', {}, setup.title || 'How this level works'),
+    setup.why ? el('p', { class: 'setup-why', html: setup.why }) : null,
+    setup.steps ? el('ol', { class: 'setup-steps' }, setup.steps.map(([h, t]) => el('li', {}, el('b', {}, h), el('span', { html: ' ' + t })))) : null,
+    setup.note ? el('p', { class: 'note', html: setup.note, style: { margin: '10px 0 0' } }) : null));
   const meterFill = el('span'), meterText = el('span', { class: 'mono' });
   const side = el('aside', { class: 'lab-side' },
     el('div', { class: 'mission-head' }, el('h2', {}, 'Missions'), meterText),
@@ -252,6 +258,7 @@ export function tutorialPage(n, { missions = [], intro = '' } = {}) {
     lockedEl.hidden = left <= 0; lockedEl.textContent = `🔒 ${left} more mission${left === 1 ? '' : 's'} unlock as you go`;
     if (s < missions.length) { dockNum.textContent = `${s + 1}/${missions.length}`; dockTxt.textContent = missions[s].try || missions[s].title || missions[s].concept; dock.onclick = () => show(missionEls[s]); }
     else { dockNum.textContent = '🏆'; dockTxt.textContent = next ? `Level cleared! Next: ${next.title}` : 'Series cleared!'; dock.onclick = () => { location.href = next ? tutorialUrl(next) : url('hub.html'); }; }
+    requestAnimationFrame(() => document.documentElement.style.setProperty('--dock-h', `${dock.offsetHeight || 52}px`));
     const revealed = [];
     for (const g of gates) if (!g.open && s >= g.i) { g.open = true; g.els.forEach(e => { e.hidden = false; if (!initial) { pulse(e); revealed.push(e); } }); }
     if (!changed) return;

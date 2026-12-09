@@ -14,7 +14,7 @@ export function newBall(r = Math.random) {
 }
 
 // The perfect player aims where the ball will be a moment from now (it leads the ball by LEAD seconds).
-export const LEAD = 0.4;
+export const LEAD = 0.2;
 export function expertTarget(b) { return b.y + b.vy * LEAD; }
 
 // Where the ball's centre will cross the paddle face, following its bounces off the top and bottom walls.

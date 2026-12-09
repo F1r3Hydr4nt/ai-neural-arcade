@@ -27,7 +27,7 @@ let accent;
 const getAccent = () => accent || (accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#FFB84D');
 
 /* ---------- State ---------- */
-let swarmMode = false, runSeed = 1, gen = 1, speed = 2, running = false;
+let swarmMode = false, runSeed = 1, gen = 1, speed = 1, running = false;
 let sigma = 0.4, pull = 1.5;
 let r, genomes, swarm, game, champIdx = -1;
 let bestEver = 0, genBest = 0, bpTried = false, climbArmed = true; // climbArmed: false right after a reset to 15, until a bird climbs up from below 30 again
