@@ -17,6 +17,18 @@ export function newBall(r = Math.random) {
 export const LEAD = 0.4;
 export function expertTarget(b) { return b.y + b.vy * LEAD; }
 
+// Where the ball's centre will cross the paddle face, following its bounces off the top and bottom walls.
+export function intercept(b) {
+  if (b.vx <= 0) return H / 2;
+  const t = (PX - R - b.x) / b.vx, lo = R, span = H - 2 * R;
+  let m = (b.y + b.vy * t - lo) % (2 * span); if (m < 0) m += 2 * span;
+  return lo + (m <= span ? m : 2 * span - m);
+}
+// The pro on screen: it follows the simple lead rule, and in the last half-second it locks on to the exact
+// meeting point, so it never misses. The recorded moves the neuron learns from use the simple lead rule.
+export const LOCK = 0.5;
+export function proTarget(b) { const tt = b.vx > 0 ? (PX - R - b.x) / b.vx : Infinity; return tt < LOCK ? intercept(b) : expertTarget(b); }
+
 // Neuron inputs, scaled to roughly -1..1: how far the ball is below the paddle centre, and how fast it moves down.
 export function features(b, paddleY) { return [(b.y - paddleY) / (H / 2), b.vy / VY_MAX]; }
 

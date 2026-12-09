@@ -111,16 +111,23 @@
       <a class="btn big" id="begin" href="hub.html">▶ Begin</a>
       <a class="btn ghost" id="continue" href="hub.html" hidden>Continue</a>
     </div>
+    <p id="reset-wrap" style="margin-top:22px" hidden></p>
   </section>
 </main>
 <footer class="site">AI: Neural Arcade · Doodles from Google’s Quick, Draw! dataset (CC BY 4.0)</footer>
 
 <script type="module">
-import { PARTS, TUTORIALS, loadProgress, slider, el, byN, tutorialUrl } from './assets/js/arcade.js';
+import { PARTS, TUTORIALS, loadProgress, resetProgress, confirmButton, toast, slider, el, byN, tutorialUrl } from './assets/js/arcade.js';
 import { ACT } from './assets/js/nn.js';
 
 // Continue button
 const prog = loadProgress();
+if (Object.keys(prog).length) {
+  const rw = document.getElementById('reset-wrap'); rw.hidden = false;
+  rw.append(confirmButton('↺ Reset the whole series', 'Tap again to wipe all progress', () => {
+    resetProgress(); rw.hidden = true; document.getElementById('continue').hidden = true; toast('All progress reset. Fresh start!');
+  }));
+}
 const visited = TUTORIALS.filter(t => prog[t.n]?.visited);
 if (visited.length) {
   const nextT = TUTORIALS.find(t => t.ready && !prog[t.n]?.complete) || visited.at(-1);

@@ -38,6 +38,17 @@ export function markMission(n, i) {
   p[n] = t; saveProgress(p); return t;
 }
 export function resetProgress() { saveProgress({}); }
+export function resetLevel(n) { const p = loadProgress(); delete p[n]; saveProgress(p); }
+
+// A button that needs two taps (the first arms it), so progress is never wiped by accident.
+export function confirmButton(label, armedLabel, action, cls = 'ghost small') {
+  let t; const b = button(label, () => {
+    if (b.dataset.armed) { clearTimeout(t); delete b.dataset.armed; b.textContent = label; action(); return; }
+    b.dataset.armed = '1'; b.textContent = armedLabel; b.classList.add('armed');
+    t = setTimeout(() => { delete b.dataset.armed; b.textContent = label; b.classList.remove('armed'); }, 4000);
+  }, cls);
+  return b;
+}
 
 /* ---------- Top bar ---------- */
 export function topbar({ crumb = '' } = {}) {
@@ -212,7 +223,8 @@ export function tutorialPage(n, { missions = [], intro = '' } = {}) {
       el('div', { class: 'eyebrow' }, `Level ${t.n} · Part ${part.n}: ${part.scope}`),
       el('h1', {}, `${t.icon} ${t.title}`),
       el('p', { class: 'lead' }, intro || t.tagline),
-      ioChip(t)),
+      el('div', { class: 'hero-row' }, ioChip(t),
+        confirmButton('↺ Reset this level', 'Tap again to reset', () => { resetLevel(n); location.reload(); }))),
     el('section', { class: 'lab' }, main, side),
     el('footer', { class: 'tut-footer' },
       prev ? el('a', { class: 'btn ghost', href: tutorialUrl(prev) }, `← ${prev.n}. ${prev.title}`) : el('span'),

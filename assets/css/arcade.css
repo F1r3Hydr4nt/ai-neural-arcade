@@ -217,6 +217,10 @@ input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 
 @keyframes reveal { from { opacity: 0; transform: translateY(12px) scale(.98); } }
 @keyframes glow { 0% { box-shadow: 0 0 0 3px var(--accent), 0 0 30px color-mix(in srgb, var(--accent) 50%, transparent); } 100% { box-shadow: 0 0 0 0 transparent; } }
 
+.hero-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px; }
+.hero-row .io-chip { margin: 0; }
+.btn.armed { --c: var(--pink); background: var(--pink); color: #1a1030; box-shadow: 0 4px 0 color-mix(in srgb, var(--pink) 55%, #000); }
+
 /* Toast */
 .toast { position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translate(-50%, 140%); background: var(--ink); color: var(--bg); padding: 12px 20px; border-radius: 999px; font-weight: 800; box-shadow: var(--shadow); transition: transform .35s cubic-bezier(.2,1.4,.4,1); z-index: 100; width: max-content; max-width: calc(100vw - 32px); text-align: center; }
 .toast.show { transform: translate(-50%, 0); }

@@ -70,10 +70,21 @@ const chart = new LineChart(chartBox, { series: [{ name: 'loss (lower is better)
 /* ---------- Hidden neurons panel ---------- */
 const thumbsEl = el('div', { class: 'thumbs' });
 const thumbNote = el('p', { class: 'note' });
+// "How they connect": a live wiring diagram of inputs → hidden neurons → output, revealed on demand.
+const connWrap = el('div', { class: 'conn-wrap', hidden: true });
+const connNote = el('p', { class: 'note', style: { margin: '8px 0 0' } }, 'Every hidden neuron is wired to both inputs (x and y) and to the output. Line thickness is the weight’s size: mint lines add, pink lines subtract. The number by each neuron is its weight into the output.');
+let conn = null, showConn = false;
+const connBtn = button('🔗 Show how they connect', () => {
+  showConn = !showConn; connWrap.hidden = !showConn;
+  connBtn.textContent = showConn ? '✕ Hide the connections' : '🔗 Show how they connect';
+  if (showConn) { buildConn(); drawConn(); T.show(connWrap, 'nearest'); }
+}, 'ghost small');
 T.main.append(T.gate(1, el('section', { class: 'panel' },
   el('h3', {}, 'The hidden neurons'),
   thumbNote,
   thumbsEl,
+  el('div', { class: 'controls', style: { margin: '6px 0' } }, connBtn),
+  connWrap,
   el('div', { class: 'legend', 'aria-hidden': 'true' },
     el('span', {}, el('i', { style: { color: MINT } }, '■'), ' + adds ink on its bright side'),
     el('span', {}, el('i', { style: { color: PINK } }, '■'), ' − erases ink on its bright side')))));
@@ -87,9 +98,47 @@ function buildThumbs() {
     const card = el('div', { class: 'thumb', role: 'img' }, c, lab, bar);
     thumbs.push({ c, lab, bar, card }); thumbsEl.append(card);
   }
+  if (showConn) buildConn();
   thumbNote.textContent = hidden
     ? `${hidden} hidden neuron${hidden > 1 ? 's' : ''}. Each one can only draw a single soft straight edge. The output neuron adds and subtracts them into a face.`
     : 'No hidden neurons yet. The output neuron sees x and y directly, so it can only draw one straight edge. Move the Hidden neurons slider to add some.';
+}
+
+function buildConn() {
+  const H = Math.max(1, hidden), CH = Math.max(200, 40 + H * 36);
+  conn = makeCanvas(360, CH, { role: 'img', 'aria-label': `Wiring diagram: inputs x and y connect to each of the ${hidden} hidden neurons, and each hidden neuron connects to the output painting.` });
+  connWrap.replaceChildren(conn, connNote);
+}
+function drawConn() {
+  if (!showConn || !conn) return;
+  const g = conn.ctx, CW = conn.logicalWidth, CH = conn.logicalHeight, H = hidden;
+  g.clearRect(0, 0, CW, CH);
+  const inX = 30, hidX = 180, outX = 312, inY = [CH * 0.36, CH * 0.64], outY = CH / 2, OS = 64;
+  const step = H > 1 ? (CH - 48) / H : CH, sz = Math.max(12, Math.min(26, step - 8));
+  const hy = j => H <= 1 ? CH / 2 : 16 + sz / 2 + (CH - 40 - sz) * j / (H - 1);
+  const wire = (x0, y0, x1, y1, w) => {
+    g.strokeStyle = w >= 0 ? MINT : PINK; g.globalAlpha = Math.min(0.9, 0.2 + Math.abs(w) / 4);
+    g.lineWidth = Math.min(5, 0.5 + Math.abs(w) * 0.7); g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.globalAlpha = 1;
+  };
+  g.font = '600 11px "JetBrains Mono", monospace'; g.textBaseline = 'middle';
+  if (!H) {
+    const W = net.layers[0].W; inY.forEach((y, i) => wire(inX, y, outX - OS / 2, outY, W[i]));
+  } else {
+    const A = net.layers[0], B = net.layers[1];
+    for (let j = 0; j < H; j++) { inY.forEach((y, i) => wire(inX, y, hidX - sz / 2, hy(j), A.W[2 * j + i])); wire(hidX + sz / 2, hy(j), outX - OS / 2, outY, B.W[j]); }
+    for (let j = 0; j < H; j++) {
+      const t = thumbs[j]; if (!t) continue;
+      g.fillStyle = '#0a0c1c'; g.fillRect(hidX - sz / 2 - 2, hy(j) - sz / 2 - 2, sz + 4, sz + 4);
+      g.drawImage(t.c, hidX - sz / 2, hy(j) - sz / 2, sz, sz);
+      if (H <= 12) { const w = B.W[j], txt = (w >= 0 ? '+' : '−') + Math.abs(w).toFixed(1), lx = hidX + sz / 2 + 6, tw = g.measureText(txt).width; g.fillStyle = 'rgba(23,26,54,.92)'; g.fillRect(lx - 3, hy(j) - 8, tw + 6, 16); g.fillStyle = w >= 0 ? MINT : PINK; g.textAlign = 'left'; g.fillText(txt, lx, hy(j)); }
+    }
+  }
+  ['x', 'y'].forEach((nm, i) => { g.fillStyle = '#2C3163'; g.strokeStyle = '#8D90B8'; g.lineWidth = 1.5; g.beginPath(); g.arc(inX, inY[i], 15, 0, 7); g.fill(); g.stroke(); g.fillStyle = INK; g.textAlign = 'center'; g.font = '700 13px "Nunito Sans", sans-serif'; g.fillText(nm, inX, inY[i] + 0.5); });
+  g.fillStyle = '#0a0c1c'; g.fillRect(outX - OS / 2 - 2, outY - OS / 2 - 2, OS + 4, OS + 4);
+  g.drawImage(paint, outX - OS / 2, outY - OS / 2, OS, OS);
+  g.strokeStyle = '#8D90B8'; g.lineWidth = 1.5; g.strokeRect(outX - OS / 2, outY - OS / 2, OS, OS);
+  g.fillStyle = '#8D90B8'; g.font = '11px "Nunito Sans", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  g.fillText('inputs', inX, CH - 4); if (H) g.fillText(`${H} hidden`, hidX, CH - 4); g.fillText('output', outX, CH - 4);
 }
 
 /* ---------- Backprop panel ---------- */
@@ -349,7 +398,7 @@ const loop = new Loop(dt => {
     if (hidden) { const z = lrZone(); if (z !== 'ok') zone[z] += dt; }
     afterTraining();
   }
-  if (dirty) { drawPaint(); if (!training || frame % 3 === 0) drawThumbs(); drawDiagram(); if (!training) dirty = false; }
+  if (dirty) { drawPaint(); if (!training || frame % 3 === 0) { drawThumbs(); drawConn(); } drawDiagram(); if (!training) dirty = false; }
 });
 
 /* ---------- Go ---------- */

@@ -49,6 +49,7 @@ const courtStage = el('div', { class: 'stage' }, court, overlay);
 T.main.append(el('section', { class: 'panel' },
   el('div', { class: 'court-head' }, el('h3', {}, 'The court')),
   courtStage,
+  el('p', { class: 'credit', style: { margin: '8px 2px 0' } }, 'The pro is a scripted paddle that never misses. Its rule of thumb is to aim where the ball will be 0.4 s from now, and in the last half-second it locks on to the exact spot. The 300 recorded moves follow that rule of thumb. All training runs in your browser.'),
   el('div', { class: 'stat-row', style: { marginTop: '12px' } }, sStreak, sBest),
   frozenNote,
   courtLegend = el('div', { class: 'legend', 'aria-hidden': 'true' },
@@ -94,7 +95,6 @@ T.main.append(T.gate(3, el('section', { class: 'panel live-panel' },
   el('p', { class: 'note' }, 'Freeze the sliders and give the neuron the real paddle. Turning this on takes you back up to the court.'),
   liveSwitch)));
 const chart = new LineChart(chartBox, { series: [{ name: 'loss on the 300 recorded moves', color: getAccent() }], yMin: 0, height: 150 });
-T.main.append(el('p', { class: 'credit' }, 'The “perfect player” is a scripted paddle that aims where the ball will be 0.4 s from now. All training runs in your browser.'));
 
 /* ---------- Neuron updates ---------- */
 function refresh() {
@@ -152,7 +152,7 @@ const loop = new Loop(dt => {
 
   const z = neuron(ball, neuronY), p = P.sigmoid(z);
   neuronY = P.movePaddle(neuronY, 2 * p - 1, dt);
-  if (!live) { const d = P.expertTarget(ball) - proY; proY = P.movePaddle(proY, Math.abs(d) < 3 ? 0 : Math.sign(d), dt); }
+  if (!live) { const d = P.proTarget(ball) - proY; proY = P.movePaddle(proY, Math.abs(d) < 3 ? 0 : Math.sign(d), dt); }
   const before = { y: ball.y };
   const res = P.stepBall(ball, dt, live ? neuronY : proY);
   if (res) {
