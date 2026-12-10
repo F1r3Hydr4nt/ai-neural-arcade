@@ -6,6 +6,8 @@ AI: Neural Arcade is a series of 23 interactive tutorials that teach how AI lear
 
 **Play it:** https://f1r3hydr4nt.github.io/ai-neural-arcade/
 
+**Development conversation:** https://claude.ai/code/session_01YGvqVBkUTDdeiX1GE3SGW9 (the Claude Code session where this was planned, built and revised)
+
 ## The five parts
 
 | Part | Name | Covers | Tutorials |
