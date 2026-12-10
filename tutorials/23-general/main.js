@@ -51,7 +51,7 @@ const arrow = el('span', { class: 'arrow', 'aria-hidden': 'true' }, '↑'), sayT
 const wireOffset = el('b', {}, '–');
 const pongCap = el('p', { class: 'cap', 'aria-live': 'polite' }, 'In Pong this neuron returns 45% of balls, as well as the perfect player it copied. Press ▶ Play to let it steer a snake.');
 const pauseBtn = button('▶ Play', () => {
-  snakeOn = !snakeOn; pauseBtn.textContent = snakeOn ? '⏸ Pause' : '▶ Play';
+  snakeOn = !snakeOn; pongCap.querySelector('.paused-note')?.remove(); pauseBtn.textContent = snakeOn ? '⏸ Pause' : '▶ Play';
   if (!snakeStarted) { snakeStarted = true; pauseBtn.classList.remove('beckon'); boardOv.textContent = ''; pongCap.textContent = 'In Pong this neuron returns 45% of balls, as well as the perfect player it copied. Now it steers a snake…'; }
 }, 'ghost');
 pauseBtn.classList.add('beckon'); // nothing plays until the learner presses ▶ Play
@@ -157,7 +157,7 @@ T.main.append(el('section', { class: 'panel' },
       el('div', { class: 'photo-pair' }, photoBox, el('div', { class: 'pbox' }, el('span', { class: 'lbl' }, 'What it sees'), seesC)),
       thumbs),
     el('div', { class: 'col' }, verdict, probsBox, photoCap, tally)),
-  el('p', { class: 'credit' }, 'Photos: Chelsea the cat (Stefan van der Walt), golden eagle (Dayane Machado), coffee (Rachel Michetti), camera (Lav Varshney); all CC0, from the scikit-image sample data. The doodle network is Level 12’s, trained on Google’s Quick, Draw! dataset (CC BY 4.0). Your own photo never leaves this page.')));
+  el('p', { class: 'credit' }, 'Photos: Chelsea the cat (Stefan van der Walt), golden eagle (Dayane Machado), coffee (Rachel Michetti), camera (Lav Varshney); all CC0 (Creative Commons Zero: given to the public domain, free to use for anything), from the scikit-image sample data. The doodle network is Level 12’s, trained on Google’s Quick, Draw! dataset (CC BY 4.0, Creative Commons Attribution: free to reuse with credit). Your own photo never leaves this page.')));
 
 let mode = 'edges', cur = null; const imgs = [], tried = new Set(), rightSet = new Set();
 let userPhoto = null;
@@ -236,7 +236,7 @@ T.main.append(T.gate(1, el('section', { class: 'panel' },
   mtx, detail,
   el('div', { class: 'controls grid-ctl', style: { marginTop: '10px' } }, glueTg, testAllBtn),
   keyRow,
-  el('p', { class: 'note', style: { margin: '8px 0 0' } }, 'Scores come from earlier levels. Human lines are rough guesses, except whodunnit, adding and the common-sense quiz, which people get (nearly) all right.'))));
+  el('p', { class: 'note', style: { margin: '8px 0 0' } }, 'Scores come from earlier levels. Snake RL is Level 8’s reinforcement-learning snake (RL: it learned from rewards). Human lines are rough guesses, except whodunnit, adding and the common-sense quiz, which people get (nearly) all right.'))));
 
 const cellsOf = {}; // key → array of cell elements
 function cell(cls = '') { return el('div', { class: 'cell ' + cls, role: 'cell' }); }
@@ -362,6 +362,12 @@ function checkMission3() {
   if (howMode && gluedOn) { toast('Even glued together: above people in 5 of 8. Superintelligence needs all of them, in one system.', 4200); T.complete(2); }
 }
 render();
+// When a mission completes, the Pong neuron's Snake games pause so the result stays on screen (owner request).
+T.onComplete(() => {
+  if (!snakeOn) return;
+  snakeOn = false; pauseBtn.textContent = '▶ Play';
+  pongCap.append(el('span', { class: 'paused-note' }, ' Paused so you can see the result. Press ▶ Play to watch more.'));
+});
 // Missions 2 and 3 start with the learner's tap: a model name pulses, then the How well? switch.
 T.onStage(st => {
   if (st === 1 && !tested.size) { nameBeckon = true; render(); detail.innerHTML = 'Tap a model’s name, like 🏓 Pong, to test it on all eight tasks.'; }
@@ -374,4 +380,4 @@ loop.start();
 document.addEventListener('visibilitychange', () => { if (document.hidden) loop.stop(); else loop.start(); });
 
 // Test hook for Playwright (harmless).
-window.__general = { pick, testRow, get games() { return games; }, photosTried, setFast: v => { fast = v; } };
+window.__general = { pick, testRow, get games() { return games; }, get snakeOn() { return snakeOn; }, photosTried, setFast: v => { fast = v; } };

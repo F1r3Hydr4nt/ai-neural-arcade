@@ -20,7 +20,7 @@ const T = tutorialPage(17, {
     why: 'Sound is a fast wiggle in the air, thousands of numbers a second, and no network so far could take that in. The trick is to <b>turn sound into a picture</b>, so tools you already know can work on it.',
     steps: [
       ['Sound becomes a picture.', 'A spectrogram shows which pitches are loud at each moment. Every word paints its own shape.'],
-      ['A vision network learns to hear.', 'Level 16’s CNN trains on 1,200 of these word pictures, said by different people, and learns to name six words. You can talk to it.'],
+      ['A vision network learns to hear.', 'Level 16’s CNN (convolutional neural network: it slides small filters across a picture) trains on 1,200 of these word pictures, said by different people, and learns to name six words. You can talk to it.'],
       ['Guess the next note.', 'A small network learns folk jigs the way Level 7 learned names: it sees the last few notes and guesses the next.'],
       ['Write a new tune.', 'Feed its guesses back in, one note at a time, and it plays a jig nobody wrote. Temperature makes it safer or wilder.'],
     ],
@@ -95,6 +95,7 @@ const RING = SR * 4, ring = new Float32Array(RING);
 let wTotal = 0;                 // samples written so far (absolute)
 let clock0 = performance.now(), clockBase = 0, mode = 'idle';   // idle | mic (no demo plays on arrival)
 let playing = null;             // { pcm, start (abs sample index), word, voice, user }
+let wfHold = false;             // a mission just completed: the spectrogram stands still until the next sound
 const at = i => ring[((i % RING) + RING) % RING];
 function copyOut(from, n) { const out = new Float32Array(n); for (let i = 0; i < n; i++) out[i] = from + i >= 0 && from + i < wTotal ? at(from + i) : 0; return out; }
 
@@ -136,7 +137,7 @@ function vad(e, pos) {
 }
 // Keep the stream flowing in time when the microphone is off (silence, or a clip being played).
 function pump() {
-  if (mode === 'mic' && !playing) { clock0 = performance.now(); clockBase = wTotal; return; }
+  if ((mode === 'mic' || wfHold) && !playing) { clock0 = performance.now(); clockBase = wTotal; return; }
   const target = clockBase + Math.floor((performance.now() - clock0) / 1000 * SR);
   if (target - wTotal > SR / 4) { clockBase += target - wTotal - SR / 4; }
   const want = clockBase + Math.floor((performance.now() - clock0) / 1000 * SR) - wTotal;
@@ -186,7 +187,7 @@ async function micOn() {
       micNode = ac.createScriptProcessor(1024, 1, 1); micNode.onaudioprocess = e => onChunk(e.inputBuffer.getChannelData(0).slice());
     }
     src.connect(micNode); micNode.connect(sink);
-    mode = 'mic'; noise = 1e-4; demo = null; started1();
+    mode = 'mic'; noise = 1e-4; demo = null; wfHold = false; started1();
     wfTag('🎙 Live: your microphone', true);
     say.textContent = 'Say a word: bed, bird, cat, dog, house or tree. Try a whistle (a thin bright line) or a hum (low down).';
     toast('Mic on. Say a word!');
@@ -221,6 +222,7 @@ function playClip(c, { user = true, target = 'p1' } = {}) {
   if (!CLIPS) { toast('Voices still loading…'); return; }
   const v = voiceOf[c]; voiceOf[c] = (v + 1) % CLIPS[c].length;
   const pcm = CLIPS[c][v];
+  wfHold = false;
   if (user) {
     started1(); ensureAC();
     const ab = ac.createBuffer(1, pcm.length, SR); ab.copyToChannel(pcm, 0);
@@ -325,6 +327,7 @@ function sayFor(c) {
    Panel 2: train the word recogniser (Level 16's CNN on 32×32 word pictures)
    ===================================================================== */
 const BATCH = 16, LR = 0.003, EVAL_EVERY = 320;
+const REC_PAUSED = 'Mission done. Training is paused so you can see the result. Press ▶ Train to carry on.';
 let cnn, seed = 1, seen = 0, acc = null, best = 0, training = false, accum = 0, order = [], cursor = 0, burst = null;
 const mine = [];                                   // learner's own recordings: { x, y }
 const accPts = [];
@@ -372,7 +375,7 @@ function example() {
 }
 function trainOne() {
   const [x, y] = example(); C.accumulate(cnn, x, y);
-  if (++accum >= BATCH) { C.applyAdam(cnn, accum, LR); accum = 0; seen += BATCH; if (seen % EVAL_EVERY === 0 && !evalList) evalStart(); if (burst) { burst.left -= BATCH; if (burst.left <= 0) { const b = burst; burst = null; if (b.stop) stopTrain(); afterBurst(); } } }
+  if (++accum >= BATCH) { C.applyAdam(cnn, accum, LR); accum = 0; seen += BATCH; if (seen % EVAL_EVERY === 0 && !evalList) evalStart(); if (burst) { burst.left -= BATCH; if (burst.left <= 0) { const b = burst; burst = null; if (b.stop) { stopTrain(); if (done(1)) recNote.textContent = REC_PAUSED; } afterBurst(); } } }
 }
 function stepOnce() { if (!SPECS) return; for (let i = 0; i < BATCH; i++) trainOne(); while (accum) trainOne(); evalStart(); sSeen.set(fmtN(seen)); }
 let evalList = null, evalPos = 0, evalOk = 0;
@@ -388,6 +391,7 @@ function evalChunk(deadline) {
     if (acc > best + 0.05 && acc < REC_GOAL && seen > 0) toast(`New best: ${pct(acc)} of words named right.`, 1600);
     best = Math.max(best, acc);
     recNote.textContent = acc >= REC_GOAL ? 'Trained! Now use Talk to it, just below.' : 'Six words, so random guessing scores about 17%.';
+    if (done(1) && !training) recNote.textContent = REC_PAUSED;
     if (lastPic) recognise(lastPic.pic, lastPic.info, true);
   }
 }
@@ -446,10 +450,12 @@ function teach(c) {
   if (mine.length === 1) mineBox.replaceChildren();
   mineBox.append(el('span', { class: 'chip' }, cv, label(c)));
   if (!SPECS) return;
-  if (acc != null && acc >= REC_GOAL && !done(1)) { toast(top === c ? 'It understood you! Your clip is added too.' : `It misheard, so your “${WORDS[c]}” goes into training.`, 3400); T.complete(1); }
-  else toast(top === c ? `Right! Added your “${WORDS[c]}”. Retraining…` : `Added your “${WORDS[c]}”. Retraining with your voice…`, 2600);
-  burst = { left: 640, stop: !training }; if (!training) { training = true; trainBtn.classList.remove('beckon'); trainBtn.textContent = '⏸ Pause'; trainBtn.classList.add('active'); }
+  const completing = acc != null && acc >= REC_GOAL && !done(1);
+  if (!completing) toast(top === c ? `Right! Added your “${WORDS[c]}”. Retraining…` : `Added your “${WORDS[c]}”. Retraining with your voice…`, 2600);
+  // A short retrain on the new clip; if this completes the mission, training stops when the retrain ends.
+  burst = { left: 640, stop: !training || completing }; if (!training) { training = true; trainBtn.classList.remove('beckon'); trainBtn.textContent = '⏸ Pause'; trainBtn.classList.add('active'); }
   verdict.className = 'verdict'; verdict.textContent = `Retraining with your ${mine.length} clip${mine.length > 1 ? 's' : ''}…`;
+  if (completing) { toast(top === c ? 'It understood you! Your clip is added too.' : `It misheard, so your “${WORDS[c]}” goes into training.`, 3400); T.complete(1); }
 }
 function afterBurst() {
   if (!retest) return;
@@ -609,7 +615,7 @@ T.main.append(T.gate(2, el('section', { class: 'panel' },
       el('div', { class: 'controls' }, makeBtn, realBtn, stopBtn),
       tempS, zoneNote,
       el('ul', { class: 'checks', 'aria-label': 'Mission checklist' }, Object.values(checks)))))));
-T.main.append(el('p', { class: 'credit' }, 'Voices: 1,500 one-second clips of “bed”, “bird”, “cat”, “dog”, “house” and “tree” from Google’s Speech Commands dataset (Warden 2018, CC BY 4.0), each turned into a 32×32 picture by this page’s own code. Tunes: 210 jigs from the Nottingham Music Database (traditional folk tunes, ABC cleaned by Jukedeck). Both models train in your browser; nothing you say leaves your device.'));
+T.main.append(el('p', { class: 'credit' }, 'Voices: 1,500 one-second clips of “bed”, “bird”, “cat”, “dog”, “house” and “tree” from Google’s Speech Commands dataset (Warden 2018, CC BY 4.0), each turned into a 32×32 picture by this page’s own code. Tunes: 210 jigs from the Nottingham Music Database (traditional folk tunes written in ABC, a plain-text music notation, cleaned by Jukedeck). Both models train in your browser; nothing you say leaves your device.'));
 
 function zoneName(v) { return v <= LOW_T ? 'safe' : v >= HIGH_T ? 'wild' : v <= 1.15 ? 'as learned' : 'adventurous'; }
 function paintZone() {
@@ -707,6 +713,22 @@ loop.start();
 clipsReady.then(() => { wfLoading.remove(); }).catch(() => { wfLoading.textContent = 'Could not load the voices. Try reloading.'; });
 specsReady.then(() => { recLoading.remove(); resetCnn(false); }).catch(() => { recLoading.textContent = 'Could not load the recordings. Try reloading.'; });
 
+// When a mission completes, what is running pauses so the finished state stays on screen (owner request):
+// the mic and the scrolling spectrogram, and whichever network is training. A tune just made plays to its end
+// (hearing it is the result). The talk panel still scrolls into view 4 s after the test score hits the goal.
+T.onComplete(i => {
+  const was = [];
+  if (micStream) { micOff(); was.push('mic'); }
+  wfHold = true; level = 0;
+  if (training && burst) { burst.stop = true; was.push('retrain'); }   // a retrain on your clip finishes, then stops
+  else if (training) { stopTrain(); was.push('training'); }
+  if (tTraining) { tStop(); was.push('training'); }
+  const note = `Mission done. ${was.includes('retrain') ? 'Training pauses once it has learned your clip,' : was.includes('training') ? 'Training is paused' : 'Paused'} so you can see the result.`;
+  if (i === 0) say.textContent = `${note} ${micFailed ? 'Tap a word' : 'Tap a word or turn on the mic'} to carry on.`;
+  else if (i === 1) recNote.textContent = was.includes('retrain') ? note : REC_PAUSED;
+  else rollCap.textContent += ` ${note}`;
+});
+
 // Each later mission waits for its ▶ Train: nothing trains on its own; beckon the button when the mission appears.
 T.onStage(s => {
   if (s === 1 && !training) { beckon(trainBtn); recNote.textContent = 'Press ▶ Train to start. Six words, so random guessing scores about 17%.'; }
@@ -715,7 +737,7 @@ T.onStage(s => {
 
 // Harmless test hook for automated checks.
 window.__audio = {
-  get acc() { return acc; }, get seen() { return seen; }, get tHit() { return tHit; }, get mic() { return !!micStream; }, get micWords() { return micWords; },
+  get acc() { return acc; }, get seen() { return seen; }, get tHit() { return tHit; }, get training() { return training; }, get tTraining() { return tTraining; }, get wfHold() { return wfHold; }, get tseen() { return tr.seen; }, get mic() { return !!micStream; }, get micWords() { return micWords; },
   get mine() { return mine.length; }, get level() { return level; }, get mode() { return mode; },
   playClip, teach, recognise: () => lastPic, makeTune, setTemp: v => { tempS.value = v; paintZone(); },
 };

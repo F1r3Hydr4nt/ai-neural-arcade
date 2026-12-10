@@ -110,7 +110,7 @@ T.main.append(el('section', { class: 'panel' },
       el('div', { class: 'peek' },
         el('figure', {}, seesCv, el('figcaption', {}, 'What it sees (14×14)')),
         el('figure', {}, nearCv, el('figcaption', {}, 'Closest training doodle: ', nearLab)))))));
-T.main.append(el('p', { class: 'credit' }, 'Doodles from Google’s Quick, Draw! dataset (CC BY 4.0): 1,000 per category for training and 200 held back for testing. The network: 196 pixel inputs, 0–3 hidden layers of 32 ReLU neurons, 6 softmax outputs, trained with Adam in your browser.'));
+T.main.append(el('p', { class: 'credit' }, 'Doodles from Google’s Quick, Draw! dataset, shared under the CC BY 4.0 licence (Creative Commons Attribution: free to reuse with credit): 1,000 per category for training and 200 held back for testing. The network: 196 pixel inputs, 0–3 hidden layers of 32 ReLU neurons (rectified linear units: each passes on a positive total and outputs 0 for a negative one), 6 softmax outputs, trained with Adam in your browser.'));
 
 /* ---------- Training ---------- */
 function setupTrainIds() {
@@ -131,7 +131,8 @@ function trainBatch() {
   const k = order[(cursor + order.length - 1) % order.length];
   feed.push({ k, g: R.guess(net, X[k]) }); if (feed.length > 12) feed.shift();
 }
-function startTrain() { if (!D) return; trainBtn.classList.remove('beckon'); clearTimeout(flashT); overlay.replaceChildren(); training = true; trainBtn.textContent = '⏸ Pause'; trainBtn.classList.add('active'); }
+let pausedNote = false; // set when a mission completes and pauses training; cleared by the next ▶ Train
+function startTrain() { if (!D) return; pausedNote = false; trainBtn.classList.remove('beckon'); clearTimeout(flashT); overlay.replaceChildren(); training = true; trainBtn.textContent = '⏸ Pause'; trainBtn.classList.add('active'); }
 function stopTrain() { training = false; trainBtn.textContent = '▶ Train'; trainBtn.classList.remove('active'); }
 function resetNet(newSeed) {
   if (newSeed) seed++;
@@ -241,15 +242,15 @@ function predictDrawing(fromStroke) {
     drawDoodle(nearCv.ctx, D.images[nb.k], 0, 0, 2, [246, 241, 231], '#0a0c1c');
     nearLab.textContent = `${pct(Math.max(0, nb.sim))} alike`;
   }
-  const target = targetSeg.index, name = CATEGORIES[top];
+  const target = targetSeg.index, name = CATEGORIES[top], tail = pausedNote ? ' Training is paused so you can see the result.' : '';
   if (seen === 0) { verdict.textContent = 'Untrained: these guesses are random. Press Train first.'; verdict.className = 'verdict'; return; }
   if (T.stage() < 3) { // no target picker yet: just report the guess
-    verdict.innerHTML = `It says <b>${EMOJI[name]} ${name}</b> (${pct(p[top])}).${testAcc != null && testAcc < M1_ACC ? ' Still learning: keep training.' : ''}`; verdict.className = 'verdict';
+    verdict.innerHTML = `It says <b>${EMOJI[name]} ${name}</b> (${pct(p[top])}).${testAcc != null && testAcc < M1_ACC ? ' Still learning: keep training.' : ''}${tail}`; verdict.className = 'verdict';
     if (fromStroke) checkMissions();
     return;
   }
   if (top === target) {
-    verdict.innerHTML = `It says <b>${EMOJI[name]} ${name}</b> (${pct(p[top])}). It never saw your drawing, yet it got it.`; verdict.className = 'verdict good';
+    verdict.innerHTML = `It says <b>${EMOJI[name]} ${name}</b> (${pct(p[top])}). It never saw your drawing, yet it got it.${tail}`; verdict.className = 'verdict good';
     if (fromStroke && seen >= 3000 && fullSet() && !done(3)) { toast(`It recognised your ${name}: a rule learned from examples.`, 3200); T.complete(3); }
   } else {
     verdict.innerHTML = `It says <b>${EMOJI[name]} ${name}</b>, not ${CATEGORIES[target]}. ${testAcc != null && testAcc < M1_ACC ? 'Train longer,' : 'Try bolder, simpler strokes,'} then draw again.`; verdict.className = 'verdict';
@@ -314,4 +315,13 @@ T.onStage(st => {
   if (R.TRAIN_SIZES[sizeIdx] <= 200) { sizeSlider.value = R.TRAIN_SIZES.length - 1; setSize(R.TRAIN_SIZES.length - 1); }
   waitForTrain();
   if (D) { resetNet(true); flash('Network reset. Read mission 3, then press ▶ Train', 2600); }
+});
+// When a mission completes, training pauses at once so the result stays on screen (owner request).
+// Nothing resets; ▶ Train carries on from here.
+T.onComplete(i => {
+  if (!training) return;
+  stopTrain();
+  flash(i === 3 ? 'Paused so you can see the result. ▶ Train keeps going' : 'Paused so you can see the result', 3800);
+  pausedNote = true;
+  if (i === 0 || i === 3) verdict.append(' Training is paused so you can see the result.');
 });

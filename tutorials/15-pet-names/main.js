@@ -27,7 +27,7 @@ const T = tutorialPage(15, {
       html: '<p>Fine-tuning means a little more training on a small, focused dataset: here, 4,378 real pet names.</p><p>Watch the samples drift from story scraps to names.</p>',
       try: 'Switch Start from to Level 13 start (training resumes), and keep training until 7 of 8 samples look like names 🐾.' },
     { concept: 'Reinforcement learning from human feedback', title: 'Your thumbs, its reward',
-      html: '<p>Your thumbs train a small taste model. The name machine then practises pleasing that taste model: names it scores high become more likely.</p><p>That is RLHF, in miniature.</p>',
+      html: '<p>Your thumbs train a small taste model. The name machine then practises pleasing that taste model: names it scores high become more likely.</p><p>That is RLHF (reinforcement learning from human feedback), in miniature.</p>',
       try: 'In Teach it your taste, rate at least 4 names 👍 or 👎, then press Teach it my taste. Do 3 rounds and watch the gallery shift.' },
     { concept: 'Over-optimisation', title: 'Too much of a good thing',
       html: '<p>The taste model is only a rough copy of you. Push hard enough and the machine finds a shortcut it scores highly, so every name converges on one trick.</p><p>Real systems keep a leash on this.</p>',
@@ -103,6 +103,13 @@ const chartBox = el('div', {}, el('p', { class: 'chart-cap' }, `Surprise per let
 const lossChart = new LineChart(chartBox, { series: [{ name: 'Level 13 start', color: ACCENT }, { name: 'Blank start', color: SKY }], yMin: 2, yMax: 5, height: 170, xLabel: 'steps →' });
 const insight1 = el('p', { class: 'insight' }, 'Loading Level 13’s transformer…');
 
+// When a mission completes, training pauses so the finished state stays on screen (owner request).
+function finish(i) {
+  if (done(i)) return;
+  setTraining(false); paintRun?.();
+  T.complete(i);
+  insight1.innerHTML = '<b>Mission done.</b> Training is paused so you can look at the result.';
+}
 function setTraining(on) {
   training = on && !!base; if (training) trainBtn.classList.remove('beckon');
   trainBtn.textContent = training ? '❚❚ Pause' : '▶ Train';
@@ -148,11 +155,11 @@ function checkMissions() {
   // Pretraining: the blank brain has trained past the point where the Level 13 brain hit the target, and was still worse there.
   if (!done(0) && A.hitAt && B.step >= A.hitAt + 20) {
     const at = Math.min(B.curve.length - 1, Math.floor(A.hitAt / 2) - 1), bv = B.curve[at], av = A.curve[at];
-    if (bv > av + 0.1) { T.complete(0); setTimeout(() => toast(`At step ${A.hitAt}: Level 13 start ${av.toFixed(2)}, blank ${bv.toFixed(2)}. Pretraining is a head start.`, 4200), 2600); }
+    if (bv > av + 0.1) { finish(0); setTimeout(() => toast(`At step ${A.hitAt}: Level 13 start ${av.toFixed(2)}, blank ${bv.toFixed(2)}. Pretraining is a head start.`, 4200), 2600); }
   }
   // Fine-tuning: the Level 13 brain's samples now mostly look like names. Only once mission 2 is showing, and
   // only counting samples drawn after the learner resumed training (all 8 are fresh: 8 steps past the pause).
-  if (!done(1) && m1From != null && active === 0 && A.step >= Math.max(30, m1From + BATCH) && A.samples.filter(looksName).length >= 7) T.complete(1);
+  if (!done(1) && m1From != null && active === 0 && A.step >= Math.max(30, m1From + BATCH) && A.samples.filter(looksName).length >= 7) finish(1);
   if (!rl && A.step >= UNLOCK) unlockRL();
   else if (!rl) lockNote.textContent = `Unlocks when the Level 13 brain has fine-tuned ${UNLOCK} steps (${A.step}/${UNLOCK}). Keep it training above.`;
 }
@@ -334,8 +341,14 @@ T.onStage(s => {
     setTraining(false); m1From = runs.length ? runs[0].step : 0; beckon(startSeg);
     if (runs.length) { paintRun(); insight1.innerHTML = 'Training paused. Read mission 2, then switch <b>Start from</b> to Level 13 start.'; }
   }
+  if (s === 2 && !rl && base) unlockRL();   // training is paused after mission 2, so open the taste panel now
   if (s === 2 && rl && !rl.busy) beckon(rateBox);
   if (s === 3) beckon(pushBtn);
+});
+
+// Missions 3 and 4 finish in the taste panels, but ▶ Train above may have been restarted: pause it too.
+T.onComplete(i => {
+  if (i >= 2 && training) { setTraining(false); paintRun(); insight1.innerHTML = '<b>Mission done.</b> Training is paused so you can look at the result.'; }
 });
 
 window.__pets = { P, get runs() { return runs; }, get rl() { return rl; }, get active() { return active; }, get training() { return training; }, get jobs() { return jobs.length; }, get variety() { return lastVar; }, setTraining, switchRun };

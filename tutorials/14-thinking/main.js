@@ -320,6 +320,15 @@ T.main.append(el('p', { class: 'credit' }, 'The transformer has the same design 
 })();
 // The budget panel waits for ▶ Test this budget (or the slider) when mission 2 begins; nothing tests on its own.
 T.onStage(s => { if (s === 1) beckon(runBtn); });
+// When a mission completes, nothing keeps writing or testing (owner request): the sum on the paper jumps to its
+// finished answer, and a budget test still queued from the slider is called off.
+T.onComplete(i => {
+  if (demo && !demo.done) { demoLoop.stop(); demo.run(); drawDemo(); }
+  clearTimeout(debounce);
+  if (running2) { running2.job.cancelled = true; running2 = null; prog.firstChild.style.width = '0%'; paintStats(); drawPlot(); }
+  const note = 'Mission done. Nothing is running now, so you can look at the result.';
+  if (i === 0) barsCap.textContent = note; else insight.append(' ', el('b', {}, note));
+});
 document.addEventListener('visibilitychange', () => { if (document.hidden) { demoLoop.stop(); } else if (demo && !demo.done && demoArmed) demoLoop.start(); });
 
-window.__think = { get M() { return M; }, K, H2H, POINTS, get demo() { return demo; }, get jobs() { return jobs.length; }, set budget(v) { budgetSlider.value = v; budget = v; drawPlot(); queueRun(); } };
+window.__think = { get M() { return M; }, K, H2H, POINTS, get demo() { return demo; }, get jobs() { return jobs.length; }, get demoRunning() { return demoLoop.running; }, set budget(v) { budgetSlider.value = v; budget = v; drawPlot(); queueRun(); } };

@@ -490,10 +490,16 @@ T.onStage(s => {
   if (s === 3) { unbeckon(clueToggles.feathers); beckon(sStepBtn); }
   afterChange();   // refresh hints, and redraw the web at its real width once it is on screen
 });
+// Pause on mission complete (owner request): ▶ Run's timed steps and Sudoku ▶ Auto stop, so the result stays put.
+T.onComplete(() => {
+  const was = autoplay || sudoAuto;
+  stopAuto(); setSudoAuto(false);
+  if (was) lastFact.append(el('span', { class: 'muted' }, ' Paused so you can see the result.'));
+});
 loop.start();
 document.addEventListener('visibilitychange', () => { if (document.hidden) loop.stop(); else loop.start(); });
 
 window.__whod = {
   get status() { return cs.status; }, get thief() { return L.thiefOf(cs); }, get steps() { return cs.order.length; },
-  get solved() { return L.solvedBoard(board); }, get crossed() { return board.crossed; }, get lost() { return lost.slice(); },
+  get solved() { return L.solvedBoard(board); }, get running() { return autoplay || sudoAuto; }, get crossed() { return board.crossed; }, get lost() { return lost.slice(); },
 };

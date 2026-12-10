@@ -81,6 +81,7 @@ const meterFill = el('span', { class: 'mfill' });
 const meterVal = el('span', { class: 'mval', 'aria-live': 'polite' });
 const pushes = el('p', { class: 'pushes' });
 const typedGoal = el('p', { class: 'goal-line' });
+const revPaused = el('p', { class: 'muted small', 'aria-live': 'polite', hidden: true }, 'Mission done. Training is paused so you can see the result. Press ▶ Train to carry on.');
 const sStudied = stat('Reviews studied', '0'), sAcc = stat('Test score', '–'), sWords = stat('Words it knows', VOCAB.length.toLocaleString('en'));
 sAcc.title = 'How many of 300 reviews it never trained on it labels right (happy or grumpy).';
 const revTrainBtn = button('▶ Train', () => (revTraining ? stopRev() : startRev()));
@@ -96,7 +97,7 @@ T.main.append(el('section', { class: 'panel' },
       reviewBox,
       el('div', { class: 'meter', role: 'img', 'aria-label': 'Mood meter from grumpy to happy' },
         el('span', { class: 'end neg' }, '😠 grumpy'), el('span', { class: 'track' }, meterFill, needle), el('span', { class: 'end pos' }, 'happy 😀')),
-      meterVal, shaded, pushes, typedGoal),
+      meterVal, shaded, pushes, typedGoal, revPaused),
     el('div', { class: 'col' },
       el('div', { class: 'stat-row' }, sStudied, sAcc, sWords),
       el('div', { class: 'controls' }, revTrainBtn, revResetBtn),
@@ -107,7 +108,7 @@ accChart.push(50);
 
 let userTyped = false, typedPos = false, typedNeg = false;
 function resetRev() { W = new Float32Array(VOCAB.length); B = 0; epoch = 0; acc = null; accPts = [50]; accChart.set(0, accPts); sStudied.set('0'); sAcc.set('–'); readReview(); }
-function startRev() { revTrainBtn.classList.remove('beckon'); if (epoch >= EPOCHS) resetRev(); revTraining = true; revTrainBtn.textContent = '⏸ Pause'; revTrainBtn.classList.add('active'); }
+function startRev() { revTrainBtn.classList.remove('beckon'); revPaused.hidden = true; if (epoch >= EPOCHS) resetRev(); revTraining = true; revTrainBtn.textContent = '⏸ Pause'; revTrainBtn.classList.add('active'); }
 function stopRev() { revTraining = false; revTrainBtn.textContent = '▶ Train'; revTrainBtn.classList.remove('active'); }
 function tickRev(dt) {
   if (!revTraining) return;
@@ -535,7 +536,7 @@ T.main.append(T.gate(4, el('section', { class: 'panel' },
   el('div', { class: 'controls' }, qNext, el('span', { class: 'spacer' }), qDots),
   el('div', { class: 'chips-head' }, el('span', { class: 'note' }, 'The model scores each ending by how likely its letters are after the question.'), qCount))));
 
-T.main.append(el('p', { class: 'credit' }, 'Reviews: “Sentiment Labelled Sentences” (Kotzias et al. 2015, UCI, CC BY 4.0). Word vectors: GloVe 6B 50d (Pennington, Socher & Manning 2014, Public Domain Dedication and License). Stories: TinyStories (Eldan & Li 2023, CDLA-Sharing-1.0). The transformer was trained offline for about 20 minutes on 18 million letters of those stories; your browser only runs it.'));
+T.main.append(el('p', { class: 'credit' }, 'Reviews: “Sentiment Labelled Sentences” (Kotzias et al. 2015, UCI Machine Learning Repository, CC BY 4.0). Word vectors: GloVe (Global Vectors), the 50-number version learned from 6 billion words (Pennington, Socher & Manning 2014, Public Domain Dedication and License). Stories: TinyStories (Eldan & Li 2023, CDLA-Sharing-1.0). The transformer was trained offline for about 20 minutes on 18 million letters of those stories; your browser only runs it.'));
 
 function paintQuiz() {
   const k = qOrder[qi], [q, good, bad] = QUIZ[k], swap = (k * 7) % 2 === 1;
@@ -589,6 +590,12 @@ LM.fetchModel(new URL('model.json', import.meta.url)).then(m => {
   startWrite(); while (writing) writeLetter(); unbeckon(writeBtn); // mission 4 beckons the opening box first, then ✍️ Write
 }).catch(() => { storyText.textContent = 'Could not load the transformer. Check your connection and reload.'; });
 
+// When a mission completes, anything still running pauses so the finished state stays on screen (owner request).
+T.onComplete(i => {
+  if (i === 0 && revTraining) { stopRev(); revPaused.hidden = false; }
+  if (writing) stopWrite();
+});
+
 // Each mission waits for the learner's own first move: beckon the control it starts with.
 T.onStage(s => {
   if (s === 1) beckon(mapWrap);
@@ -598,7 +605,7 @@ T.onStage(s => {
 });
 
 window.__lang = {
-  get acc() { return acc; }, get epoch() { return epoch; }, get model() { return !!model; }, get writing() { return writing; },
+  get acc() { return acc; }, get epoch() { return epoch; }, get revTraining() { return revTraining; }, get model() { return !!model; }, get writing() { return writing; },
   get text() { return model ? LM.decode(model, ids) : ''; }, get picks() { return picks.map(p => p == null ? null : WORDS[p].w); },
   get result() { return result ? WORDS[result.top[0][0]].w : null; }, quiz: () => QUIZ.map((_, k) => ({ k, q: QUIZ[k][0], ...scoreQ(k) })),
   pickWord: w => pick(wIdx.get(w)), starter, wordCount: () => wordEls.length, tapWord,

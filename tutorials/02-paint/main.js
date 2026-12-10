@@ -421,4 +421,11 @@ T.onStage(st => {
   if (st === 3) { zone.low = zone.high = 0; zoneText(); beckon(resetBtn); if (arrived) flash('Paused. Press Reset to start fresh', 2600); }
 });
 arrived = true;
+// When a mission completes, training pauses at once so the finished painting stays on screen (owner request).
+// Nothing resets; ▶ Train carries on from here.
+T.onComplete(i => {
+  if (!training) return;
+  stopTrain();
+  flash(i === 3 ? 'Paused so you can see the result. ▶ Train keeps going' : 'Paused so you can see the result', 3800);
+});
 window.__paint = { get ev() { return ev; }, get steps() { return steps; }, get hidden() { return hidden; }, get lr() { return lr; }, get zone() { return zone; }, get stage() { return stage; }, get training() { return training; }, get wobble() { return sWobble.textContent; } };

@@ -155,7 +155,7 @@ T.main.append(T.gate(3, el('section', { class: 'panel' },
   el('div', { class: 'controls', style: { marginTop: '10px' } }, newRivalBtn))));
 const duelChart = new LineChart(duelBox, { series: [{ name: `${NAMES[0]} (plain)`, color: ACCENT }, { name: `${NAMES[1]} (striped)`, color: RIVAL }], yMin: 0, height: 130, maxPoints: 300, xLabel: 'rounds →' });
 duelChart.push([0, 0]);
-T.main.append(el('p', { class: 'credit' }, 'How it learns: Q-learning with a table of 1,024 situations × 3 moves (turn left, straight, turn right). A situation is 10 yes/no facts: danger ahead/left/right, heading, which way the food is, and whether the rival is nearer to it. All in your browser, no network needed.'));
+T.main.append(el('p', { class: 'credit' }, 'How it learns: Q-learning (the Q stands for the “quality” score of each move) with a table of 1,024 situations × 3 moves (turn left, straight, turn right). A situation is 10 yes/no facts: danger ahead/left/right, heading, which way the food is, and whether the rival is nearer to it. All in your browser, no network needed.'));
 
 /* =====================================================================
    Game loop
@@ -462,11 +462,12 @@ const loop = new Loop(dt => {
   const t0 = performance.now();
   if (pauseT > 0) pauseT -= dt;
   if (training && pauseT <= 0) {
-    if (RATES[speed] === Infinity) { while (performance.now() - t0 < 9) moveOnce(); }
+    // `training` is re-checked each move: a mission that completes mid-frame pauses at once.
+    if (RATES[speed] === Infinity) { while (training && performance.now() - t0 < 9) moveOnce(); }
     else {
       acc += dt * RATES[speed];
       let n = Math.min(400, Math.floor(acc)); acc -= n;
-      while (n-- > 0 && pauseT <= 0) moveOnce();
+      while (n-- > 0 && training && pauseT <= 0) moveOnce();
       if (pauseT > 0) acc = 0;
     }
   }
@@ -483,12 +484,12 @@ loop.start(); beckonTrain();    // no auto-start: the learner presses Train to b
 // Each later mission starts with the learner's own press: the arena pauses when it appears.
 T.onStage(st => {
   if (st < 1 || st > 3) return;
-  const was = training; stopTrain();
+  stopTrain();
   if (st === 1 && !lastReplay) return;   // a returning learner has no game to replay yet: ▶ Train (pulsing) comes first
   unbeckon(trainBtn); unbeckon(replayBtn); unbeckon(epsS);
   if (st === 1) {
     beckon(replayBtn); replayCap.textContent = 'Press ⏪ Replay last game to watch where the credit goes.';
-    if (was) overlay.textContent = 'Paused: read mission 2';
+    overlay.textContent = 'Paused: read mission 2';
   }
   if (st === 2) {
     zeroCount = 0; wildCount = 0; zeroAvg = []; freshZero = false; stuckToast = wildToast = false; paintZone();   // counted from this mission on
@@ -496,10 +497,17 @@ T.onStage(st => {
   }
   if (st === 3) { beckon(rivalSwitch); overlay.textContent = 'Paused: flip the Rival snake switch'; duelNote.textContent = 'Flip the Rival snake switch on to start a duel. It takes you back up to the arena.'; }
 });
+// Pause on mission complete (owner request): the arena stops so the finished result stays on screen,
+// and a credit replay holds on the food that completed mission 2.
+T.onComplete(i => {
+  if (training) { stopTrain(); overlay.textContent = 'Paused so you can see the result'; }
+  if (i === 3) duelNote.textContent = 'Paused so you can see the result. Press ▶ Train to keep them going: neither snake’s best move stays put for long.';
+  if (i === 1 && rp && !rp.stop) { rp.hold = Infinity; replayCap.append(' Paused here so you can see the credit. Press Next food ⏭ to carry on.'); }
+});
 document.addEventListener('visibilitychange', () => { if (document.hidden) loop.stop(); else loop.start(); });
 
 window.__snake = {
   get attempts() { return attempts; }, get avg10() { return avg(soloScores.slice(-10)); }, get best() { return best; },
   get zero() { return zeroCount; }, get wild() { return wildCount; }, get duel() { return duel.rounds; }, get met() { return S.discovered(agents[0]); },
-  get test() { return sTest.querySelector('.v').textContent; }, setSpeed: i => speedSeg.set(i, true),
+  get test() { return sTest.querySelector('.v').textContent; }, get training() { return training; }, get replay() { return rp ? rp.i : -1; }, setSpeed: i => speedSeg.set(i, true),
 };

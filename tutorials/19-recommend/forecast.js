@@ -7,7 +7,7 @@ import { rng } from '../../assets/js/nn.js';
 
 export const SERIES = {
   co2: { name: 'CO₂ in the air', short: 'CO₂', unit: 'ppm', period: 12, lags: [1, 2, 3], log: false, drift: false, dec: 1, hide: 72,
-         blurb: 'Monthly carbon dioxide measured on Mauna Loa, Hawaii, since 2000.' },
+         blurb: 'Monthly carbon dioxide (CO₂) measured on Mauna Loa, Hawaii, since 2000, in ppm (parts per million).' },
   air: { name: 'Airline passengers', short: 'Flyers', unit: 'k', period: 12, lags: [1, 2, 3], log: true, dec: 0, hide: 24,
          blurb: 'Monthly airline passengers (thousands), 1949 to 1960.' },
   temp: { name: 'World temperature', short: 'Temp', unit: '°C', period: 1, lags: [1, 2, 3], log: false, dec: 2, hide: 27,

@@ -341,6 +341,12 @@ T.onStage(st => {
   }
   if (st === 2) { if (training) stopTrain(); unbeckon(inventBtn); if ((hit ?? 0) < TRAINED) return; beckon(tempS); zoneNote.textContent = `Drag the Temperature slider to ${SAFE_T} or below, then press Invent 10.`; }
 });
+// Pause on mission complete (owner request): training stops so the finished result stays on screen.
+T.onComplete(() => {
+  if (!training) return;
+  stopTrain();
+  verdict.textContent = 'Mission done. Training is paused so you can see the result. Press ▶ Train to teach it more.';
+});
 document.addEventListener('visibilitychange', () => { if (document.hidden) loop.stop(); else loop.start(); });
 
 window.__dino = {

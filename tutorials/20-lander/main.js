@@ -159,7 +159,7 @@ function holdBtn(label, big, k) {
 const bL = holdBtn('Left', '◀', 'left'), bU = holdBtn('Burn', '▲', 'up'), bR = holdBtn('Right', '▶', 'right');
 const HB = { left: bL, up: bU, right: bR };
 function press(k, on) {
-  if (on && !launched) launch();
+  if (on && (!launched || held)) launch();
   if (on && pilot !== 'hand' && !flight.done) setPilot('hand', true);
   keys[k] = on; HB[k].classList.toggle('on', on);
 }
@@ -172,7 +172,17 @@ const newBtn = button('New flight', () => newFlight(), 'ghost small');
 let launched = false;
 const launchBtn = button('▶ Launch', () => launch());
 launchBtn.classList.add('beckon'); newBtn.hidden = true;
-function launch() { if (launched) return; launched = true; launchBtn.hidden = true; newBtn.hidden = false; }
+function launch() {
+  if (held) { held = false; launchBtn.hidden = true; newBtn.hidden = false; if (flight.done) newFlight(); return; }
+  if (launched) return; launched = true; launchBtn.classList.remove('beckon'); launchBtn.hidden = true; newBtn.hidden = false;
+}
+// When a mission completes, mission control holds still so the result stays on screen (owner request).
+let held = false;
+function holdFlight() {
+  if (!launched || held) return;
+  held = true; for (const k in keys) press(k, false);
+  launchBtn.textContent = flight.done ? '▶ Fly again' : '▶ Resume'; launchBtn.hidden = false; newBtn.hidden = true;
+}
 
 T.main.append(el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'Mission control'), el('span', { class: 'pill', id: 'worldPill' }, worldName(real))),
@@ -199,7 +209,7 @@ function setPilot(p, user) {
   if (p === pilot) return;
   const was = pilot; pilot = p; pilotSeg.set(PILOTS.indexOf(p));
   if (was === 'hand' && p !== 'hand' && !flight.done && user) { handedOver = true; for (const k in keys) press(k, false); toast(p === 'auto' ? 'Autopilot has control. Watch it correct.' : 'The learner has control.'); }
-  if (flight.done) newFlight();
+  if (held) launch(); else if (flight.done) newFlight();
   handBtn.hidden = p !== 'hand';
   paintWho();
 }
@@ -214,7 +224,7 @@ function control(f) {
   return L.act(learner.net, f).a;
 }
 function tickFlight(dt) {
-  if (!launched) return;
+  if (!launched || held) return;
   if (flight.done) {
     endT -= dt;
     if (endT <= 0) newFlight();
@@ -255,8 +265,11 @@ function drawFlight() {
   if (!(f.done && f.result !== 'landed' && f.result !== 'missed' && boom.length)) drawLander(g, f);
   for (const b of boom) { g.fillStyle = Math.random() < 0.5 ? AMBER : PINK; g.globalAlpha = Math.min(1, b.t * 1.5); g.fillRect(b.x - 2, b.y - 2, 4, 4); }
   g.globalAlpha = 1;
-  if (!launched || (!f.done && f.t < 2.5 && pilot === 'hand' && handTime === 0)) {
-    g.font = `600 ${Math.round(20 * Math.min(1.5, kOf(cv)))}px "Fredoka", sans-serif`; g.textAlign = 'center'; g.fillStyle = INK; g.fillText(launched ? 'Hold ▲ Burn to slow down' : 'Press ▶ Launch to start', CW / 2, 150); g.textAlign = 'left';
+  if (!launched || held || (!f.done && f.t < 2.5 && pilot === 'hand' && handTime === 0)) {
+    g.font = `600 ${Math.round(20 * Math.min(1.5, kOf(cv)))}px "Fredoka", sans-serif`; g.textAlign = 'center'; g.fillStyle = INK;
+    const lines = held ? ['Paused so you can see the result.', `Press ${launchBtn.textContent} to go on.`] : [launched ? 'Hold ▲ Burn to slow down' : 'Press ▶ Launch to start'];
+    const k = Math.min(1.5, kOf(cv)), y0 = held && f.done ? 175 + 50 * k : 150; // below the Touchdown banner
+    lines.forEach((t, i) => g.fillText(t, CW / 2, y0 + i * 30 * k)); g.textAlign = 'left';
   }
   if (f.done) {
     const txt = { landed: `Touchdown! ${(-f.vy).toFixed(1)} m/s ✓`, missed: 'Soft, but off the pad', crashed: `Crashed at ${f.impact.toFixed(1)} m/s`, lost: 'Lost in space', timeout: 'Out of time' }[f.result];
@@ -396,7 +409,7 @@ T.main.append(T.gate(2, el('section', { class: 'panel' },
       el('div', { class: 'controls' }, retrainBtn, moonBtn),
       realCap,
       el('p', { class: 'note', style: { margin: 0 } }, 'Mission control (top) also flies in this world. Switch the pilot to 🧠 Learner to watch one flight up close.'))))));
-T.main.append(el('p', { class: 'credit' }, 'How it learns: a neural network with 4 inputs (where the pad is, height, sideways and falling speed), 16 hidden neurons and 2 outputs (engine and side push). Policy-gradient learning (REINFORCE): 12 wobbly flights per round, then each throttle wobble is nudged up or down by how much better than average its flight scored. All in your browser.'));
+T.main.append(el('p', { class: 'credit' }, 'How it learns: a neural network with 4 inputs (where the pad is, height, sideways and falling speed), 16 hidden neurons and 2 outputs (engine and side push). Policy-gradient learning (the classic method called REINFORCE): 12 wobbly flights per round, then each throttle wobble is nudged up or down by how much better than average its flight scored. All in your browser.'));
 
 let realPaths = [], realProg = 1, realT = 0, realDirty = true, realAnimate = false, realEval = null, trainEval = null;
 function worldChanged() {
@@ -463,6 +476,11 @@ newFlight(); paintWho(); runReal(); drawTrain();
 trainBtn.classList.add('beckon'); // panel 2 waits for ▶ Train too
 // Mission 3 begins with the learner's own slider move: practice pauses when it appears, so nothing changes
 // until they drag Gravity or Wind.
+// When a mission completes, everything that runs pauses: practice and the flight in mission control.
+T.onComplete(() => {
+  holdFlight();
+  if (training) { stopTrain(); trainCap.innerHTML += ' <b>Practice paused</b> so you can see the result. Press ▶ Keep training to go on.'; }
+});
 T.onStage(st => {
   if (st === 1 && !training) beckon(trainBtn);
   if (st === 2) {

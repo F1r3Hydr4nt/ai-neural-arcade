@@ -102,10 +102,15 @@ export function slider({ label, min = 0, max = 1, step = 0.01, value = 0.5, form
   const input = el('input', { type: 'range', id, min, max, step, value });
   const out = el('output', { for: id });
   const wrap = el('div', { class: 'slider' }, el('label', { for: id }, label), out, input);
+  // The coloured fill follows the thumb. It reads min/max live (some levels change them later) and repaints
+  // whenever code sets input.value directly, not only on the learner's drag.
   const paint = () => {
-    const v = +input.value; out.textContent = format(v);
-    input.style.setProperty('--fill', `${((v - min) / (max - min)) * 100}%`);
+    const v = +input.value, lo = +input.min, hi = +input.max; out.textContent = format(v);
+    input.style.setProperty('--fill', `${hi > lo ? Math.max(0, Math.min(1, (v - lo) / (hi - lo))) * 100 : 0}%`);
   };
+  const proto = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  Object.defineProperty(input, 'value', { get() { return proto.get.call(this); }, set(v) { proto.set.call(this, v); paint(); }, configurable: true });
+  new MutationObserver(paint).observe(input, { attributes: true, attributeFilter: ['min', 'max'] });
   input.addEventListener('input', () => { paint(); oninput(+input.value); });
   paint();
   Object.defineProperty(wrap, 'value', { get: () => +input.value, set: v => { input.value = v; paint(); } });
@@ -217,6 +222,7 @@ export class Loop {
 //   mission i so the learner only sees them when that mission starts. Mission 0's controls need no gate.
 // T.onStage(fn) calls fn(stage) now and whenever the stage changes. stage = index of the current
 //   mission (missions.length once all are done).
+// T.onComplete(fn) calls fn(i) the moment mission i completes (use it to pause whatever is running).
 // T.stage() returns the current stage. T.show(el) scrolls an element into view (e.g. back to the game).
 // complete(i) for a mission not reached yet is ignored: every mission must be done after it appears,
 //   so the learner always takes the step that starts it (owner rule).
@@ -280,7 +286,7 @@ export function tutorialPage(n, { missions = [], intro = '', setup = null } = {}
   function inView(e) { const r = e.getBoundingClientRect(); return r.top >= 60 && r.bottom <= innerHeight - 70; }
   function pulse(e) { e.classList.remove('just-revealed'); void e.offsetWidth; e.classList.add('just-revealed'); }
 
-  let stage = -1; const gates = [], stageFns = [];
+  let stage = -1; const gates = [], stageFns = [], completeFns = [];
   const ADVANCE_DELAY = 4000; let advanceT;
   const firstOpen = () => { const k = missionEls.findIndex(m => !m.classList.contains('done')); return k < 0 ? missions.length : k; };
 
@@ -313,6 +319,7 @@ export function tutorialPage(n, { missions = [], intro = '', setup = null } = {}
     const m = missionEls[i]; if (!m || m.classList.contains('done')) return;
     if (i > stage) return; // not reached yet: it must be done after it appears
     m.classList.add('done'); const st = markMission(n, i); paintMeter(); paintSeries();
+    completeFns.forEach(fn => { try { fn(i); } catch (e) { console.warn(e); } });   // e.g. pause training so the result stays on screen
     m.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.03)' }, { transform: 'scale(1)' }], { duration: 400, easing: 'ease-out' });
     if (st.complete) { toast(`🏆 Level ${n} complete! On to the next one.`, 3500); confetti(); play('level'); }
     else { toast(`✓ Mission done: ${missions[i].concept}`); play('complete'); }
@@ -322,7 +329,7 @@ export function tutorialPage(n, { missions = [], intro = '', setup = null } = {}
   }
   paintMeter(); paintSeries();
   applyStage(true);
-  return { tut: t, part, main, side, wrap, complete, gate, onStage, show, stage: () => stage, focus: () => {}, missions: missionEls };
+  return { tut: t, part, main, side, wrap, complete, gate, onStage, onComplete: fn => completeFns.push(fn), show, stage: () => stage, focus: () => {}, missions: missionEls };
 }
 
 /* ---------- Celebration ---------- */

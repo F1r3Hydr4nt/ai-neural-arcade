@@ -21,7 +21,7 @@ const T = tutorialPage(1, {
       try: 'The sliders are back at the start. Press Step (or ▶ Train) until disagreements are 3% or less.' },
     { concept: 'Training versus inference', title: 'Hand over the paddle',
       html: '<p><b>Training</b> changes the sliders. <b>Inference</b> just uses them. Flip the switch to freeze the sliders and let the neuron play for real.</p>',
-      try: 'Flip the Play live switch on, then watch for a rally of 5 returns.' },
+      try: 'Press ▶ Train until disagreements are 2 or fewer, then flip the Play live switch on. Watch for a rally of 5 returns.' },
   ],
 });
 
@@ -82,16 +82,19 @@ T.main.append(el('section', { class: 'panel' },
         el('span', {}, el('i', { style: { color: MINT, opacity: 0.6 } }, '■'), el('i', { style: { color: PINK, opacity: 0.6 } }, '■'), ' shading: where the neuron would move down / up')))))));
 
 /* ---------- Gradient descent panel ---------- */
-const stepBtn = button('Step', () => { stopTrain(); gdStep(); });
+const stepBtn = button('Step', () => { stopTrain(); gdPaused.hidden = true; gdStep(); });
 const trainBtn = button('▶ Train', () => (training ? stopTrain() : startTrain()), 'ghost');
 const resetBtn = button('Reset sliders', resetDials, 'ghost');
 const sSteps = stat('Steps', '0'), sLoss = stat('Loss', '–');
 const nudge = el('p', { class: 'nudge', 'aria-live': 'polite' });
+const gdPaused = el('p', { class: 'note', hidden: true, 'aria-live': 'polite', style: { margin: '6px 0 0' } });
+const gdSay = msg => { gdPaused.textContent = msg; gdPaused.hidden = false; };
 const chartBox = el('div');
 T.main.append(T.gate(2, el('section', { class: 'panel' },
   el('h3', {}, 'Gradient descent'),
   el('p', { class: 'note' }, 'Loss is a smooth version of the error: it also counts how confident the wrong answers were. Lower is better.'),
   el('div', { class: 'controls' }, stepBtn, trainBtn, resetBtn),
+  gdPaused,
   nudge,
   el('div', { class: 'stat-row', style: { margin: '8px 0 12px' } }, sSteps, sLoss),
   chartBox)));
@@ -128,9 +131,13 @@ function gdStep() {
     if (!T.missions[2].classList.contains('done')) toast(`Down to ${ev.wrong} disagreements after ${steps} steps!`);
     T.complete(2);
   }
+  // Mission 4: a neuron that only just met mission 3's goal rallies poorly, so the learner trains it a little
+  // further first. Once it is sharp, training pauses and the Play live switch takes over.
+  if (T.stage() === 3 && !sharpCued && ev.wrong <= SHARP) { sharpCued = true; stopTrain(); beckon(liveSwitch); gdSay(`✓ Sharp enough: ${ev.wrong} disagreements. Training paused. Now flip the Play live switch below.`); }
 }
+const SHARP = 2; let sharpCued = false;
 let trainAcc = 0;
-function startTrain() { if (live) return; training = true; trainBtn.textContent = '⏸ Pause'; trainBtn.classList.add('active'); }
+function startTrain() { if (live) return; gdPaused.hidden = true; training = true; trainBtn.textContent = '⏸ Pause'; trainBtn.classList.add('active'); }
 function stopTrain() { training = false; trainBtn.textContent = '▶ Train'; trainBtn.classList.remove('active'); }
 function resetDials() { stopTrain(); w = START.slice(); steps = 0; firstLoss = null; sSteps.set('0'); chart.reset(); setDials(); refresh(); chart.push(ev.loss); }
 
@@ -148,14 +155,14 @@ function setLive(on) {
   refresh();
 }
 let overlayT;
-function playCourt() { playing = true; playBtn.classList.remove('beckon'); playBtn.textContent = '⏸ Pause'; playBtn.classList.add('active'); if (overlay.textContent.startsWith('Press')) overlay.textContent = ''; }
+function playCourt() { playing = true; playBtn.classList.remove('beckon'); playBtn.textContent = '⏸ Pause'; playBtn.classList.add('active'); if (/^(Press|Paused)/.test(overlay.textContent)) overlay.textContent = ''; }
 function pauseCourt() { playing = false; playBtn.textContent = '▶ Play'; playBtn.classList.remove('active'); }
 function showOverlay(msg, ms = 1100) { overlay.textContent = msg; clearTimeout(overlayT); overlayT = setTimeout(() => { overlay.textContent = ''; }, ms); }
 
 /* ---------- Game loop ---------- */
 const loop = new Loop(dt => {
   // Training runs in small time-boxed chunks: ~10 steps per second so the dials visibly move.
-  if (training) { trainAcc += dt; while (trainAcc > 0.1) { trainAcc -= 0.1; gdStep(); } if (steps >= 400) stopTrain(); }
+  if (training) { trainAcc += dt; while (training && trainAcc > 0.1) { trainAcc -= 0.1; gdStep(); } if (steps >= 400) stopTrain(); }
 
   const z = neuron(ball, neuronY), p = P.sigmoid(z);
   if (!playing) { drawCourt(p); return; } // court waits for ▶ Play: a still first frame
@@ -263,8 +270,19 @@ const later = (msg, ms = 2600) => { if (arrived) setTimeout(() => toast(msg, 300
 T.onStage(st => {
   if (st === 1) { resetDials(); dials.forEach(beckon); later('Sliders reset to the start. Drag them and watch the error count.'); }
   if (st === 2) { resetDials(); beckon(stepBtn); later('Sliders reset to the start. Press Step to let maths move them.'); }
-  if (st === 3) beckon(liveSwitch);
+  if (st === 3) {
+    if (ev.wrong <= SHARP) { sharpCued = true; beckon(liveSwitch); }
+    else { beckon(trainBtn); later('Press ▶ Train to sharpen the neuron, then flip the Play live switch.'); }
+  }
 });
 arrived = true;
+// When a mission completes, the court and training pause at once, so the finished state stays on
+// screen (owner request). Nothing resets; ▶ Play / ▶ Train carry on from here.
+T.onComplete(i => {
+  const wasPlaying = playing, wasTraining = training;
+  stopTrain(); pauseCourt();
+  if (wasPlaying) { clearTimeout(overlayT); overlay.textContent = i === 3 ? 'Paused so you can see the result. ▶ Play keeps going' : 'Paused so you can see the result'; }
+  if (wasTraining || i === 2) gdSay('⏸ Mission done. Training is paused so you can see the result.');
+});
 // Test hook (harmless for learners): lets automated checks read the state.
 window.__pong = { get w() { return w; }, get ev() { return ev; }, get steps() { return steps; }, get training() { return training; }, get live() { return live; }, get playing() { return playing; }, get rally() { return rally; }, get streak() { return streak; } };

@@ -376,6 +376,13 @@ function drawPlot() {
    ===================================================================== */
 resetNet(1);
 trainBtn.classList.add('beckon'); // no auto-start: the sky and training wait for ▶ Train
+// When a mission completes, training pauses so the result stays put (owner request). The sky keeps turning:
+// it shows what the paused network predicts, and nothing in it learns.
+T.onComplete(() => {
+  if (!training) return;
+  stopTrain();
+  skyCap.innerHTML += ' <b>Training paused</b> so you can see the result. Press ▶ Keep training to go on.';
+});
 // Missions 2 and 3 start with the learner's own press or drag: the search waits for its button, the wobble for its slider.
 T.onStage(st => {
   if (st === 1 && !searched && !searching) beckon(searchBtn);

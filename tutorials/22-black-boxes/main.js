@@ -67,7 +67,12 @@ const dialEls = DIALS.map(d => {
 });
 const pongSentence = el('p', { class: 'sentence', 'aria-live': 'polite' });
 const sCatch = stat('Catches in a row', '0'), sDis = stat('Disagrees with pro', '–');
-const retrainPong = button('↻ Retrain neuron', () => { pw = B.PONG_START.slice(); pSteps = 0; pTraining = true; }, 'ghost small');
+const retrainPong = button('↻ Retrain neuron', () => { pw = B.PONG_START.slice(); pSteps = 0; pTraining = true; resumePong(); }, 'ghost small');
+// When a mission completes, the neuron's game pauses so the result stays on screen (owner request).
+let pongPaused = false;
+const playPong = button('▶ Play on', () => resumePong(), 'ghost small'); playPong.hidden = true;
+function pausePong() { if (!pongOn || pongPaused) return; pongPaused = true; playPong.hidden = false; pongSentence.append(el('span', { class: 'paused-note' }, ' Paused so you can see the result. Press ▶ Play on to watch more.')); }
+function resumePong() { pongPaused = false; playPong.hidden = true; pongSentence.querySelector('.paused-note')?.remove(); }
 // Nothing plays until the learner presses Train neuron: the court shows its first frame with a hint.
 const pongOv = el('div', { class: 'overlay', style: { fontSize: '1.15rem', padding: '0 14px', textAlign: 'center' } }, 'Press ▶ Train neuron to start');
 const startPong = button('▶ Train neuron', () => {
@@ -81,7 +86,7 @@ T.main.append(el('section', { class: 'panel' },
     el('div', { class: 'col' }, el('div', { class: 'stage' }, court, pongOv), el('div', { class: 'stat-row two' }, sCatch, sDis)),
     el('div', { class: 'col' }, el('div', { class: 'dials' }, dialEls.map(d => d.row)),
       el('p', { class: 'note small' }, 'Each bar is one slider (weight). Mint, right of centre, adds; pink, left of centre, subtracts. Longer bar, bigger effect. Disagrees with pro: how often it moves the other way from a perfect player, lower is better.'),
-      pongSentence, el('div', { class: 'controls' }, startPong, retrainPong)))));
+      pongSentence, el('div', { class: 'controls' }, startPong, playPong, retrainPong)))));
 
 function paintDials() {
   const rd = B.pongReading(pw);
@@ -102,7 +107,7 @@ function paintDials() {
       : 'These sliders don’t read as a sensible rule yet.';
 }
 function stepPong(dt) {
-  if (!pongOn) { drawCourt(); return; }
+  if (!pongOn || pongPaused) { drawCourt(); return; }
   if (pTraining) {
     for (let k = 0; k < (reduced ? 50 : 2); k++) if (pSteps < 200) { pw = B.pongStep(pongData, pw).w; pSteps++; }
     if (pSteps >= 200) pTraining = false;
@@ -244,6 +249,10 @@ const rewardSl = slider({ label: 'What earns points', min: 0, max: 1, step: 0.1,
 } });
 const retrainBtn = button('▶ Train with this reward', () => startSnakeTraining(pendingM));
 retrainBtn.classList.add('beckon'); // the snake waits for the learner's press
+let snakePaused = false;
+const playSnake = button('▶ Play on', () => resumeSnake(), 'ghost'); playSnake.hidden = true;
+function pauseSnake() { if (!liveG || sTrain || snakePaused) return; snakePaused = true; playSnake.hidden = false; safeCap.append(el('span', { class: 'paused-note' }, ' Paused so you can see the result. Press ▶ Play on to watch more.')); }
+function resumeSnake() { snakePaused = false; playSnake.hidden = true; safeCap.querySelector('.paused-note')?.remove(); }
 const sFood = stat('Food eaten', '0'), sMoves = stat('Moves', '0'), sPts = stat('Points', '0');
 const safeCap = el('p', { class: 'cap', 'aria-live': 'polite' }, 'A fresh snake, paid for what the slider says. Press ▶ Train with this reward to start.');
 const snakeChartBox = el('div');
@@ -253,7 +262,7 @@ T.main.append(T.gate(1, el('section', { class: 'panel' },
     el('div', { class: 'col' }, el('div', { class: 'stage' }, board, boardOv), el('div', { class: 'stat-row three' }, sFood, sMoves, sPts)),
     el('div', { class: 'col' }, rewardSl,
       el('div', { class: 'scale' }, el('span', {}, '🍎 eat'), el('span', {}, 'stay alive ⏱')),
-      el('div', { class: 'controls' }, retrainBtn), safeCap,
+      el('div', { class: 'controls' }, retrainBtn, playSnake), safeCap,
       el('div', { class: 'chart-head' }, el('h3', {}, 'While training'), el('span', { class: 'muted small' }, 'average per test game')), snakeChartBox,
       el('p', { class: 'note', style: { margin: 0 } }, 'Level 8 quietly had a hunger timer that ended slow games. It was a safety patch. Here it’s switched off.'))))));
 const snakeChart = new LineChart(snakeChartBox, { xLabel: 'training games →', series: [{ name: 'food per game', color: AMBER }, { name: 'moves survived (÷ 30 to fit)', color: ACC }], yMin: 0, yMax: 25, height: 110 });
@@ -261,7 +270,7 @@ const snakeChart = new LineChart(snakeChartBox, { xLabel: 'training games →', 
 let agent = S.makeAgent(), trainedM = 0, pendingM = 0, sTrain = null, liveG = null, liveMoves = 0, livePts = 0, liveT = 0, liveWait = 0, lastTest = null;
 const SNAKE_GAMES = 400, SNAKE_PER_FRAME = 4;
 function startSnakeTraining(m) {
-  agent = S.makeAgent(); trainedM = m; sTrain = { m, g: 0, food: [], moves: [] };
+  resumeSnake(); agent = S.makeAgent(); trainedM = m; sTrain = { m, g: 0, food: [], moves: [] };
   retrainBtn.classList.remove('active', 'beckon'); retrainBtn.textContent = '↻ Retrain with this reward'; retrainBtn.disabled = true; snakeChart.reset(); newLiveGame();
 }
 function stepSnakeTraining() {
@@ -275,9 +284,14 @@ function stepSnakeTraining() {
   }
   safeCap.textContent = `Training a fresh snake: game ${sTrain.g} of ${SNAKE_GAMES}…`;
   if (sTrain.g >= SNAKE_GAMES) {
-    lastTest = B.snakeTest(agent, sTrain.m); sTrain = null; retrainBtn.disabled = false; newLiveGame();
+    lastTest = B.snakeTest(agent, sTrain.m); sTrain = null; retrainBtn.disabled = false;
+    const loophole = trainedM >= 0.7 && lastTest.food < 1 && lastTest.moves >= B.SNAKE_CAP * 0.9 && !done(1) && T.stage() >= 1;
+    newLiveGame();
+    // On the mission's success the game pauses at once, so first play the trained snake ahead a little:
+    // the frozen board then shows its loop (and its points with no food), not an empty start.
+    if (loophole) { for (let k = 0; k < 48 && !S.over(liveG); k++) liveMove(); paintLive(); }
     safeCap.innerHTML = capFor();
-    if (trainedM >= 0.7 && lastTest.food < 1 && lastTest.moves >= B.SNAKE_CAP * 0.9 && !done(1)) {
+    if (loophole) {
       toast('Loophole found: top points, zero food. It does what we paid for, not what we meant.', 4200); T.complete(1);
     }
   }
@@ -292,15 +306,18 @@ function capFor() {
 let trail = [];
 function newLiveGame() { liveG = S.makeGame(1, 1 + Math.floor(Math.random() * 1e6)); trail = []; liveMoves = 0; livePts = 0; liveWait = 0; boardOv.textContent = ''; }
 function stepSnakeLive(dt) {
-  if (!liveG) return;
+  if (!liveG || snakePaused) return;
   if (S.over(liveG)) { liveWait += dt; if (liveWait > 0.9) newLiveGame(); return; }
   liveT += dt; const rate = liveMoves > 200 ? 30 : 12;
-  while (liveT > 1 / rate && !S.over(liveG)) {
-    liveT -= 1 / rate;
-    const res = S.step(liveG, [S.bestAction(agent, S.stateKey(liveG, 0))])[0]; liveG.snakes[0].hunger = 0;
-    if (!res.died) { liveMoves++; livePts += B.snakeReward(res, trainedM); const h = liveG.snakes[0].body[0]; trail.push({ x: h.x, y: h.y }); if (trail.length > 60) trail.shift(); }
-    if (res.died) boardOv.textContent = res.why === 'wall' ? '💥 Hit the wall' : '💥 Bit itself';
-  }
+  while (liveT > 1 / rate && !S.over(liveG)) { liveT -= 1 / rate; liveMove(); }
+  paintLive();
+}
+function liveMove() {
+  const res = S.step(liveG, [S.bestAction(agent, S.stateKey(liveG, 0))])[0]; liveG.snakes[0].hunger = 0;
+  if (!res.died) { liveMoves++; livePts += B.snakeReward(res, trainedM); const h = liveG.snakes[0].body[0]; trail.push({ x: h.x, y: h.y }); if (trail.length > 60) trail.shift(); }
+  if (res.died) boardOv.textContent = res.why === 'wall' ? '💥 Hit the wall' : '💥 Bit itself';
+}
+function paintLive() {
   sFood.set(String(liveG.snakes[0].score)); sMoves.set(liveMoves.toLocaleString('en')); sPts.set(Math.round(livePts).toLocaleString('en'));
   sFood.classList.toggle('warn', liveMoves > 150 && liveG.snakes[0].score === 0);
   sPts.classList.toggle('hot', livePts > 150 && liveG.snakes[0].score === 0);
@@ -479,7 +496,7 @@ function finishBets() {
 }
 
 /* ---------- Data load ---------- */
-T.main.append(el('p', { class: 'credit' }, 'Models from earlier levels: Level 1’s neuron (retrained here in 200 steps), Level 4’s doodle network (196 → 32 → 6, as used in Level 12), Level 8’s Q-learning snake. Doodles from Google’s Quick, Draw! dataset (CC BY 4.0). The corner style is made by shrinking real doodles into the top-left corner. All in your browser.'));
+T.main.append(el('p', { class: 'credit' }, 'Models from earlier levels: Level 1’s neuron (retrained here in 200 steps), Level 4’s doodle network (196 → 32 → 6, as used in Level 12), Level 8’s Q-learning snake. Doodles from Google’s Quick, Draw! dataset (CC BY 4.0 licence, Creative Commons Attribution: free to reuse with credit). The corner style is made by shrinking real doodles into the top-left corner. All in your browser.'));
 loadDoodles().then(d => {
   D = d; XA = []; XB = [];
   for (const k of [...D.train, ...D.test]) XA[k] = R.pool(D.images[k]);
@@ -500,6 +517,8 @@ const loop = new Loop(dt => {
 loop.start();
 paintDials();
 // Each later mission waits for the learner's own press; its first control pulses when the mission appears.
+// When any mission completes, the games that play on by themselves (the Pong neuron, the snake) pause.
+T.onComplete(() => { pausePong(); pauseSnake(); });
 T.onStage(st => {
   if (st === 1 && !sTrain && !lastTest) beckon(retrainBtn);
   if (st === 2 && !fair && !fairDone) beckon(fairBtn);
@@ -508,7 +527,7 @@ T.onStage(st => {
 document.addEventListener('visibilitychange', () => { if (document.hidden) loop.stop(); else loop.start(); });
 
 window.__boxes = {
-  get pw() { return pw; }, get pTraining() { return pTraining; },
+  get pw() { return pw; }, get pTraining() { return pTraining; }, get pongPaused() { return pongPaused; }, get snakePaused() { return snakePaused; },
   get lastTest() { return lastTest; }, get training() { return !!sTrain; }, get trainedM() { return trainedM; },
   get fairDone() { return fairDone; }, get fairBusy() { return !!fair; },
   get deck() { return deck; }, get round() { return round; }, get idx() { return idx; }, get locked() { return locked; },

@@ -177,12 +177,13 @@ T.main.append(T.gate(1, el('section', { class: 'panel' },
   el('p', { class: 'hint' }, 'Pink: paths checked for each move (longer = slower). Amber: average food per game, over 20 practice games (higher is better). “…” means still measuring.'))));
 let benchJob = null;
 function startBench() {
+  if (benchJob?.paused) { benchJob.paused = false; measureBtn.disabled = true; measureBtn.textContent = 'Measuring…'; benchNote.textContent = 'Measuring each depth on 20 practice games…'; return; }
   if (benchJob) return; benchJob = { d: 0, k: 0, g: null };
   measureBtn.disabled = true; measureBtn.textContent = 'Measuring…';
   benchNote.textContent = 'Measuring each depth on 20 practice games…';
 }
 function benchSome(deadline) {
-  const j = benchJob; if (!j || j.d >= DMAX) return;
+  const j = benchJob; if (!j || j.paused || j.d >= DMAX) return;
   while (performance.now() < deadline && j.d < DMAX) {
     if (!j.g) j.g = S.makeGame(1, 100 + j.k);
     const g = j.g, b = bench[j.d];
@@ -223,9 +224,10 @@ const mkRacer = (kind) => ({ kind, cv: makeCanvas(RS, RS, { role: 'img', 'aria-l
 const racers = [mkRacer('plan'), mkRacer('learn')];
 let raceDepth = 5, race = null, raceLog = { untrained: false, trained: false }, raceSeed = 9000;
 const agent = S.makeAgent();
-const train = { games: 0, todo: 0, scores: [], curve: [0], seed: 20000 };
+const train = { games: 0, todo: 0, scores: [], curve: [0], seed: 20000, paused: false };
 const raceBtn = button('🏁 Race!', () => { startBench(); startRace(); });   // the chart's planner line needs the depth measurements
-const trainBtn = button(`🧠 Train learned snake +${TRAIN_CHUNK}`, () => { startBench(); train.todo += TRAIN_CHUNK; trainBtn.disabled = true; }, 'ghost');
+const TRAIN_LABEL = `🧠 Train learned snake +${TRAIN_CHUNK}`;
+const trainBtn = button(TRAIN_LABEL, () => { startBench(); if (train.paused) { train.paused = false; raceNote.textContent = raceNote.textContent.replace(/\nTraining is paused.*$/, ''); } else train.todo += TRAIN_CHUNK; trainBtn.textContent = TRAIN_LABEL; trainBtn.disabled = true; }, 'ghost');
 const forgetBtn = button('Forget training', () => { agent.Q.fill(0); agent.seen.fill(0); train.games = 0; train.scores = []; train.curve = [0]; chartDirty = true; paintRacers(); toast('The learned snake forgot everything. Its table is empty.'); }, 'ghost small');
 const rdSeg = seg(RACE_DEPTHS.map(d => `depth ${d}`), i => { raceDepth = RACE_DEPTHS[i]; paintRacers(); chartDirty = true; }, 1); rdSeg.setAttribute('aria-label', 'Planner depth in the race');
 const clock = el('div', { class: 'clock', 'aria-live': 'off' }, `${RACE_S}.0 s`);
@@ -246,7 +248,7 @@ T.main.append(T.gate(2, el('section', { class: 'panel' },
   el('p', { class: 'note', style: { margin: '10px 0 0' } }, `Under each board: 🍎 food eaten, 💥 crashes, and a bar that fills while that snake thinks. To make thinking visible, the race charges ${MS_PER_POS} ms for every path a snake imagines (at least ${MIN_MOVE * 1000} ms per move). The learned snake imagines nothing: it looks up one row of its table.`))));
 const chart = new LineChart(chartBox, { series: [{ name: 'learned snake (no dice)', color: LEARN }, { name: 'planner, no training', color: ACCENT }], yMin: 0, height: 130, maxPoints: 200, xLabel: 'training games →' });
 chart.push([0, 0]);
-T.main.append(el('p', { class: 'credit' }, 'How it plans: depth-limited search. From the head it tries turn left, straight and turn right, then again from each new square, up to the depth you set. A path scores best for eating soonest, worst for crashing soonest, otherwise by distance to food. The learned snake is Level 8’s Q-learning table, trained right here.'));
+T.main.append(el('p', { class: 'credit' }, 'How it plans: depth-limited search. From the head it tries turn left, straight and turn right, then again from each new square, up to the depth you set. A path scores best for eating soonest, worst for crashing soonest, otherwise by distance to food. The learned snake is Level 8’s Q-learning table (Q for the “quality” score of each move), trained right here.'));
 
 /* =====================================================================
    Planner board logic
@@ -347,7 +349,7 @@ function draw() {
    Race logic
    ===================================================================== */
 function startRace() {
-  if (train.todo > 0) { toast('Wait for training to finish first.'); return; }
+  if (train.todo > 0) { toast(train.paused ? 'Training is paused: press ▶ Resume training and let it finish first.' : 'Wait for training to finish first.'); return; }
   const s0 = raceSeed; raceSeed += 10;
   race = { t: RACE_S, trained: train.games, depth: raceDepth, seeds: [s0, s0] };
   racers.forEach((r, i) => { Object.assign(r, { food: 0, crashes: 0, moves: 0, think: 0, respawn: 0, edges: [], p: null, games: 0 }); spawn(r, i); });
@@ -430,7 +432,7 @@ function drawRacers() {
 /* ---------- Training the learned snake ---------- */
 let chartDirty = true;
 function trainSome(deadline) {
-  if (train.todo <= 0) return;
+  if (train.todo <= 0 || train.paused) return;
   let n = 0;
   while (train.todo > 0 && n < 4 && performance.now() < deadline) {   // ~4 games a frame keeps the climb watchable
     S.playGame([agent], train.seed++, { eps: 0.02 }); train.games++; train.todo--; n++;
@@ -487,11 +489,25 @@ T.onStage(st => {
   if (st === 1) { pulse(trapSeg); overlay.textContent = 'Tap a trap 🪤 to start'; }
   if (st === 2) { unpulse(trapSeg); pulse(raceBtn); overlay.textContent = ''; paintRaceNote('Press 🏁 Race! to start the first race.'); }
 });
+// Pause on mission complete (owner request): the planner board, the depth measurements and the
+// learned snake's training all stop, so the finished result stays on screen until the learner presses again.
+T.onComplete(i => {
+  const was = playing; stop();
+  if (was) overlay.textContent = 'Paused so you can see the result';
+  if (benchJob && !benchJob.paused && benchJob.d < DMAX) {
+    benchJob.paused = true; measureBtn.disabled = false; measureBtn.textContent = '▶ Resume measuring';
+    benchNote.textContent = 'Paused so you can see the result. Press ▶ Resume measuring to finish the other depths.';
+  }
+  if (train.todo > 0 && !train.paused) {
+    train.paused = true; trainBtn.disabled = false; trainBtn.textContent = `▶ Resume training (${train.todo} games left)`;
+    if (i === 2) raceNote.textContent += '\nTraining is paused so you can see the result.';
+  }
+});
 document.addEventListener('visibilitychange', () => { if (document.hidden) loop.stop(); else loop.start(); });
 
 window.__look = {
   get steps() { return steps; }, get depth() { return depth; }, get best() { return best; }, get trapLog() { return trapLog; },
-  get train() { return train.games; }, get race() { return race ? race.t : -1; }, get raceLog() { return raceLog; },
+  get train() { return train.games; }, get playing() { return playing; }, get benchBusy() { return !!benchJob && !benchJob.paused && benchJob.d < DMAX; }, get training() { return train.todo > 0 && !train.paused; }, get race() { return race ? race.t : -1; }, get raceLog() { return raceLog; },
   get bench() { return bench.map(b => [b.games, b.moves ? b.nodes / b.moves : 0, b.games ? b.food / b.games : 0]); },
   setSpeed: i => speedSeg.set(i, true), racers: () => racers.map(r => [r.food, r.crashes, r.moves]),
 };

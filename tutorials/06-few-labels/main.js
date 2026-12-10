@@ -223,12 +223,12 @@ T.main.append(T.gate(1, el('section', { class: 'panel' },
     el('div', { class: 'col' }, labSlider,
       el('div', { class: 'stat-row three' }, sCostA, sCostB, sEffort),
       costNote, sizesNote)))));
-T.main.append(el('p', { class: 'credit' }, 'Doodles from Google’s Quick, Draw! dataset (CC BY 4.0), pooled to 14×14. Classifier: one layer (inputs → 6), Adam, trained in your browser. Encoder: 196 → 128, trained in advance by contrastive learning on the 6,000 training doodles without labels (wobbled copies should match). Test accuracy is on 1,200 held-back doodles.'));
+T.main.append(el('p', { class: 'credit' }, 'Doodles from Google’s Quick, Draw! dataset, shared under the CC BY 4.0 licence (Creative Commons Attribution: free to reuse with credit), pooled to 14×14. Classifier: one layer (inputs → 6), Adam, trained in your browser. Encoder: 196 → 128, trained in advance by contrastive learning on the 6,000 training doodles without labels (wobbled copies should match). Test accuracy is on 1,200 held-back doodles.'));
 
 const measured = new Map(); // n -> [pixAcc, featAcc]
-let queue = [], job = null, cur = N0, ahaShown = false;
+let queue = [], job = null, cur = N0, ahaShown = false, measPaused = false;
 function requestMeasure(n) {
-  cur = n; sEffort.set(S.effort(n));
+  cur = n; measPaused = false; sEffort.set(S.effort(n));
   paintCost();
   if (!measured.has(n) && !queue.includes(n) && job?.n !== n) queue.push(n);
 }
@@ -237,6 +237,7 @@ function startJob(n) {
   job = { n, a: S.makeRun(X, D.labels, ids, SEED), b: S.makeRun(F, D.labels, ids, SEED), stage: 0, ev: [0, 0], evPos: 0 };
 }
 function jobChunk(deadline) {
+  if (measPaused) return;
   if (!job) { if (!queue.length || !featReady) return; startJob(queue.shift()); }
   const now = () => performance.now();
   while (now() < deadline && job) {
@@ -291,11 +292,11 @@ function paintCost() {
     ns.forEach((n, j) => { const x = px(n), y = py(measured.get(n)[i]); j ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
     ns.forEach(n => { const x = px(n), y = py(measured.get(n)[i]); g.fillStyle = col; g.beginPath(); if (i) g.arc(x, y, 4.5, 0, 7); else g.rect(x - 4, y - 4, 8, 8); g.fill(); });
   });
-  if (job || queue.length) { g.fillStyle = 'rgba(246,241,231,.8)'; g.textAlign = 'left'; g.textBaseline = 'top'; g.font = '700 12px "Nunito Sans", sans-serif'; g.fillText(`Training on ${(job?.n ?? queue[0]).toLocaleString('en')} labels…`, pad.l + 6, pad.t + 4); }
+  if (job || queue.length) { g.fillStyle = 'rgba(246,241,231,.8)'; g.textAlign = 'left'; g.textBaseline = 'top'; g.font = '700 12px "Nunito Sans", sans-serif'; g.fillText(measPaused ? 'Paused' : `Training on ${(job?.n ?? queue[0]).toLocaleString('en')} labels…`, pad.l + 6, pad.t + 4); }
   const m = measured.get(cur), idle = !measured.size && !job && !queue.length;
   if (idle && featReady) { g.fillStyle = 'rgba(246,241,231,.8)'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 14px "Nunito Sans", sans-serif'; g.fillText('Drag the Labels slider to start', pad.l + W / 2, pad.t + H / 2); }
   sCostA.set(m ? pct(m[0]) : idle ? '–' : '…'); sCostB.set(m ? pct(m[1]) : idle ? '–' : '…');
-  costNote.textContent = !featReady ? 'Loading…' : idle ? 'Drag the Labels slider to start. Each size trains two fresh classifiers on that many labels.' : m ? `${cur.toLocaleString('en')} labels ≈ ${S.effort(cur)} of naming doodles. Borrowed features add ${Math.round((m[1] - m[0]) * 100)} points.` : `Training two fresh classifiers on ${cur.toLocaleString('en')} labels…`;
+  costNote.textContent = measPaused ? 'Mission done. Measuring is paused so you can see the result. Drag the Labels slider to carry on.' : !featReady ? 'Loading…' : idle ? 'Drag the Labels slider to start. Each size trains two fresh classifiers on that many labels.' : m ? `${cur.toLocaleString('en')} labels ≈ ${S.effort(cur)} of naming doodles. Borrowed features add ${Math.round((m[1] - m[0]) * 100)} points.` : `Training two fresh classifiers on ${cur.toLocaleString('en')} labels…`;
 }
 
 /* ---------- Loop ---------- */
@@ -342,7 +343,13 @@ loadDoodles().then(d => {
 
 // Mission 2 waits for the learner (owner rule): nothing measures until the Labels slider moves, and it pulses.
 T.onStage(st => { if (st === 1) { stopTrain(); beckon(labSlider); } });
+// When a mission completes, training and measuring pause at once so the result stays on screen
+// (owner request). Nothing resets: ▶ Train or the Labels slider carries on from here.
+T.onComplete(i => {
+  stopTrain();
+  if (i === 1 && (job || queue.length)) { measPaused = true; paintCost(); }
+});
 window.__fewlabels = {
   get ready() { return !!D && featReady; }, get best() { return best.slice(); }, get finished() { return finished.slice(); },
-  get measured() { return Object.fromEntries(measured); }, get training() { return training; },
+  get measured() { return Object.fromEntries(measured); }, get training() { return training; }, get measuring() { return !measPaused && !!(job || queue.length); },
 };

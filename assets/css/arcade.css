@@ -168,7 +168,8 @@ input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 
 .lab-main, .lab-side { display: grid; gap: var(--gap); min-width: 0; }
 @media (min-width: 1080px) {
   .lab { grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr); }
-  .lab-side { position: sticky; top: 72px; max-height: calc(100vh - 88px); overflow: auto; padding-right: 4px; }
+  /* The scroll box has room on every side so the current mission's glow and outline are never cut off. */
+  .lab-side { position: sticky; top: 72px; max-height: calc(100vh - 88px); overflow: auto; padding: 8px 12px 40px 8px; margin: -8px -12px 0 -8px; scroll-padding-bottom: 40px; }
 }
 
 /* Missions: one per concept, guiding the learner through the lab */

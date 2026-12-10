@@ -176,6 +176,7 @@ function bpBounce() {
 /* ---------- Play / pause ---------- */
 function play() {
   if (goBtn.classList.contains('beckon')) { goBtn.classList.remove('beckon'); if (gen === 1) flash('Generation 1: random brains', 1400); else overlay.textContent = ''; }
+  else if (overlay.textContent.startsWith('Paused so')) overlay.textContent = '';
   running = true; goBtn.textContent = '⏸ Pause'; goBtn.classList.add('active'); }
 function pause() { running = false; goBtn.textContent = '▶ Evolve'; goBtn.classList.remove('active'); }
 let flashT;
@@ -324,6 +325,7 @@ const loop = new Loop(dt => {
         acc -= F.DT; game.step();
         if (game.score > genBest) { genBest = game.score; sPipes.set(String(genBest)); onScore(genBest); }
         if (game.over) { endGeneration(false); acc = 0; break; }
+        if (!running) { acc = 0; break; } // a mission just completed: freeze on this frame
       }
       if (acc > 0.5) acc = 0; // slow device: drop time instead of spiralling
       sAlive.set(String(game.alive));
@@ -347,4 +349,10 @@ T.onStage(st => {
   if (st === 2 && !done(2)) waitFor(bpSwitch, 'Paused. Flip the Backpropagation switch');
 });
 arrived = true;
+// When a mission completes, the flock freezes mid-flight so the winning run stays on screen (owner request).
+// Nothing resets: the next mission's switch (or ▶ Evolve) carries on from here.
+T.onComplete(i => {
+  pause(); clearTimeout(flashT);
+  overlay.textContent = i === 2 ? 'Paused so you can see the result. ▶ Evolve keeps going' : 'Paused so you can see the result';
+});
 window.__flappy = { get gen() { return gen; }, get best() { return bestEver; }, get swarm() { return swarmMode; }, get alive() { return game.alive; }, get running() { return running; }, get race() { return race; }, setSpeed(s) { speed = s; } };

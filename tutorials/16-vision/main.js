@@ -19,7 +19,7 @@ const T = tutorialPage(16, {
     why: 'Level 4’s network looked at every pixel separately, so a cat in the corner and a cat in the middle looked like different things. Vision models instead <b>hunt for small shapes, like edges and corners, anywhere in the picture</b>. Here you meet that idea, then two models that draw.',
     steps: [
       ['Slide a filter.', 'A 3×3 grid of weights slides over a doodle and lights up wherever the pixels match its pattern. You can change its weights by tapping them.'],
-      ['Race two networks.', 'A network built from these filters (a CNN) races Level 4’s network on the same doodles. Watch how few weights the CNN needs.'],
+      ['Race two networks.', 'A network built from these filters is called a CNN (convolutional neural network: layers of small filters slid across the whole picture). It races Level 4’s network on the same doodles. Watch how few weights the CNN needs.'],
       ['Draw on demand.', 'A generator turns a category plus 8 random numbers into a brand-new doodle, and can morph between two of them.'],
       ['Finish a sketch.', 'A small transformer, like Level 13’s, treats pen moves like words. Draw a start and it predicts the rest, stroke by stroke.'],
     ],
@@ -27,7 +27,7 @@ const T = tutorialPage(16, {
   },
   missions: [
     { concept: 'Convolution', title: 'Slide a tiny filter',
-      html: '<p>A <b>convolution</b> slides a 3×3 filter across the picture. It lights up wherever the pixels match its pattern, such as an edge or a corner.</p><p>The same 9 weights are reused at every spot, so the whole network needs far fewer weights.</p>',
+      html: '<p>A <b>convolution</b> slides a 3×3 filter across the picture. It lights up wherever the pixels match its pattern, such as an edge or a corner.</p><p>The same 9 weights are reused at every spot, so the whole network needs far fewer weights. A network built from layers of these filters is a <b>CNN</b>: a convolutional neural network.</p>',
       try: 'Press ▶ Scan to slide a filter. Then press ▶ Train in the Race panel until CNN test score reaches 76%, as good as Level 4.' },
     { concept: 'Vision generation', title: 'Drawings on demand',
       html: '<p>Level 5’s autoencoder could only redraw a doodle you gave it. This <b>generator</b> takes a category plus 8 random numbers and draws a brand-new doodle.</p>',
@@ -159,13 +159,13 @@ function moveWindow(e) {
    ===================================================================== */
 let D = null, X = null, order = [], cursor = 0, seen = 0, training = false, seed = 1;
 let cnn = C.makeCNN({ f1: 6, f2: 12, seed }), mlp = R.makeNet(1, seed);
-let cnnAcc = null, mlpAcc = null, aheadToasted = false, bestCnn = 0;
+let cnnAcc = null, mlpAcc = null, aheadToasted = false, bestCnn = 0, pausedNote = false; // pausedNote: a mission paused the race
 const CNN_W = C.weightCount(cnn), MLP_W = mlp.paramCount();
 const sSeen = stat('Doodles seen', '0'), sCnn = stat('CNN test score', '–'), sMlp = stat('Level 4 test score', '–');
 sCnn.classList.add('hl');
 const trainBtn = button('▶ Train', () => (training ? stopTrain() : startTrain()));
-const stepBtn = button('Step', () => { stopTrain(); trainBatch(); evalDirty = true; paintStats(); drawFilters(); }, 'ghost');
-const resetBtn = button('Reset', () => { stopTrain(); resetNets(true); trainBtn.classList.add('beckon'); raceNote.textContent = 'Fresh random weights. Press ▶ Train to race again.'; }, 'ghost');
+const stepBtn = button('Step', () => { stopTrain(); pausedNote = false; trainBatch(); evalDirty = true; paintStats(); drawFilters(); }, 'ghost');
+const resetBtn = button('Reset', () => { stopTrain(); pausedNote = false; resetNets(true); trainBtn.classList.add('beckon'); raceNote.textContent = 'Fresh random weights. Press ▶ Train to race again.'; }, 'ghost');
 [trainBtn, stepBtn, resetBtn].forEach(b => { b.disabled = true; });
 const raceOverlay = spinner('Loading 7,200 doodles…');
 const weightBars = el('div', { class: 'wbars', role: 'img', 'aria-label': `Weights: the CNN has ${fmtN(CNN_W)}, Level 4’s network has ${fmtN(MLP_W)}.` },
@@ -181,6 +181,7 @@ const filterCvs = Array.from({ length: 6 }, (_, f) => {
 });
 T.main.append(el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'Race: CNN vs Level 4’s network'), el('span', { class: 'pill' }, 'same doodles, fewer weights')),
+  el('p', { class: 'race-intro' }, 'CNN = convolutional neural network: it stacks small filters like the one above and slides them over the whole doodle. Level 4’s network instead gives every pixel its own weight.'),
   el('div', { class: 'grid-2' },
     el('div', { class: 'col' },
       el('div', { class: 'stat-row three' }, sSeen, sCnn, sMlp),
@@ -195,7 +196,7 @@ T.main.append(el('section', { class: 'panel' },
   filtersEl));
 const chart = new LineChart(chartBox, { series: [{ name: 'CNN', color: getAccent() }, { name: 'Level 4 network', color: SKY }], yMin: 0, yMax: 100, height: 150, maxPoints: 300, xLabel: 'training →' });
 
-function startTrain() { if (!D) return; trainBtn.classList.remove('beckon'); training = true; trainBtn.textContent = '⏸ Pause'; trainBtn.classList.add('active'); }
+function startTrain() { if (!D) return; trainBtn.classList.remove('beckon'); pausedNote = false; training = true; trainBtn.textContent = '⏸ Pause'; trainBtn.classList.add('active'); }
 function stopTrain() { training = false; trainBtn.textContent = '▶ Train'; trainBtn.classList.remove('active'); }
 function resetNets(newSeed) {
   if (newSeed) seed++;
@@ -241,6 +242,7 @@ function checkRace() {
   const ratio = (MLP_W / CNN_W).toFixed(1);
   if (cnnAcc >= mlpAcc && seen >= 1500) raceNote.textContent = `CNN leads, ${pct(cnnAcc)} vs ${pct(mlpAcc)}, with ${ratio}× fewer weights.`;
   else raceNote.textContent = `Level 4’s network leads for now, ${pct(mlpAcc)} vs ${pct(cnnAcc)}. Keep training.`;
+  if (pausedNote && !training) raceNote.textContent += ' Mission done: the race is paused so you can see the result. Press ▶ Train to carry on.';
   if (!aheadToasted && seen >= 1500 && cnnAcc > mlpAcc) { aheadToasted = true; toast(`CNN ahead: ${pct(cnnAcc)} with ${ratio}× fewer weights!`, 3000); }
   if (cnnAcc >= M1_ACC && !done(0)) { toast(`${pct(cnnAcc)}: Level 4’s accuracy with ${fmtN(CNN_W)} weights instead of ${fmtN(MLP_W)}.`, 3600); T.complete(0); }
   refreshChecks();
@@ -502,6 +504,13 @@ fetch(new URL('sketch.json', import.meta.url)).then(r => r.json()).then(j => {
   sk = loadModel(j); padStage.querySelector('.overlay')?.remove(); skStatus();
 }).catch(e => { padStage.querySelector('.overlay').replaceChildren('Could not load the sketch model.'); console.warn(e); });
 
+// When a mission completes, the race and the scanner pause so the finished state stays on screen (owner request).
+// The last test score is still measured, then shown with a note. ▶ Train or ▶ Scan carries on.
+T.onComplete(() => {
+  if (scanning) setScanning(false);
+  if (training) { stopTrain(); pausedNote = true; raceNote.textContent += ' Mission done: the race is paused so you can see the result. Press ▶ Train to carry on.'; }
+});
+
 // Each later mission waits for the learner's first move: beckon the control it starts with.
 T.onStage(s => {
   if (s === 1) beckon(genBtn);
@@ -509,7 +518,7 @@ T.onStage(s => {
 });
 
 window.__vision = {
-  get seen() { return seen; }, get cnnAcc() { return cnnAcc; }, get mlpAcc() { return mlpAcc; }, get gens() { return gens; },
+  get seen() { return seen; }, get training() { return training; }, get scanning() { return scanning; }, get cnnAcc() { return cnnAcc; }, get mlpAcc() { return mlpAcc; }, get gens() { return gens; },
   get ready() { return !!(D && dec && sk); }, get run() { return run && { ended: run.ended, added: run.added }; }, get strokes() { return strokes.length; },
   weights: { cnn: CNN_W, mlp: MLP_W },
 };

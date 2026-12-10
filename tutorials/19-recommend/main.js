@@ -64,9 +64,9 @@ let bestShown = false;
 
 /* ---------- Panel 1: the taste map ---------- */
 const mapCv = makeCanvas(560, 400, { role: 'img', 'aria-label': 'Taste map: dots are viewers, emoji are films, the star is you' });
-const recBtn = button('▶ Train', () => { recBtn.classList.remove('beckon'); if (model.epochs >= MAX_EPOCHS) { resetRec(); } trainingRec = !trainingRec; paintRecBtn(); });
+const recBtn = button('▶ Train', () => { recBtn.classList.remove('beckon'); recNote.hidden = true; if (model.epochs >= MAX_EPOCHS) { resetRec(); } trainingRec = !trainingRec; paintRecBtn(); });
 const stepBtn = button('Step', () => { trainingRec = false; paintRecBtn(); recEpoch(); }, 'ghost');
-const resetBtn = button('↺ Reset', () => { trainingRec = false; resetRec(); paintRecBtn(); recBtn.classList.add('beckon'); toast('Fresh taste map. Press ▶ Train to start.'); }, 'ghost');
+const resetBtn = button('↺ Reset', () => { trainingRec = false; recNote.hidden = true; resetRec(); paintRecBtn(); recBtn.classList.add('beckon'); toast('Fresh taste map. Press ▶ Train to start.'); }, 'ghost');
 function paintRecBtn() { recBtn.textContent = trainingRec ? '❚❚ Pause' : model.epochs >= MAX_EPOCHS ? '↺ Train again' : model.epochs ? '▶ Keep training' : '▶ Train'; recBtn.classList.toggle('active', trainingRec); }
 const sPass = stat('Passes'), sMiss = stat('Miss'), sBase = stat('Avg only');
 function paintRecStats() {
@@ -76,6 +76,7 @@ function paintRecStats() {
   recStatus.textContent = trainingRec ? `Learning… pass ${model.epochs}` : model.epochs >= MAX_EPOCHS ? 'Trained' : model.epochs ? 'Paused' : 'Untrained';
 }
 const recStatus = el('span', { class: 'pill' }, 'Untrained');
+const recNote = el('p', { class: 'note small', hidden: true, 'aria-live': 'polite' }, 'Mission done. Training is paused so you can see the result. Press ▶ Keep training to go on.');
 const recChartBox = el('div');
 const recChart = new LineChart(recChartBox, { series: [{ name: 'Taste model', color: ACC }, { name: 'Guess the film’s average', color: '#8D90B8' }], yMin: 0.5, yMax: 1.3, height: 130, xLabel: 'passes →' });
 T.main.append(el('section', { class: 'panel' },
@@ -88,7 +89,7 @@ T.main.append(el('section', { class: 'panel' },
         el('span', {}, '🐶 = a film'), el('span', {}, el('b', { style: { color: ACC } }, '★'), ' you'))),
     el('div', { class: 'col' },
       el('p', { class: 'note', style: { margin: 0 } }, 'Each pass, every rating nudges its viewer’s and film’s numbers so the guess gets closer. Viewers who like the same films drift together, and films sit in the direction of the fans who love them.'),
-      el('div', { class: 'controls' }, recBtn, stepBtn, resetBtn),
+      el('div', { class: 'controls' }, recBtn, stepBtn, resetBtn), recNote,
       el('div', { class: 'stat-row three' }, sPass, sMiss, sBase),
       el('p', { class: 'note small' }, 'Miss: how many stars its guesses are off, on ratings it never saw (lower is better). Avg only: the miss if it just guessed each film’s average rating.'),
       el('div', { class: 'chart-head' }, el('h3', {}, 'Miss on ratings it never saw'), el('span', { class: 'muted note small' }, 'stars, lower is better')),
@@ -339,7 +340,7 @@ T.main.append(T.gate(1, el('section', { class: 'panel' },
     el('div', { class: 'col' }, el('div', { class: 'stat-row three' }, sWidth, sIn, sMae),
       el('p', { class: 'note small' }, 'Band: how far up or down the model is unsure at the far end. In band: share of the truth inside the band (higher is better). Miss: average gap from the truth (lower is better).'),
       verdict)))));
-T.main.append(el('p', { class: 'credit' }, 'Films and viewers are made up: each pretend viewer has a hidden taste and rates the films they happened to watch. Charts: Mauna Loa CO₂ (NOAA GML) and GISTEMP world temperature (NASA GISS), both public domain via the datasets project on GitHub; airline passengers from Box & Jenkins (1976), via R’s datasets package.'));
+T.main.append(el('p', { class: 'credit' }, 'Films and viewers are made up: each pretend viewer has a hidden taste and rates the films they happened to watch. Charts: Mauna Loa CO₂ (from NOAA GML, the US National Oceanic and Atmospheric Administration’s Global Monitoring Laboratory) and GISTEMP world temperature (the GISS Surface Temperature analysis from NASA GISS, the Goddard Institute for Space Studies), both public domain via the datasets project on GitHub; airline passengers from Box & Jenkins (1976), via R’s datasets package.'));
 
 /* =====================================================================
    Main loop
@@ -365,7 +366,13 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) loop.
 // Start: nothing trains until the learner presses ▶ Train; the forecaster shows CO₂ with the last 3 years hidden.
 const recChartReady = () => { resetRec(); trainingRec = false; paintRecBtn(); recBtn.classList.add('beckon'); };
 recChartReady(); updateView(10); setSeries(); loop.start();
-T.onStage(st => { if (st === 1 && fcState === 'idle') beckon(hideSl); }); // updateView(10): the first frame starts already framed, so nothing moves until ▶ Train
+T.onStage(st => { if (st === 1 && fcState === 'idle') beckon(hideSl); });
+// When a mission completes, taste-map training pauses so the finished map and picks stay on screen (owner request).
+T.onComplete(() => {
+  if (!trainingRec) return;
+  trainingRec = false; paintRecBtn(); paintRecStats();
+  recNote.hidden = false;
+}); // updateView(10): the first frame starts already framed, so nothing moves until ▶ Train
 
 // Harmless test hook for automated checks.
 window.__rec = {

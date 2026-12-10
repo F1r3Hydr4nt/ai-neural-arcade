@@ -194,7 +194,7 @@ const stripCv = makeCanvas(SW, SH, { role: 'img', 'aria-label': 'Six doodles the
 const stripOverlay = el('div', { class: 'overlay' });
 const sSeen = stat('Doodles seen', '0'), sErr = stat('Redraw error', '–');
 const trainBtn = button('▶ Train', () => (training ? stopTrain() : startTrain()));
-const stepBtn = button('Step', () => { stopTrain(); aeBatch(); evalAll(); paintAE(true); }, 'ghost');
+const stepBtn = button('Step', () => { stopTrain(); clearPaused(); aeBatch(); evalAll(); paintAE(true); }, 'ghost');
 const resetBtn = button('Reset', () => { stopTrain(); resetAE(true); trainBtn.classList.add('beckon'); }, 'ghost');
 [trainBtn, stepBtn, resetBtn].forEach(b => { b.disabled = true; });
 const bnSeg = seg(BOTTLENECKS.map(b => `${b} number${b > 1 ? 's' : ''}`), i => { bnIdx = i; resetAE(false); toast(i === 0 ? 'Only 2 numbers per doodle: expect blurry redraws.' : i === 2 ? '32 numbers: a roomier squeeze, sharper redraws.' : '8 numbers per doodle.', 2200); }, bnIdx);
@@ -250,11 +250,12 @@ function afterEval() {
   if (!done(1) && seen > 0 && err < M2_ERR) { toast(`Redraw error ${pct(err)}: ${BOTTLENECKS[bnIdx]} numbers capture most of a doodle.`, 3200); T.complete(1); }
   morphReady();
 }
-function startTrain() { if (!D) return; trainBtn.classList.remove('beckon'); training = true; trainBtn.textContent = '⏸ Pause'; trainBtn.classList.add('active'); }
+function startTrain() { if (!D) return; trainBtn.classList.remove('beckon'); clearPaused(); training = true; trainBtn.textContent = '⏸ Pause'; trainBtn.classList.add('active'); }
+function clearPaused() { if (stripOverlay.textContent.startsWith('Paused')) stripOverlay.replaceChildren(); }
 function stopTrain() { training = false; trainBtn.textContent = '▶ Train'; trainBtn.classList.remove('active'); }
 function resetAE(newSeed) {
   if (newSeed) aeSeed++;
-  net = A.makeAE(BOTTLENECKS[bnIdx], aeSeed); seen = 0; err = null; bestErr = 1; evPos = 0; evSum = 0;
+  clearPaused(); net = A.makeAE(BOTTLENECKS[bnIdx], aeSeed); seen = 0; err = null; bestErr = 1; evPos = 0; evSum = 0;
   chart.reset(); paintPipe();
   if (D) { evalAll(); }
   paintAE(true); buildCodes(); renderMorph();
@@ -310,7 +311,7 @@ T.main.append(T.gate(2, el('section', { class: 'panel' },
     el('div', { class: 'col' }, el('div', { class: 'groups-head' }, el('span', {}, 'The bottleneck numbers'), el('span', { class: 'muted' }, 'bar = blend · grey tick = cat · white tick = dog')), codeCv),
     el('div', { class: 'col fade-col' }, el('figure', {}, fadeCv, el('figcaption', {}, 'For comparison: just fading the pixels. Two ghosts, not one animal.')))),
   el('div', { class: 'controls' }, pairBtn))));
-T.main.append(el('p', { class: 'credit' }, 'Doodles from Google’s Quick, Draw! dataset (CC BY 4.0), pooled to 14×14. Grouping: k-means on 1,200 doodles; map: each dot sits nearest the group centre it most resembles. Autoencoder: 196 → 64 → 2/8/32 → 64 → 196, trained with Adam in your browser.'));
+T.main.append(el('p', { class: 'credit' }, 'Doodles from Google’s Quick, Draw! dataset, shared under the CC BY 4.0 licence (Creative Commons Attribution: free to reuse with credit), pooled to 14×14. Grouping: k-means on 1,200 doodles; map: each dot sits nearest the group centre it most resembles. Autoencoder: 196 → 64 → 2/8/32 → 64 → 196, trained with Adam in your browser.'));
 
 function buildCodes() {
   if (!D) return;
@@ -397,8 +398,16 @@ T.onStage(st => {
   if (st === 1) beckon(trainBtn);
   if (st === 2) {
     const was = training; stopTrain(); visited = { lo: false, mid: false, hi: false }; beckon(mixSlider);
-    zoneEl.textContent = (was ? 'Training paused, so the code holds still. ' : '') + 'Drag the slider from cat to dog.';
+    zoneEl.textContent = (was || seen ? 'Training is paused, so the code holds still. ' : '') + 'Drag the slider from cat to dog.';
   }
+});
+// When a mission completes, sorting and training pause at once so the result stays on screen
+// (owner request). Nothing resets; ▶ Sort / ▶ Train carry on from here.
+T.onComplete(i => {
+  if (sorting) stopSort();
+  if (!training) return;
+  stopTrain(); paintAE(true);
+  stripOverlay.replaceChildren(i === 2 ? 'Paused so you can see the result. ▶ Train keeps going' : 'Paused so you can see the result');
 });
 window.__nolabels = {
   get ready() { return !!D; }, get settled() { return settled; }, get round() { return round; }, get err() { return err; }, get seen() { return seen; }, get training() { return training; }, get sorting() { return sorting; }, get mix() { return mix; },

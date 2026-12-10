@@ -112,7 +112,7 @@ T.main.append(T.gate(1, el('section', { class: 'panel' },
   notebook,
   guardTg,
   el('p', { class: 'note small' }, 'Holding back unsure readings stops some errors, but the case may then stay unsolved. And a confident misread still slips through.'))));
-T.main.append(el('p', { class: 'credit' }, 'Sketches from Google’s Quick, Draw! dataset (CC BY 4.0), taken from the test set Level 4 never trained on. The reader is Level 4’s network (196 pixels → 32 → 6 words, 76% test accuracy). The rules are Level 9’s.'));
+T.main.append(el('p', { class: 'credit' }, 'Sketches from Google’s Quick, Draw! dataset (CC BY 4.0: a Creative Commons licence that allows reuse with credit), taken from the test set Level 4 never trained on. The reader is Level 4’s network (196 pixels → 32 → 6 words, 76% test accuracy). The rules are Level 9’s.'));
 
 /* ---------- Drawing ---------- */
 const slotDef = id => C.SLOTS.find(s => s.id === id);

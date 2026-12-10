@@ -141,7 +141,7 @@ function trainOne() {
   lossAvg = lossAvg == null ? l : lossAvg * 0.97 + l * 0.03;
   pullLines = model.last.ea.map((a, i) => ({ a, d: model.last.ed[i], c: b.cls[i] }));
 }
-const startTrain = () => { if (!model) return; trainBtn.classList.remove('beckon'); training = true; paintTrain(); };
+const startTrain = () => { if (!model) return; trainBtn.classList.remove('beckon'); pausedNote = ''; training = true; paintTrain(); };
 const stopTrain = () => { training = false; paintTrain(); };
 function paintTrain() { trainBtn.textContent = training ? '❚❚ Pause' : model && model.steps ? '▶ Keep training' : '▶ Train'; trainBtn.classList.toggle('active', training); }
 
@@ -169,18 +169,18 @@ function finishEval() {
     chart.set(0, scorePts[0]); chart.set(1, scorePts[1]);
   }
   const near = cA.filter((p, c) => E.nearestIdx(p, cD) === c).length;
-  mapNote.textContent = `Match ${pct(score.both)}. ${near} of 6 spoken words sit closest to their own drawings.` + (model.steps ? '' : ' Press ▶ Train to start.');
+  mapNote.textContent = `Match ${pct(score.both)}. ${near} of 6 spoken words sit closest to their own drawings.` + (model.steps ? pausedNote : ' Press ▶ Train to start.');
   if (model.steps > 0) {
     for (const m of [0.5, 0.7]) if (best < m && score.both >= m) toast(`New best match: ${pct(score.both)}!`);
     if (near === 6 && !allNear) { allNear = true; toast('Every spoken word now sits beside its own drawings!', 3000); }
     best = Math.max(best, score.both);
-    if (!done(0) && score.both >= GOAL) { T.complete(0); stopTrainSoon = 1.5; }
+    if (!done(0) && score.both >= GOAL) T.complete(0);
   }
   refreshMarks();
   // A word said earlier gets re-picked by the improved map (no mission credit: say it again).
   if (lastFind && !marks.tap && gridItems.length) findHeard(lastFind.x, lastFind.info, true);
 }
-let stopTrainSoon = 0;
+let pausedNote = '';
 
 /* =====================================================================
    Panel 1: the shared map
@@ -392,7 +392,7 @@ T.main.append(T.gate(2, el('section', { class: 'panel' },
       el('div', { class: 'col' }, el('p', { class: 'teach-head' }, 'Level 16’s generator draws:'), genStage)),
     genCap,
     el('div', { class: 'controls' }, againBtn)))));
-T.main.append(el('p', { class: 'credit' }, 'Drawings: Google’s Quick, Draw! dataset (CC BY 4.0). Voices: Google’s Speech Commands dataset (Warden 2018, CC BY 4.0), turned into 32×32 word pictures by Level 17’s code. The generator is Level 16’s. Both encoders train in your browser; nothing you say leaves your device.'));
+T.main.append(el('p', { class: 'credit' }, 'Drawings: Google’s Quick, Draw! dataset (CC BY 4.0 licence, Creative Commons Attribution: free to reuse with credit). Voices: Google’s Speech Commands dataset (Warden 2018, CC BY 4.0), turned into 32×32 word pictures by Level 17’s code. The generator is Level 16’s. Both encoders train in your browser; nothing you say leaves your device.'));
 
 let sharp = 4;
 function drawHeard(x, info) {
@@ -449,7 +449,6 @@ const loop = new Loop(dt => {
   if (training && model) {
     const dl = t0 + 8; let n = 0;
     while (performance.now() < dl && n < 6) { trainOne(); n++; }
-    if (stopTrainSoon > 0) { stopTrainSoon -= dt; if (stopTrainSoon <= 0) { stopTrain(); toast('Paused: the map is ready. Now try Say it, find it below!', 3000); } }
   }
   if (model) evalChunk(performance.now() + 3);
   fitView(dt); easePoints(dt); drawMap(t0); drawReveal(dt);
@@ -460,6 +459,15 @@ trainBtn.classList.add('beckon'); // no auto-start: the learner presses Train to
 
 // Missions 2 and 3 start with the learner's own word: nothing listens or draws until they tap one.
 // The mic is switched off when mission 3 appears, so a stray sound can't draw (and pass it) by itself.
+// When a mission completes, training (and the mic) pause so the finished map stays on screen (owner request).
+T.onComplete(i => {
+  if (training) {
+    stopTrain();
+    pausedNote = ' Paused so you can see the result. Press ▶ Keep training to go on.';
+    if (score) mapNote.textContent = mapNote.textContent.replace(/ Paused so.*$/, '') + pausedNote;
+  }
+  if (mic.on) { mic.stop(); paintMic(); }
+});
 T.onStage(st => {
   if (st === 1) beckon(wordRows.find);
   if (st === 2) {
