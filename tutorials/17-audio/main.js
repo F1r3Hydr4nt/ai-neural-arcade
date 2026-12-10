@@ -16,6 +16,16 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const T = tutorialPage(17, {
   intro: 'Sound is just wiggles in the air. Turn it into a picture and Level 16’s vision network can learn to hear six words. Then Level 7’s next-letter trick writes folk tunes.',
+  setup: {
+    why: 'Sound is a fast wiggle in the air, thousands of numbers a second, and no network so far could take that in. The trick is to <b>turn sound into a picture</b>, so tools you already know can work on it.',
+    steps: [
+      ['Sound becomes a picture.', 'A spectrogram shows which pitches are loud at each moment. Every word paints its own shape.'],
+      ['A vision network learns to hear.', 'Level 16’s CNN trains on 1,200 of these word pictures, said by different people, and learns to name six words. You can talk to it.'],
+      ['Guess the next note.', 'A small network learns folk jigs the way Level 7 learned names: it sees the last few notes and guesses the next.'],
+      ['Write a new tune.', 'Feed its guesses back in, one note at a time, and it plays a jig nobody wrote. Temperature makes it safer or wilder.'],
+    ],
+    note: 'Why it matters: voice assistants and music generators start with these same two moves.',
+  },
   missions: [
     { concept: 'Spectrograms', title: 'See your voice',
       html: '<p>A <b>spectrogram</b> draws sound as a picture: time runs left to right, pitch runs bottom to top, and brightness is loudness.</p><p>Every word leaves its own shape, so hearing becomes a picture problem.</p>',
@@ -246,6 +256,7 @@ T.main.append(el('section', { class: 'panel' },
   el('div', { class: 'p1-grid' },
     el('div', { class: 'col' },
       wfStage,
+      el('div', { class: 'wf-key', 'aria-hidden': 'true' }, 'quiet', el('span', { class: 'wf-grad' }), 'loud'),
       el('div', { class: 'mic-row' }, micBtn1, el('div', { class: 'meter', role: 'meter', 'aria-label': 'Loudness' }, meterFill)),
       say,
       el('p', { class: 'note small' }, 'Built-in words (tap one to hear it):'),
@@ -312,7 +323,7 @@ const BATCH = 16, LR = 0.003, EVAL_EVERY = 320;
 let cnn, seed = 1, seen = 0, acc = null, best = 0, training = false, accum = 0, order = [], cursor = 0, burst = null;
 const mine = [];                                   // learner's own recordings: { x, y }
 const accPts = [];
-const sSeen = stat('Heard', '0'), sAcc = stat('Test score', '–'), sMine = stat('Your clips', '0');
+const sSeen = stat('Clips heard', '0'), sAcc = stat('Test score', '–'), sMine = stat('Your clips', '0');
 sAcc.title = 'Share of 300 recordings by people it never trained on that it names right.';
 const trainBtn = button('▶ Train', () => (training ? stopTrain() : startTrain()));
 const stepBtn = button('Step', () => { stopTrain(); stepOnce(); }, 'ghost');
@@ -328,7 +339,7 @@ T.main.append(T.gate(1, el('section', { class: 'panel' },
     el('div', { class: 'controls' }, trainBtn, stepBtn, resetBtn),
     el('div', { class: 'chart-head' }, el('h3', {}, 'Words named right'), el('span', { class: 'muted small' }, `300 recordings by new people · goal ${REC_GOAL * 100}%`)),
     chartBox, recNote))));
-const chart = new LineChart(chartBox, { series: [{ name: 'test score %', color: getAccent() }, { name: `goal ${REC_GOAL * 100}%`, color: '#8D90B8' }], yMin: 0, yMax: 100, height: 140, maxPoints: 200 });
+const chart = new LineChart(chartBox, { series: [{ name: 'test score % (higher is better)', color: getAccent() }, { name: `goal ${REC_GOAL * 100}%`, color: '#8D90B8' }], yMin: 0, yMax: 100, height: 140, maxPoints: 200, xLabel: 'training →' });
 chartBox.style.position = 'relative';
 
 function resetCnn(newSeed) {
@@ -367,7 +378,7 @@ function evalChunk(deadline) {
     evalList = null; acc = evalOk / SPECS.teX.length;
     accPts.push(acc * 100); chart.set(0, accPts); chart.set(1, accPts.map(() => REC_GOAL * 100));
     sAcc.set(pct(acc));
-    if (acc >= REC_GOAL && !sAcc.classList.contains('hot')) { sAcc.classList.add('hot'); toast(`${pct(acc)} on voices it never heard. Now talk to it!`, 3200); if (T.stage() === 1) T.show(talkPanel); }
+    if (acc >= REC_GOAL && !sAcc.classList.contains('hot')) { sAcc.classList.add('hot'); toast(`${pct(acc)} on voices it never heard. Now talk to it!`, 3200); if (T.stage() === 1) setTimeout(() => T.show(talkPanel), 4000); }
     if (acc > best + 0.05 && acc < REC_GOAL && seen > 0) toast(`New best: ${pct(acc)} of words named right.`, 1600);
     best = Math.max(best, acc);
     recNote.textContent = acc >= REC_GOAL ? 'Trained! Now use Talk to it, just below.' : 'Six words, so random guessing scores about 17%.';
@@ -454,7 +465,7 @@ const HOME_HZ = 293.66;                   // home note = D
 const PMIN = -13, PMAX = 24;
 let tnet, tr, tseed = 1, tTraining = false, tSpeed = 0, tHit = null, tBest = 0, tEvalPos = 0, tEval = { hit: 0 }, tEvalDirty = true;
 const tPts = [];
-const sNotes = stat('Studied', '0'), sTHit = stat('Hit rate', '–'), sTunes = stat('Jigs', String(TTRAIN.length));
+const sNotes = stat('Notes studied', '0'), sTHit = stat('Hit rate', '–'), sTunes = stat('Jigs to learn', String(TTRAIN.length));
 sTHit.title = `How often its top guess is the real next note, in ${THELD.length} jigs it never studied.`;
 const tTrainBtn = button('▶ Train', () => (tTraining ? tStop() : tStart()));
 const tStepBtn = button('Step', () => { tStop(); tTrain(1); }, 'ghost');
@@ -469,14 +480,14 @@ T.main.append(T.gate(2, el('section', { class: 'panel' },
   el('div', { class: 'grid-2' },
     el('div', { class: 'col' },
       el('div', { class: 'stage' }, quizCv), quizNote,
-      el('p', { class: 'note small' }, 'Just like Level 7’s letters: it sees the last 6 notes (and where the bar is up to) and guesses the next one.')),
+      el('p', { class: 'note small' }, 'Just like Level 7’s letters: it sees the last 6 notes (and where the bar is up to) and guesses the next one. The green “home” band is the tune’s home note, where jigs like to start and end.')),
     el('div', { class: 'col' },
       el('div', { class: 'stat-row three' }, sNotes, sTHit, sTunes),
       el('div', { class: 'controls' }, tTrainBtn, tStepBtn, tResetBtn),
       el('div', { class: 'speed' }, 'Speed', tSpeedSeg),
       el('div', { class: 'chart-head' }, el('h3', {}, 'Next notes guessed right'), el('span', { class: 'muted small' }, `jigs it never studied · goal ${TUNE_GOAL * 100}%`)),
       tChartBox)))));
-const tChart = new LineChart(tChartBox, { series: [{ name: 'hit rate %', color: getAccent() }, { name: `goal ${TUNE_GOAL * 100}%`, color: '#8D90B8' }], yMin: 0, yMax: 50, height: 130, maxPoints: 200 });
+const tChart = new LineChart(tChartBox, { series: [{ name: 'hit rate % (higher is better)', color: getAccent() }, { name: `goal ${TUNE_GOAL * 100}%`, color: '#8D90B8' }], yMin: 0, yMax: 40, height: 130, maxPoints: 200, xLabel: 'training →' });
 
 function tReset() {
   tnet = M.makeModel(tseed++); tr = M.makeTrainer(tnet, TEX, tseed, { lr: 0.003, batch: 32 });
@@ -507,12 +518,12 @@ function rollGeom(W, H, ps = [], pad = 2, home = true) {
   const v = ps.filter(p => p != null); let lo = Math.min(...(home ? [0] : []), ...v) - pad, hi = Math.max(...(home ? [12] : []), ...v) + pad;
   if (hi - lo < 10) { const m = (hi + lo) / 2; lo = Math.floor(m - 5); hi = Math.ceil(m + 5); }
   lo = Math.max(PMIN, lo); hi = Math.min(PMAX, hi);
-  return { x0: 30, x1: W - 6, y0: 8, y1: H - 14, pmin: lo, pmax: hi, rows: hi - lo + 1 };
+  return { x0: 36, x1: W - 6, y0: 8, y1: H - 14, pmin: lo, pmax: hi, rows: hi - lo + 1 };
 }
 const yOf = (g, p) => g.y0 + (g.pmax - p) / g.rows * (g.y1 - g.y0);
 function rollFrame(cv, W, H, g, t0, t1, bars = true) {
   const c = cv.ctx; c.clearRect(0, 0, W, H); c.fillStyle = '#0a0c1c'; c.fillRect(0, 0, W, H);
-  c.font = '700 10px "Nunito Sans", Arial, sans-serif'; c.textBaseline = 'middle';
+  c.font = '700 12px "Nunito Sans", Arial, sans-serif'; c.textBaseline = 'middle';
   for (const p of [-12, 0, 12, 24]) {
     if (p < g.pmin || p > g.pmax) continue;
     const y = yOf(g, p) + (g.y1 - g.y0) / g.rows / 2;
@@ -553,13 +564,13 @@ function paintQuiz() {
   top.forEach(([v, k], j) => {
     const [pp] = M.NOTES[k]; if (pp == null) return;
     const b = noteBox(c, g, 0, span, { p: pp, len: 3, t: last.t }, j ? '#6FB7FF' : getAccent(), 0.35 + 0.65 * Math.min(1, v * 2));
-    c.fillStyle = j ? '#6FB7FF' : getAccent(); c.font = '700 10px "JetBrains Mono", monospace'; c.fillText(pct(v), b.x + b.w + 4 + j * 34, b.y + b.h / 2);
+    c.fillStyle = j ? '#6FB7FF' : getAccent(); c.font = '700 12px "JetBrains Mono", monospace'; c.fillText(pct(v), b.x + b.w + 4 + j * 38, b.y + b.h / 2);
   });
   if (q.phase === 1 && last.p != null) {
     const b = noteBox(c, g, 0, span, last, 'rgba(0,0,0,0)');
     c.strokeStyle = q.ok ? '#5EE6C9' : '#FF6F91'; c.lineWidth = 2; c.strokeRect(b.x - 1, b.y - 1, Math.max(4, b.w) + 2, b.h + 2);
   }
-  c.fillStyle = '#8D90B8'; c.font = '700 10px "Nunito Sans", Arial, sans-serif'; c.fillText('?', g.x0 + (last.t + 1) / span * (g.x1 - g.x0), QH - 6);
+  c.fillStyle = '#8D90B8'; c.font = '700 12px "Nunito Sans", Arial, sans-serif'; c.fillText('?', g.x0 + (last.t + 1) / span * (g.x1 - g.x0), QH - 6);
   q.ok = top[0][1] === q.ans;
   const ans = M.NOTES[q.ans];
   quizNote.textContent = q.phase ? (q.ok ? `✓ Right! The jig “${q.tune.title}” goes there next.` : `✗ The real note is the outlined one${ans[0] == null ? ' (a rest)' : ''}. That nudges the weights.`) : `Grey: the last notes of “${q.tune.title}”. Coloured: its top 3 guesses.`;
@@ -653,7 +664,7 @@ function drawRoll() {
   }
   if (now >= 0 && now <= span) { const x = g.x0 + now / span * (g.x1 - g.x0); c.strokeStyle = '#F6F1E7'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x, 4); c.lineTo(x, RH - 4); c.stroke(); }
   else if (now > span && stopBtn.disabled === false && !tune.stopped) { stopBtn.disabled = true; }
-  c.fillStyle = '#8D90B8'; c.font = '700 10px "Nunito Sans", Arial, sans-serif'; c.fillText(tuneTitle, g.x0 + 4, RH - 6);
+  c.fillStyle = '#8D90B8'; c.font = '700 12px "Nunito Sans", Arial, sans-serif'; c.fillText(tuneTitle, g.x0 + 4, RH - 6);
 }
 function paintChecks() {
   checks.trained.classList.toggle('ok', tHit != null && tHit >= TUNE_GOAL);

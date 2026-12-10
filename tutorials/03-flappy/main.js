@@ -48,9 +48,13 @@ const modeSwitch = toggle('Swarm mode', on => setMode(on));
 T.main.append(el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'The flock'), T.gate(1, modeSwitch)),
   el('div', { class: 'stage flappy-stage' }, world, overlay),
+  el('div', { class: 'legend', 'aria-hidden': 'true' },
+    el('span', {}, el('i', { style: { color: 'var(--accent)' } }, '◎'), ' gold ring: the best settings so far'),
+    el('span', {}, el('i', { style: { color: INK } }, '┄'), ' dashed line: where the leader is aiming')),
   el('div', { class: 'stat-row', style: { marginTop: '12px' } }, sGen, sAlive, sPipes, sBest),
   el('div', { class: 'controls', style: { marginTop: '12px' } }, goBtn, skipBtn, resetBtn),
-  el('div', { class: 'speed-row' }, el('span', { class: 'note' }, 'Speed'), speedSeg)));
+  el('div', { class: 'speed-row' }, el('span', { class: 'note' }, 'Speed'), speedSeg),
+  el('p', { class: 'note', style: { margin: '6px 0 0' } }, 'Speed only fast-forwards time. The birds learn the same way at every speed.')));
 
 /* ---------- Progress panel ---------- */
 const chartBox = el('div');
@@ -67,7 +71,7 @@ T.main.append(el('section', { class: 'panel' },
         el('thead', {}, el('tr', {}, el('th', {}, `Race to ${GOAL_1} pipes`), el('th', {}, 'Generations'))),
         el('tbody', {}, el('tr', {}, el('td', {}, '🧬 Evolution'), raceEvo), el('tr', {}, el('td', {}, '🐝 Swarm'), raceSwarm))),
       el('p', { class: 'note', style: { marginTop: '8px' } }, 'Switching mode starts fresh random birds, so the race is fair.'))))));
-const chart = new LineChart(chartBox, { series: [{ name: 'best bird (pipes)', color: getAccent() }, { name: 'flock average', color: SKY }], yMin: 0, height: 140, maxPoints: 200 });
+const chart = new LineChart(chartBox, { series: [{ name: 'best bird: pipes cleared (higher is better)', color: getAccent() }, { name: 'flock average', color: SKY }], yMin: 0, height: 140, maxPoints: 200, xLabel: 'generation →' });
 const optNote = T.main.querySelector('.opt-note');
 
 /* ---------- Settings map + brain panel ---------- */
@@ -84,11 +88,15 @@ T.main.append(T.gate(1, el('section', { class: 'panel' },
       el('div', { class: 'canvas-box' }, map),
       el('div', { class: 'legend', 'aria-hidden': 'true' },
         el('span', {}, el('i', { style: { color: 'var(--accent)' } }, '★'), ' best settings so far'),
-        el('span', {}, el('i', { style: { color: INK } }, '●'), ' bright = flew far'),
+        el('span', {}, el('i', { style: { color: INK } }, '●'), ' one bird; close dots = similar brains; bright = flew far'),
         el('span', { class: 'swarm-only' }, el('i', { style: { color: SKY } }, '╱'), ' drift toward ★'))),
     T.gate(2, el('div', {},
       el('h3', {}, 'The leader’s brain'),
       el('div', { class: 'canvas-box' }, brain),
+      el('div', { class: 'legend', 'aria-hidden': 'true' },
+        el('span', {}, el('i', { style: { color: MINT } }, '╱'), ' weight that adds'),
+        el('span', {}, el('i', { style: { color: PINK } }, '╱'), ' weight that subtracts'),
+        el('span', {}, el('i', { style: { color: INK } }, '●'), ' brighter = more active')),
       el('div', { class: 'bp-row' }, bpSwitch, el('span', { class: 'pill' }, 'Same network as Level 2')),
       el('div', { class: 'stat-row' }, sGrad, sTuned)))))));
 T.main.append(el('p', { class: 'credit' }, `Each brain: 2 inputs, ${HIDDEN} tanh hidden neurons and a sigmoid output (flap if over 50%), built with Level 2’s code. All birds in a generation fly the same course. Evolution keeps the top 4 and mutates copies of the top 10; the swarm is particle swarm optimisation. Everything runs in your browser.`));
@@ -206,7 +214,7 @@ function drawWorld() {
   g.fillStyle = INK; g.font = '600 34px Fredoka, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'top';
   g.lineWidth = 5; g.strokeStyle = '#0a0c1c'; g.lineJoin = 'round'; g.strokeText(String(game.score), W / 2, 12);
   g.fillText(String(game.score), W / 2, 12);
-  g.font = '700 12px "Nunito Sans", sans-serif'; g.fillStyle = '#C9CBE0'; g.textAlign = 'left';
+  g.font = '700 14px "Nunito Sans", sans-serif'; g.fillStyle = '#C9CBE0'; g.textAlign = 'left';
   g.fillText(`${game.alive} alive`, 10, GROUND + 10);
   g.textAlign = 'right'; g.fillText(swarmMode ? '🐝 swarm' : '🧬 evolution', W - 10, GROUND + 10);
 }
@@ -272,7 +280,7 @@ function drawMap(dt) {
     g.fillStyle = `rgba(246,241,231,${0.25 + 0.7 * f})`; g.beginPath(); g.arc(X(p), Y(p), 3 + 2.5 * f, 0, 7); g.fill();
   });
   if (star) { g.fillStyle = a; g.font = '20px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('★', X(star), Y(star)); }
-  g.fillStyle = '#8D90B8'; g.font = '11px "Nunito Sans", sans-serif'; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  g.fillStyle = '#8D90B8'; g.font = '12px "Nunito Sans", sans-serif'; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
   g.fillText(`generation ${gen} · ${POP} birds · ${DIM} weights each`, 8, MH - 8);
 }
 
@@ -296,8 +304,8 @@ function drawBrain() {
   node(inX, inY[0], 17, 0.5 + ins[0] / 4, (ins[0] >= 0 ? '+' : '') + ins[0].toFixed(1), false);
   node(inX, inY[1], 17, 0.5 + ins[1] / 4, (ins[1] >= 0 ? '+' : '') + ins[1].toFixed(1), false);
   node(oX, oY, 22, out, Math.round(out * 100) + '%', out > 0.5);
-  g.fillStyle = '#C9CBE0'; g.font = '600 11px "Nunito Sans", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-  g.fillText('gap ↕', inX, inY[0] - 24); g.fillText('speed', inX, inY[1] + 32);
+  g.fillStyle = '#C9CBE0'; g.font = '600 13px "Nunito Sans", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  g.fillText('gap ↕ (+ below)', inX, inY[0] - 24); g.fillText('fall speed', inX, inY[1] + 32);
   g.fillText(out > 0.5 ? 'FLAP!' : 'flap?', oX, oY - 30);
   g.fillStyle = '#8D90B8'; g.fillText(L ? (L.i === champIdx ? 'champion’s settings' : `bird #${L.i + 1}`) : 'everyone crashed', hX, BH - 4);
 }

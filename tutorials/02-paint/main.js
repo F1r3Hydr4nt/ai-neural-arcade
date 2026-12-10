@@ -45,27 +45,27 @@ const RES = 60, off = document.createElement('canvas'); off.width = off.height =
 const offCtx = off.getContext('2d'), img = offCtx.createImageData(RES, RES);
 const target = makeCanvas(84, 84, { role: 'img', 'aria-label': 'The target smiley face' });
 const overlay = el('div', { class: 'overlay', 'aria-live': 'polite' });
-const sSteps = stat('Steps', '0'), sAcc = stat('Pixels right', '–'), sLoss = stat('Loss', '–');
+const sSteps = stat('Steps', '0'), sAcc = stat('Pixels right', '–'), sLoss = stat('Loss (lower is better)', '–');
 const stepBtn = button('Step', () => { stopTrain(); trainSteps(1); }, 'ghost');
 const trainBtn = button('▶ Train', () => (training ? stopTrain() : startTrain()));
 const resetBtn = button('Reset', () => resetNet(true), 'ghost');
 const hidSlider = slider({ label: 'Hidden neurons', min: 0, max: 24, step: 1, value: 0, format: v => (v ? String(v) : '0 (one neuron)'), oninput: v => setHidden(v) });
 const lrSlider = slider({ label: 'Learning rate', min: -3.5, max: 0.5, step: 0.05, value: Math.log10(lr), format: v => fmtLr(10 ** v), oninput: v => setLr(10 ** v) });
 const zoneEl = el('div', { class: 'zone', 'aria-live': 'polite' });
-const sWobble = stat('Wobble', '–');
+const sWobble = stat('Loss wobble', '–');
 const chartBox = el('div');
 T.main.append(el('section', { class: 'panel' },
   el('div', { class: 'grid-2 paint-grid' },
     el('div', {},
       el('div', { class: 'stage paint-stage' }, paint, overlay),
-      el('div', { class: 'target-row' }, target, el('p', { class: 'note' }, 'Target: ink inside the face, no ink in the eyes or the smile. The dashed outline on the painting is this shape.'))),
+      el('div', { class: 'target-row' }, target, el('p', { class: 'note' }, 'Target: ink inside the face, no ink in the eyes or the smile. On the painting, bright = the network says ink, dark = no ink. The dashed outline is the target shape.'))),
     el('div', { class: 'paint-controls' },
       el('div', { class: 'stat-row' }, sSteps, sAcc, sLoss),
       el('div', { class: 'controls' }, trainBtn, stepBtn, resetBtn),
       T.gate(1, hidSlider),
-      T.gate(3, el('div', { class: 'lr-box' }, lrSlider, el('div', { class: 'lr-scale', 'aria-hidden': 'true' }, el('span', {}, '🐢 crawl'), el('span', {}, 'sweet spot'), el('span', {}, '🔥 wild')), el('div', { class: 'zone-row' }, zoneEl, sWobble))),
+      T.gate(3, el('div', { class: 'lr-box' }, lrSlider, el('div', { class: 'lr-scale', 'aria-hidden': 'true' }, el('span', {}, '🐢 crawl'), el('span', {}, 'sweet spot'), el('span', {}, '🔥 wild')), el('div', { class: 'zone-row' }, zoneEl, sWobble), el('p', { class: 'note', style: { margin: '2px 0 0' } }, 'Wobble: how much the loss jumps from step to step. Calm is good; wild means the nudges overshoot.'))),
       chartBox))));
-const chart = new LineChart(chartBox, { series: [{ name: 'loss (lower is better)', color: getAccent() }], yMin: 0, height: 120, maxPoints: 300 });
+const chart = new LineChart(chartBox, { series: [{ name: 'loss (lower is better)', color: getAccent() }], yMin: 0, height: 120, maxPoints: 300, xLabel: 'training →' });
 
 /* ---------- Hidden neurons panel ---------- */
 const thumbsEl = el('div', { class: 'thumbs' });
@@ -120,7 +120,7 @@ function drawConn() {
     g.strokeStyle = w >= 0 ? MINT : PINK; g.globalAlpha = Math.min(0.9, 0.2 + Math.abs(w) / 4);
     g.lineWidth = Math.min(5, 0.5 + Math.abs(w) * 0.7); g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.globalAlpha = 1;
   };
-  g.font = '600 11px "JetBrains Mono", monospace'; g.textBaseline = 'middle';
+  g.font = '600 12px "JetBrains Mono", monospace'; g.textBaseline = 'middle';
   if (!H) {
     const W = net.layers[0].W; inY.forEach((y, i) => wire(inX, y, outX - OS / 2, outY, W[i]));
   } else {
@@ -137,7 +137,7 @@ function drawConn() {
   g.fillStyle = '#0a0c1c'; g.fillRect(outX - OS / 2 - 2, outY - OS / 2 - 2, OS + 4, OS + 4);
   g.drawImage(paint, outX - OS / 2, outY - OS / 2, OS, OS);
   g.strokeStyle = '#8D90B8'; g.lineWidth = 1.5; g.strokeRect(outX - OS / 2, outY - OS / 2, OS, OS);
-  g.fillStyle = '#8D90B8'; g.font = '11px "Nunito Sans", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  g.fillStyle = '#8D90B8'; g.font = '12px "Nunito Sans", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
   g.fillText('inputs', inX, CH - 4); if (H) g.fillText(`${H} hidden`, hidX, CH - 4); g.fillText('output', outX, CH - 4);
 }
 
@@ -358,7 +358,7 @@ function drawDiagram() {
     if (glow > 0) { g.fillStyle = acc; g.globalAlpha = 0.25 + 0.5 * glow; g.beginPath(); g.arc(x, y, r + 5, 0, 7); g.fill(); g.globalAlpha = 1; }
     g.fillStyle = val == null ? '#2C3163' : `rgba(246,241,231,${0.15 + 0.8 * (val + 1) / 2})`;
     g.strokeStyle = '#8D90B8'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.stroke();
-    if (label) { g.fillStyle = val != null && val > 0.2 ? '#1a1030' : INK; g.font = `700 ${r > 12 ? 13 : 11}px "Nunito Sans", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(label, x, y + 0.5); }
+    if (label) { g.fillStyle = val != null && val > 0.2 ? '#1a1030' : INK; g.font = `700 ${r > 12 ? 15 : 12}px "Nunito Sans", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(label, x, y + 0.5); }
   };
   if (!H) {
     const W = L[0].W, gi = t ? t.gIn[0] : [0, 0], m = Math.max(1e-9, Math.abs(gi[0]), Math.abs(gi[1]));
@@ -374,10 +374,10 @@ function drawDiagram() {
   }
   ['x', 'y'].forEach((nm, i) => node(inX, inY[i], 16, null, nm, 0));
   node(outX, outY, 20, t ? 2 * t.o - 1 : null, t ? pct(s >= 5 ? t.o2 : t.o) : 'ink?', s >= 1 ? 1 : 0);
-  g.fillStyle = '#8D90B8'; g.font = '11px "Nunito Sans", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  g.fillStyle = '#8D90B8'; g.font = '15px "Nunito Sans", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
   g.fillText('inputs', inX, DH - 4); g.fillText(H ? 'hidden' : '', hidX, DH - 4); g.fillText('output', outX, DH - 4);
-  if (t) { g.fillStyle = '#C9CBE0'; g.font = '600 11px "JetBrains Mono", monospace'; inY.forEach((y, i) => g.fillText((t.xi[i] / P.S).toFixed(2), inX, y + 30)); }
-  if (t && s >= 1) { g.fillStyle = t.err < 0 ? MINT : PINK; g.font = '700 12px "JetBrains Mono", monospace'; g.fillText(`err ${t.err >= 0 ? '+' : '−'}${Math.abs(t.err).toFixed(2)}`, outX, outY - 32); }
+  if (t) { g.fillStyle = '#C9CBE0'; g.font = '600 15px "JetBrains Mono", monospace'; inY.forEach((y, i) => g.fillText((t.xi[i] / P.S).toFixed(2), inX, y + 34)); }
+  if (t && s >= 1) { g.fillStyle = t.err < 0 ? MINT : PINK; g.font = '700 15px "JetBrains Mono", monospace'; g.textAlign = 'right'; g.fillText(`error ${t.err >= 0 ? '+' : '−'}${Math.abs(t.err).toFixed(2)}`, DW - 4, outY - 34); }
 }
 
 /* ---------- Input ---------- */

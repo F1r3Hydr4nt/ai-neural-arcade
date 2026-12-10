@@ -12,7 +12,7 @@
   @keyframes spin { to { transform: rotate(360deg); } }
   .stat-row.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .stat-row .stat { padding: 8px 10px; min-width: 0; }
-  .stat-row .stat .k { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stat-row .stat .k { line-height: 1.25; min-height: 2.5em; letter-spacing: .5px; }
   .stat-row .stat .v { font-size: 1.25rem; }
   .stat.hot { box-shadow: inset 0 0 0 2px var(--mint); }
   .chart-head { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; justify-content: space-between; margin: 4px 0 -4px; }
@@ -75,6 +75,8 @@
   .checks li::before { content: '○ '; color: var(--ink-3); }
   .checks li.ok::before { content: '✓ '; color: var(--mint); font-weight: 800; }
   .checks li.ok { color: var(--ink); }
+  .wf-key { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: .78rem; color: var(--ink-3); }
+  .wf-grad { flex: 0 1 140px; height: 8px; border-radius: 99px; background: linear-gradient(90deg, #0a0c1c, #3c2882, #FF6F91, #FFB84D, #FFF8E6); box-shadow: inset 0 0 0 1px var(--line); }
 </style>
 </head>
 <body><script type="module" src="main.js"></script></body></html>

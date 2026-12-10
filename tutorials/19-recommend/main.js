@@ -11,6 +11,16 @@ import { DATA } from './data.js';
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const T = tutorialPage(19, {
   intro: 'Two prediction jobs you meet every day: which film will you enjoy, and what will a chart do next? Both models train in your browser in a few seconds.',
+  setup: {
+    why: 'Earlier levels named what a picture or sound <b>is</b>. Here the models guess what <b>hasn’t happened yet</b>: a rating you haven’t given and a chart value nobody has measured. These are two of the most used kinds of AI: film and shop suggestions, and weather or sales forecasts.',
+    steps: [
+      ['Find the tastes.', 'A recommender sees only star ratings from 400 pretend viewers. It places viewers and films on a map, so people who agree end up close together.'],
+      ['Add yourself.', 'You rate ten films and land on the map. Viewers near you fill in the films you haven’t rated.'],
+      ['Hide the future.', 'A forecaster sees a real chart with its end covered. It learns the patterns of the visible past and extends them.'],
+      ['Check the guess.', 'It draws a band showing how unsure it is. Then you reveal the truth and see if it stayed inside.'],
+    ],
+    note: 'In short: both models learn patterns from the past to fill in what is missing, and an honest model also says how sure it is.',
+  },
   missions: [
     { concept: 'Recommendation', title: 'Film night',
       html: '<p>400 pretend viewers each rated a few films. The model gives every viewer and every film two numbers, which make a taste map.</p><p>Rate films and you land near viewers who agree with you. Their ratings fill in the films you haven’t seen.</p>',
@@ -58,7 +68,7 @@ const recBtn = button('▶ Train', () => { if (model.epochs >= MAX_EPOCHS) { res
 const stepBtn = button('Step', () => { trainingRec = false; paintRecBtn(); recEpoch(); }, 'ghost');
 const resetBtn = button('↺ Reset', () => { trainingRec = false; resetRec(); paintRecBtn(); }, 'ghost');
 function paintRecBtn() { recBtn.textContent = trainingRec ? '❚❚ Pause' : model.epochs >= MAX_EPOCHS ? '↺ Train again' : model.epochs ? '▶ Keep training' : '▶ Train'; recBtn.classList.toggle('active', trainingRec); }
-const sPass = stat('Passes'), sMiss = stat('Miss'), sBase = stat('Average');
+const sPass = stat('Passes'), sMiss = stat('Miss'), sBase = stat('Avg only');
 function paintRecStats() {
   sPass.set(`${model.epochs}/${MAX_EPOCHS}`);
   const e = recPts[0].at(-1); sMiss.set(`${e.toFixed(2)}★`); sBase.set(`${baseRmse.toFixed(2)}★`);
@@ -67,7 +77,7 @@ function paintRecStats() {
 }
 const recStatus = el('span', { class: 'pill' }, 'Untrained');
 const recChartBox = el('div');
-const recChart = new LineChart(recChartBox, { series: [{ name: 'Taste model', color: ACC }, { name: 'Guess the film’s average', color: '#8D90B8' }], yMin: 0.5, yMax: 1.3, height: 130 });
+const recChart = new LineChart(recChartBox, { series: [{ name: 'Taste model', color: ACC }, { name: 'Guess the film’s average', color: '#8D90B8' }], yMin: 0.5, yMax: 1.3, height: 130, xLabel: 'passes →' });
 T.main.append(el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, '🎬 The taste map'), recStatus),
   el('div', { class: 'grid-a' },
@@ -80,6 +90,7 @@ T.main.append(el('section', { class: 'panel' },
       el('p', { class: 'note', style: { margin: 0 } }, 'Each pass, every rating nudges its viewer’s and film’s numbers so the guess gets closer. Viewers who like the same films drift together, and films sit in the direction of the fans who love them.'),
       el('div', { class: 'controls' }, recBtn, stepBtn, resetBtn),
       el('div', { class: 'stat-row three' }, sPass, sMiss, sBase),
+      el('p', { class: 'note small' }, 'Miss: how many stars its guesses are off, on ratings it never saw (lower is better). Avg only: the miss if it just guessed each film’s average rating.'),
       el('div', { class: 'chart-head' }, el('h3', {}, 'Miss on ratings it never saw'), el('span', { class: 'muted note small' }, 'stars, lower is better')),
       recChartBox,
       el('p', { class: 'note small' }, 'Colours are the hidden tastes we gave the pretend viewers. The model never sees them: it finds the camps from ratings alone.')))));
@@ -181,7 +192,7 @@ function drawMap(cv, { zoomMe = false } = {}) {
     g.setLineDash([]);
     g.font = '800 30px system-ui, sans-serif'; g.lineWidth = 4; g.strokeStyle = '#0a0c1c';
     g.strokeText('★', mx, my + 1); g.fillStyle = ACC; g.fillText('★', mx, my + 1);
-    g.font = '800 12px "Nunito Sans", sans-serif'; g.fillStyle = '#F6F1E7'; g.fillText('you', mx, my + 22);
+    g.font = '800 14px "Nunito Sans", sans-serif'; g.fillStyle = '#F6F1E7'; g.fillText('you', mx, my + 24);
   } else if (zoomMe) {
     g.fillStyle = '#C9CBE0'; g.font = '600 15px "Nunito Sans", sans-serif'; g.fillText('Rate a film to appear here ★', W / 2, H - 22);
   }
@@ -261,7 +272,7 @@ function drawFc() {
   const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
   const X = i => L.l + L.w * i / (n - 1), Y = v => L.t + L.h * (1 - (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo));
   // grid + labels
-  g.font = '11px "JetBrains Mono", monospace'; g.fillStyle = '#8D90B8'; g.strokeStyle = 'rgba(255,255,255,.07)'; g.lineWidth = 1; g.textAlign = 'right'; g.textBaseline = 'middle';
+  g.font = `${FW < 600 ? 13 : 11}px "JetBrains Mono", monospace`; g.fillStyle = '#8D90B8'; g.strokeStyle = 'rgba(255,255,255,.07)'; g.lineWidth = 1; g.textAlign = 'right'; g.textBaseline = 'middle';
   for (let k = 0; k <= 4; k++) { const v = lo + (hi - lo) * k / 4, y = Y(v); g.beginPath(); g.moveTo(L.l, y); g.lineTo(W - L.r, y); g.stroke(); g.fillText(v.toFixed(spec.dec === 2 ? 1 : 0), L.l - 6, y); }
   const per = DATA[key].per, y0 = DATA[key].start[0], every = per === 1 ? 20 : n / per > 20 ? 5 : 2;
   g.textAlign = 'center'; g.textBaseline = 'alphabetic';
@@ -294,15 +305,17 @@ function drawFc() {
     g.strokeStyle = '#5EE6C9'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(X(cut - 1), Y(all[cut - 1]));
     for (let k = 0; k < m; k++) g.lineTo(X(cut + k), Y(all[cut + k])); g.stroke();
     for (let k = 0; k < m; k++) { // misses outside the band get a pink dot
-      const y = all[cut + k]; if (y < fc.lo[k] || y > fc.hi[k]) { g.fillStyle = '#FF6F91'; g.beginPath(); g.arc(X(cut + k), Y(y), 3, 0, 7); g.fill(); }
+      const y = all[cut + k]; if (y < fc.lo[k] || y > fc.hi[k]) { g.fillStyle = '#FFB84D'; g.beginPath(); g.arc(X(cut + k), Y(y), 3, 0, 7); g.fill(); }
     }
   }
   // curtain handle
   g.strokeStyle = '#B18CFF'; g.lineWidth = 2; g.beginPath(); g.moveTo(xc, L.t); g.lineTo(xc, L.t + L.h); g.stroke();
   g.fillStyle = '#B18CFF'; g.beginPath(); g.roundRect(xc - 9, L.t + L.h / 2 - 18, 18, 36, 9); g.fill();
   g.fillStyle = '#1a1030'; g.font = '800 12px "Nunito Sans", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('⇔', xc, L.t + L.h / 2);
-  g.fillStyle = '#C9CBE0'; g.font = '700 12px "Nunito Sans", sans-serif';
-  g.textAlign = 'left'; g.fillText('past: the model sees this', L.l + 6, L.t - 11);
+  g.fillStyle = '#C9CBE0'; g.font = `700 ${FW < 600 ? 14 : 12}px "Nunito Sans", sans-serif`;
+  g.textAlign = 'left'; g.fillText('past: the model sees this', L.l + 10, L.t - 11);
+  g.fillStyle = '#8D90B8'; g.font = '12px "JetBrains Mono", monospace'; g.fillText(spec.unit === 'k' ? '1000s' : spec.unit, 7, L.t - 11);
+  g.fillStyle = '#C9CBE0'; g.font = `700 ${FW < 600 ? 14 : 12}px "Nunito Sans", sans-serif`;
   g.textAlign = 'right'; g.fillText(revealed ? 'truth revealed' : 'hidden', W - L.r - 2, L.t - 11);
 }
 T.main.append(T.gate(1, el('section', { class: 'panel' },
@@ -312,10 +325,12 @@ T.main.append(T.gate(1, el('section', { class: 'panel' },
     el('span', {}, el('b', { class: 'dot', style: { background: '#F6F1E7' } }), 'past'),
     el('span', {}, el('b', { class: 'dot', style: { background: ACC } }), 'forecast (dashed) + 80% band'),
     el('span', {}, el('b', { class: 'dot', style: { background: '#5EE6C9' } }), 'truth'),
-    el('span', {}, el('b', { class: 'dot', style: { background: '#FF6F91' } }), 'outside the band')),
+    el('span', {}, el('b', { class: 'dot', style: { background: '#FFB84D' } }), 'truth outside the band')),
   el('div', { class: 'grid-a', style: { marginTop: '10px' } },
     el('div', { class: 'col' }, hideSl, el('div', { class: 'controls' }, fcBtn, revBtn)),
-    el('div', { class: 'col' }, el('div', { class: 'stat-row three' }, sWidth, sIn, sMae), verdict)))));
+    el('div', { class: 'col' }, el('div', { class: 'stat-row three' }, sWidth, sIn, sMae),
+      el('p', { class: 'note small' }, 'Band: how far up or down the model is unsure at the far end. In band: share of the truth inside the band (higher is better). Miss: average gap from the truth (lower is better).'),
+      verdict)))));
 T.main.append(el('p', { class: 'credit' }, 'Films and viewers are made up: each pretend viewer has a hidden taste and rates the films they happened to watch. Charts: Mauna Loa CO₂ (NOAA GML) and GISTEMP world temperature (NASA GISS), both public domain via the datasets project on GitHub; airline passengers from Box & Jenkins (1976), via R’s datasets package.'));
 
 /* =====================================================================

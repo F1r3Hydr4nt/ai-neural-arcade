@@ -13,6 +13,16 @@ const N = S.N;
 
 const T = tutorialPage(8, {
   intro: 'Nobody shows this snake how to play. It only gets points: +10 for food, −10 for crashing. Watch it go from hopeless to hungry over hundreds of attempts.',
+  setup: {
+    why: 'Up to now, a model learned from examples: pictures, names, doodles. Here there are <b>no examples at all</b>. The snake learns by doing, from points it earns or loses. This is <b>reinforcement learning</b>, the way game-playing and robot AIs learn.',
+    steps: [
+      ['It tries things.', 'At first every move is a guess, so it crashes a lot. Each crash costs −10 and each food earns +10.'],
+      ['It keeps a habit table.', 'For every situation it meets (where the danger is, where the food is), it scores each move: turn left, straight, turn right. It picks the best score.'],
+      ['Points flow backwards.', 'Food only pays on the last move, but earlier moves helped. The replay shows how each earlier move gets a smaller share.'],
+      ['Dice and a rival.', 'Then you set how often it tries a random move, and add a second snake that learns at the same time.'],
+    ],
+    note: 'Why it matters: when nobody knows the right answer, an AI can still learn from results. Level 11 shows a different way: planning ahead.',
+  },
   missions: [
     { concept: 'Reinforcement learning', title: 'Points, not lessons',
       html: '<p>The snake gets no examples, only <b>rewards</b>. It keeps a table of habits: for each situation it has met, a score for each move. After every move it nudges that score toward what actually happened.</p>',
@@ -64,19 +74,24 @@ const rivalSwitch = toggle('Rival snake', on => setRival(on));
 const strip = el('div', { class: 'senses', 'aria-live': 'off' });
 const chartBox = el('div');
 const boardStage = el('div', { class: 'stage board' }, board, overlay);
+const sw = (c, extra = '') => el('span', { class: 'sw' + extra, style: { background: c } });
+const boardKey = el('p', { class: 'key' },
+  el('span', {}, sw(ACCENT), 'the learner'), el('span', {}, sw(FOOD, ' dot'), 'food: +10'), el('span', {}, sw(BAD, ' ring'), 'crash into wall or body: −10'),
+  el('span', { class: 'rival-key', hidden: true }, sw(RIVAL), `striped: ${NAMES[1]}, the rival`));
 
 T.main.append(el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'The arena')),
   el('div', { class: 'grid-2' },
-    el('div', { class: 'col' }, boardStage),
+    el('div', { class: 'col' }, boardStage, boardKey),
     el('div', { class: 'col' },
       el('div', { class: 'stat-row' }, sAtt, sScore, sAvg, sBest),
       el('div', { class: 'controls' }, trainBtn, stepBtn, resetBtn),
       el('div', { class: 'speed' }, 'Speed', speedSeg),
-      strip)),
-  el('div', { class: 'chart-head' }, el('h3', {}, 'Food per attempt'), el('span', { class: 'muted small' }, `average of the last 10 · goal ${GOAL}`)),
+      strip,
+      el('p', { class: 'hint' }, 'Each score is the points the snake expects if it makes that move here. ★ marks the move it will pick (unless it rolls the dice).'))),
+  el('div', { class: 'chart-head' }, el('h3', {}, 'Food per attempt'), el('span', { class: 'muted small' }, `average of the last 10 · higher is better · goal ${GOAL}`)),
   chartBox));
-const chart = new LineChart(chartBox, { series: [{ name: 'with dice (training)', color: ACCENT }, { name: 'no-dice test games', color: SKY }, { name: `goal ${GOAL}`, color: '#8D90B8' }], yMin: 0, height: 140, maxPoints: 300 });
+const chart = new LineChart(chartBox, { series: [{ name: 'with dice (training)', color: ACCENT }, { name: 'no-dice test games', color: SKY }, { name: `goal ${GOAL}`, color: '#8D90B8' }], yMin: 0, height: 140, maxPoints: 300, xLabel: 'attempts →' });
 
 /* =====================================================================
    Panel 2: credit replay
@@ -108,12 +123,14 @@ const resetSnakeBtn = button('Reset snake', () => { resetAll(); T.show(boardStag
 const sMet = stat('Situations', '0'), sTest = stat('No dice', '–'), sDice = stat('Dice rolls', '0');
 sMet.title = 'How many different situations (danger + food direction + heading) the snake has seen. Its table has a row for each.';
 sDice.title = 'Random moves in the current attempt.';
+sAvg.title = 'Average food over the last 10 attempts. Higher is better.';
 sTest.title = 'Average food in 5 test games played with no dice and no learning.';
 T.main.append(T.gate(2, el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'Explore or exploit?'), el('span', { class: 'pill' }, 'trying vs using')),
   el('div', { class: 'grid-2' },
     el('div', { class: 'col' }, epsS, el('div', { class: 'controls' }, resetSnakeBtn), zoneNote),
     el('div', { class: 'col' }, el('div', { class: 'stat-row three' }, sMet, sTest, sDice),
+      el('p', { class: 'note', style: { margin: 0 } }, 'At ×1 or ×5 speed, a 🎲 on the board marks each random move.'),
       el('p', { class: 'note', style: { margin: 0 } }, '“No dice” is a test: 5 games using only its best habits, with no learning. The gap to the training score is the price of exploring.'))))));
 function epsZone(v) { return v === 0 ? 'pure habit' : v < 0.06 ? 'curious' : v < WILD_EPS ? 'restless' : 'dice-mad'; }
 
@@ -132,10 +149,10 @@ T.main.append(T.gate(3, el('section', { class: 'panel' },
   el('div', { style: { margin: '0 0 10px' } }, el('span', { class: 'pill' }, `${NAMES[0]} (plain) vs ${NAMES[1]} (striped)`)),
   el('div', { class: 'stat-row three' }, sRounds, sShare, sChg),
   el('p', { class: 'note', style: { margin: '8px 0 0' } }, `Food share: ${NAMES[0]} : ${NAMES[1]} over the last 20 rounds. Flipped: how many situations got a new favourite move in the last 10 rounds.`),
-  el('div', { class: 'chart-head' }, el('h3', {}, 'Food per round'), el('span', { class: 'muted small' }, 'average of the last 10 rounds')),
+  el('div', { class: 'chart-head' }, el('h3', {}, 'Food per round'), el('span', { class: 'muted small' }, 'average of the last 10 rounds · higher = more food')),
   duelBox,
   el('div', { class: 'controls', style: { marginTop: '10px' } }, newRivalBtn))));
-const duelChart = new LineChart(duelBox, { series: [{ name: `${NAMES[0]} (plain)`, color: ACCENT }, { name: `${NAMES[1]} (striped)`, color: RIVAL }], yMin: 0, height: 130, maxPoints: 300 });
+const duelChart = new LineChart(duelBox, { series: [{ name: `${NAMES[0]} (plain)`, color: ACCENT }, { name: `${NAMES[1]} (striped)`, color: RIVAL }], yMin: 0, height: 130, maxPoints: 300, xLabel: 'rounds →' });
 duelChart.push([0, 0]);
 T.main.append(el('p', { class: 'credit' }, 'How it learns: Q-learning with a table of 1,024 situations × 3 moves (turn left, straight, turn right). A situation is 10 yes/no facts: danger ahead/left/right, heading, which way the food is, and whether the rival is nearer to it. All in your browser, no network needed.'));
 
@@ -223,7 +240,7 @@ function endDuelRound(sc) {
   }
 }
 function setRival(on) {
-  rivalOn = on;
+  rivalOn = on; boardKey.querySelector('.rival-key').hidden = !on;
   if (on && !duel.rounds) duelNote.textContent = `Duel on! ${NAMES[1]} starts knowing nothing. Watch the board.`;
   newGame(); if (!training) startTrain();
   if (on) T.show(boardStage);
@@ -296,7 +313,7 @@ function drawBoard(g2, bodies, food, { trail = null, dead = [] } = {}) {
     const x = t.c % N, y = (t.c / N) | 0;
     g2.fillStyle = t.col; g2.globalAlpha = 0.2 + 0.75 * Math.min(1, Math.abs(t.v) / 10);
     g2.beginPath(); g2.roundRect(x * CELL + 2, y * CELL + 2, CELL - 4, CELL - 4, 6); g2.fill(); g2.globalAlpha = 1;
-    if (t.label) { g2.fillStyle = '#0a0c1c'; g2.font = '700 10px "JetBrains Mono", monospace'; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.fillText(t.label, x * CELL + CELL / 2, y * CELL + CELL / 2 + 0.5); }
+    if (t.label) { g2.fillStyle = '#0a0c1c'; g2.font = '700 12px "JetBrains Mono", monospace'; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.fillText(t.label, x * CELL + CELL / 2, y * CELL + CELL / 2 + 0.5); }
   }
 }
 function draw() {
@@ -379,12 +396,16 @@ function eventTrail(rec, j) {
   for (let back = 0, k = j - 1; k >= first && back <= 40; k--, back++) {
     const b = f[k].b[0]; if (!b) break;
     const v = R0 * Math.pow(gamma, back);
-    out.push({ c: b[0], v, col: R0 >= 0 ? FOOD : BAD, label: back < 4 && Math.abs(v) >= 0.05 ? (v > 0 ? '+' : '') + (Math.abs(v) >= 9.95 ? v.toFixed(0) : v.toFixed(1)) : '' });
+    out.push({ c: b[0], v, col: R0 >= 0 ? FOOD : BAD, label: back < 4 && Math.abs(v) >= 0.05 ? (v > 0 ? '+' : '−') + (Math.abs(v) >= 0.95 ? Math.round(Math.abs(v)) : Math.abs(v).toFixed(1).slice(1)) : '' });
   }
   return { R0, out, j, why: r.why };
 }
 function drawReplay() {
-  if (!rp) { drawBoard(replayCv.ctx, [], -1); return; }
+  if (!rp) {
+    const g2 = replayCv.ctx; drawBoard(g2, [], -1);
+    g2.fillStyle = 'rgba(246,241,231,.7)'; g2.font = '700 15px "Nunito Sans", sans-serif'; g2.textAlign = 'center'; g2.textBaseline = 'middle';
+    g2.fillText('Press “Replay last game”', BW / 2, BW / 2); return;
+  }
   const fr = rp.rec.frames[rp.i];
   const ev = rp.hold > 0 ? eventTrail(rp.rec, rp.i) : null;
   const dead = fr.res ? fr.res.map((r, k) => (r?.died ? k : -1)).filter(k => k >= 0) : [];

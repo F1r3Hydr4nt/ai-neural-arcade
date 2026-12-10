@@ -14,7 +14,7 @@ export function el(tag, attrs = {}, ...kids) {
   for (const [k, v] of Object.entries(attrs || {})) {
     if (v == null || v === false) continue;
     if (k === 'class') e.className = v;
-    else if (k === 'style' && typeof v === 'object') Object.assign(e.style, v);
+    else if (k === 'style' && typeof v === 'object') for (const [sk, sv] of Object.entries(v)) { if (sk.startsWith('--')) e.style.setProperty(sk, sv); else e.style[sk] = sv; }
     else if (k.startsWith('on') && typeof v === 'function') e.addEventListener(k.slice(2), v);
     else if (k === 'html') e.innerHTML = v;
     else e.setAttribute(k, v === true ? '' : v);
@@ -162,6 +162,7 @@ export class LineChart {
       const v = hi - (hi - lo) * k / 4; g.fillText(hi - lo >= 8 ? v.toFixed(0) : hi - lo >= 1 ? v.toFixed(1) : v.toFixed(2), 2, y + 4);
     }
     if (this.xLabel) g.fillText(this.xLabel, W - pad.r - g.measureText(this.xLabel).width, H - 4);
+    if (this.yLabel) { g.save(); g.fillStyle = '#C9CBE0'; g.fillText(this.yLabel, pad.l + 4, pad.t + 10); g.restore(); }
     const n = Math.max(2, ...this.data.map(d => d.length));
     this.data.forEach((d, i) => {
       if (!d.length) return;
@@ -249,6 +250,7 @@ export function tutorialPage(n, { missions = [], intro = '', setup = null } = {}
   function pulse(e) { e.classList.remove('just-revealed'); void e.offsetWidth; e.classList.add('just-revealed'); }
 
   let stage = -1; const gates = [], stageFns = [], pending = new Set();
+  const ADVANCE_DELAY = 4000; let advanceT;
   const firstOpen = () => { const k = missionEls.findIndex(m => !m.classList.contains('done')); return k < 0 ? missions.length : k; };
 
   function applyStage(initial) {
@@ -284,7 +286,9 @@ export function tutorialPage(n, { missions = [], intro = '', setup = null } = {}
     m.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.03)' }, { transform: 'scale(1)' }], { duration: 400, easing: 'ease-out' });
     if (st.complete) { toast(`🏆 Level ${n} complete! On to the next one.`, 3500); confetti(); }
     else toast(`✓ Mission done: ${missions[i].concept}`);
-    applyStage(false);
+    // Hold for a few seconds so the learner can see the finished state before the next mission
+    // reveals new controls and scrolls the page.
+    clearTimeout(advanceT); advanceT = setTimeout(() => applyStage(false), ADVANCE_DELAY);
   }
   paintMeter();
   applyStage(true);

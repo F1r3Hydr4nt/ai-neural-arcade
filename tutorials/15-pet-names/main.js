@@ -9,6 +9,16 @@ import { NAMES } from './names.js';
 
 const T = tutorialPage(15, {
   intro: 'Level 13’s story-writing transformer becomes a pet-name generator, live in your browser. Then you teach it your taste, and see what happens if you push too hard.',
+  setup: {
+    why: 'Chatbots are not trained in one go. They go through <b>three stages</b>: read a huge pile of text, practise on a small focused set, then learn from people’s thumbs up and down. You run all three here, on a tiny scale.',
+    steps: [
+      ['Pretraining: a head start.', 'Level 13’s transformer already read thousands of stories. You race it against a blank copy to see what that earlier reading is worth.'],
+      ['Fine-tuning: a new job.', 'Both keep training on 4,378 real pet names, 8 at a time, until their samples turn from story scraps into names.'],
+      ['Feedback: your taste.', 'You rate names 👍 or 👎. A small taste model learns what you like, and the name machine practises pleasing it.'],
+      ['Push too hard.', 'Keep rewarding the taste model without asking you again, and watch the names collapse onto one trick.'],
+    ],
+    note: 'Why it matters: this pretrain, fine-tune, feedback recipe is how assistants like ChatGPT and Claude are made.',
+  },
   missions: [
     { concept: 'Pretraining', title: 'A head start',
       html: '<p>The Level 13 brain already read thousands of stories, so it knows letters, spelling and sounds. That earlier training is called pretraining.</p><p>A blank brain has to learn all of it from pet names alone.</p>',
@@ -88,8 +98,8 @@ trainBtn.disabled = resetBtn.disabled = true;
 const sampleGrid = el('div', { class: 'names', 'aria-live': 'polite' }, Array.from({ length: BATCH }, () => el('span', { class: 'nm skeleton' }, '· · ·')));
 const meterFill = el('span'), meterTxt = el('span', { class: 'mono' }, '–');
 const meter = el('div', { class: 'meter-row' }, el('span', { class: 'lbl' }, '📖 Scraps'), el('div', { class: 'bar wide', role: 'img', 'aria-label': 'Share of samples that look like names' }, meterFill), el('span', { class: 'lbl' }, 'Names 🐾'), meterTxt);
-const sStep = stat('Steps'), sLoss = stat('Surprise'), sHit = stat(`Steps to ${TARGET}`);
-const chartBox = el('div');
+const sStep = stat('Training steps'), sLoss = stat('Surprise per letter'), sHit = stat(`Steps to ${TARGET}: L13 vs blank`);
+const chartBox = el('div', {}, el('p', { class: 'chart-cap' }, `Surprise per letter as it trains (lower is better; goal ${TARGET})`));
 const lossChart = new LineChart(chartBox, { series: [{ name: 'Level 13 start', color: ACCENT }, { name: 'Blank start', color: SKY }], yMin: 2, yMax: 5, height: 170, xLabel: 'steps →' });
 const insight1 = el('p', { class: 'insight' }, 'Loading Level 13’s transformer…');
 
@@ -164,7 +174,7 @@ const freshBtn = button('New names', () => freshBatch(), 'ghost'); freshBtn.disa
 const restartBtn = button('↺ Start over', () => startRL(), 'ghost'); restartBtn.disabled = true;
 const rlProg = el('div', { class: 'prog', 'aria-hidden': 'true' }, el('span'));
 const tasteLine = el('p', { class: 'insight' }, 'Your taste model is empty. Thumbs up the names you like, thumbs down the rest.');
-const apBox = el('div');
+const apBox = el('div', {}, el('p', { class: 'chart-cap' }, 'After each round, in %: how much the taste model likes the names, and how different they are from each other'));
 const apChart = new LineChart(apBox, { series: [{ name: 'Taste-model approval', color: ACCENT }, { name: 'Variety', color: AMBER }], yMin: 0, yMax: 100, height: 140, xLabel: 'rounds →' });
 const galBefore = el('ol', { class: 'gal' }), galNow = el('ol', { class: 'gal' });
 const galBeforeHead = el('h4', {}, 'Before feedback'), galNowHead = el('h4', {}, 'Now');
@@ -265,7 +275,7 @@ T.main.append(T.gate(2, el('section', { class: 'panel' },
    Panel 3: over-optimisation. Keep rewarding the same taste and watch variety fall
    ===================================================================== */
 const pushBtn = button('Push harder', () => push()); pushBtn.disabled = true;
-const varFill = el('span'), varTxt = el('span', { class: 'big-pc' }, '–');
+const varFill = el('span', { style: { width: '0' } }), varTxt = el('span', { class: 'big-pc' }, '–');
 const varMeter = el('div', { class: 'var-meter' }, el('div', { class: 'bar wide tall', role: 'img', 'aria-label': 'Variety of names' }, varFill), varTxt);
 const nowGrid = el('div', { class: 'names small' });
 const insight3 = el('p', { class: 'insight' }, 'Variety = how different the names are from each other (100% = all different).');

@@ -18,10 +18,20 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const T = tutorialPage(18, {
   intro: 'One model that both hears and sees. A listening network and a looking network learn to put the word “cat” and drawings of cats in the same spot on one map. Then you can talk to pictures.',
+  setup: {
+    why: 'Level 17’s network only heard and level 4’s only looked. They could not talk to each other. Here two networks learn <b>one shared map</b>, so a sound and a picture of the same thing end up as neighbours. This is how apps find photos from a typed or spoken phrase.',
+    steps: [
+      ['Two networks, one map.', 'A listening network turns a spoken word into a point. A looking network turns a drawing into a point on the same map.'],
+      ['Pull pairs together.', 'Training shows six word–drawing pairs at a time. It pulls each word toward its own drawing and pushes it away from the other five. Nobody tells it where “cat” should go.'],
+      ['Use it both ways.', 'Once trained, a word finds the drawings nearest to it, and a drawing finds the nearest spoken word.'],
+      ['Steer a generator.', 'Finally, where your word lands tells level 16’s doodle generator what to draw.'],
+    ],
+    note: 'In short: once two senses share one map, closeness on the map means “same meaning”, whatever the sense.',
+  },
   missions: [
     { concept: 'Shared embeddings', title: 'One map, two senses',
       html: '<p>Each network turns its input into a point on the same map: ◆ for spoken words, ● for drawings.</p><p>Training pulls every spoken word toward drawings of the same thing and pushes it away from the rest.</p>',
-      try: `Press Train until the Score passes ${GOAL * 100}%.` },
+      try: `Press Train until Match passes ${GOAL * 100}%.` },
     { concept: 'Multimodal comprehension', title: 'Say it, find it',
       html: '<p>Your word lands on the map, and the drawings closest to it are its picks.</p><p>It works backwards too: a drawing lands on the map and finds the nearest spoken word.</p>',
       try: 'In Say it, find it, tap or say a word until pick 1 is right, then tap a drawing.' },
@@ -157,7 +167,7 @@ function finishEval() {
     chart.set(0, scorePts[0]); chart.set(1, scorePts[1]);
   }
   const near = cA.filter((p, c) => E.nearestIdx(p, cD) === c).length;
-  mapNote.textContent = `Match score ${pct(score.both)}. ${near} of 6 spoken words sit closest to their own drawings.`;
+  mapNote.textContent = `Match ${pct(score.both)}. ${near} of 6 spoken words sit closest to their own drawings.`;
   if (model.steps > 0) {
     for (const m of [0.5, 0.7]) if (best < m && score.both >= m) toast(`New best match: ${pct(score.both)}!`);
     if (near === 6 && !allNear) { allNear = true; toast('Every spoken word now sits beside its own drawings!', 3000); }
@@ -177,7 +187,7 @@ const MW = 480, MH = 330;
 const mapCv = makeCanvas(MW, MH, { role: 'img', 'aria-label': 'Shared map: spoken words (diamonds) and drawings (dots) of six things, coloured by word. Matching words and drawings move together as training runs.' });
 const mapStage = el('div', { class: 'stage map-stage' }, mapCv);
 const mapLoading = spinner('Loading 6,000 doodles and 1,500 spoken words…'); mapStage.append(mapLoading);
-const sSteps = stat('Steps', '0'), sScore = stat('Score', '–'), sLoss = stat('Loss', '–');
+const sSteps = stat('Steps', '0'), sScore = stat('Match', '–'), sLoss = stat('Loss', '–');
 sScore.title = 'Held-back words that sit nearest their own drawings (and drawings nearest their own words). Chance: 17%.';
 sLoss.title = 'How hard it is to pair each spoken word with its own drawing in a batch of six. Lower is better.';
 const trainBtn = button('▶ Train', () => (training ? stopTrain() : startTrain()));
@@ -197,10 +207,12 @@ T.main.append(el('section', { class: 'panel' },
     el('div', { class: 'p1-grid' },
       el('div', { class: 'stat-row three' }, sSteps, sScore, sLoss),
       el('div', { class: 'controls' }, trainBtn, stepBtn, resetBtn)),
+    el('p', { class: 'note small' }, 'Match: how often a new word and its own drawings find each other first (chance is 17%, higher is better). Loss: the training error, lower is better.'),
     mapStage, legend, mapNote,
-    el('div', { class: 'chart-head' }, el('h3', {}, 'Matching up'), el('span', { class: 'muted small' }, `300 new voices + 300 new drawings · goal ${GOAL * 100}%`)),
-    chartBox)));
-const chart = new LineChart(chartBox, { series: [{ name: 'word → drawing %', color: getAccent() }, { name: 'drawing → word %', color: '#6FB7FF' }], yMin: 0, yMax: 100, height: 120, maxPoints: 300 });
+    el('div', { class: 'chart-head' }, el('h3', {}, 'Matching up'), el('span', { class: 'muted small' }, `% found correctly, higher is better · goal ${GOAL * 100}%`)),
+    chartBox,
+    el('p', { class: 'note small' }, 'Tested on 300 voices and 300 drawings the networks never trained on. A new point is added every 40 steps.'))));
+const chart = new LineChart(chartBox, { xLabel: 'training →', series: [{ name: 'word → drawing %', color: getAccent() }, { name: 'drawing → word %', color: '#6FB7FF' }], yMin: 0, yMax: 100, height: 120, maxPoints: 300 });
 
 // View: eased to fit the points.
 let view = { cx: 0, cy: 0, s: 60 }, firstFit = true;

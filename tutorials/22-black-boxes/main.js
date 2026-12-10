@@ -14,6 +14,16 @@ import * as B from './boxes.js';
 
 const T = tutorialPage(22, {
   intro: 'Time to look inside the models from earlier levels. What did they actually learn, and who or what do they fail?',
+  setup: {
+    why: 'So far you judged models by their score. A good score is not enough: we also need to know <b>why</b> a model answers as it does, and <b>where it goes wrong</b>. A model you can’t see inside is called a <b>black box</b>.',
+    steps: [
+      ['Read its mind.', 'Level 1’s single neuron can be read like a sentence. Level 4’s doodle network can’t, so a heatmap shows which strokes it leaned on.'],
+      ['Check the reward.', 'Level 8’s snake does exactly what it is paid for. Pay for the wrong thing and it finds a loophole.'],
+      ['Check the data.', 'Train a doodle network mostly on one drawing style and see who it quietly fails.'],
+      ['Check yourself.', 'Bet on whether the bot is right. Does seeing its confidence help you, or fool you?'],
+    ],
+    note: 'In short: a high score can hide a model that looked at the wrong thing, chased the wrong goal, or left people out.',
+  },
   missions: [
     { concept: 'Interpretability', title: 'Read its mind (if you can)',
       html: '<p>The Pong neuron’s three sliders read like a sentence: follow the ball, aim a little ahead.</p><p>The doodle network has 6,502 weights and no neuron reads like that. So we ask a different question: which strokes mattered?</p>',
@@ -32,6 +42,8 @@ const T = tutorialPage(22, {
 const done = i => T.missions[i].classList.contains('done');
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const ACC = css('--accent') || '#6FB7FF', AMBER = '#FFB84D', MINT = '#5EE6C9', PINK = '#FF6F91', INK = '#F6F1E7', GREY = '#8D90B8', BG2 = '#171A36';
+// Same colour language as the neuron on the landing page: mint adds (pushes toward), pink subtracts (pushes against).
+const POS = MINT, NEG = PINK, POS_RGBA = 'rgba(94,230,201,', NEG_RGBA = 'rgba(255,111,145,';
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pct = v => `${Math.round(v * 100)}%`;
 const sgn = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1);
@@ -54,20 +66,22 @@ const dialEls = DIALS.map(d => {
   return { row, fill, val, read, max: d.max };
 });
 const pongSentence = el('p', { class: 'sentence', 'aria-live': 'polite' });
-const sCatch = stat('Catches', '0'), sDis = stat('Disagrees with pro', '–');
+const sCatch = stat('Catches in a row', '0'), sDis = stat('Disagrees with pro', '–');
 const retrainPong = button('↻ Retrain neuron', () => { pw = B.PONG_START.slice(); pSteps = 0; pTraining = true; }, 'ghost small');
 T.main.append(el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'Level 1’s neuron: three sliders'), el('span', { class: 'pill' }, 'readable')),
   el('div', { class: 'grid-a' },
     el('div', { class: 'col' }, el('div', { class: 'stage' }, court), el('div', { class: 'stat-row two' }, sCatch, sDis)),
-    el('div', { class: 'col' }, el('div', { class: 'dials' }, dialEls.map(d => d.row)), pongSentence, el('div', { class: 'controls' }, retrainPong)))));
+    el('div', { class: 'col' }, el('div', { class: 'dials' }, dialEls.map(d => d.row)),
+      el('p', { class: 'note small' }, 'Each bar is one slider (weight). Mint, right of centre, adds; pink, left of centre, subtracts. Longer bar, bigger effect. Disagrees with pro: how often it moves the other way from a perfect player, lower is better.'),
+      pongSentence, el('div', { class: 'controls' }, retrainPong)))));
 
 function paintDials() {
   const rd = B.pongReading(pw);
   pw.forEach((v, i) => {
     const d = dialEls[i], f = Math.max(-1, Math.min(1, v / d.max));
     d.fill.style.left = f >= 0 ? '50%' : `${50 + f * 50}%`; d.fill.style.width = `${Math.abs(f) * 50}%`;
-    d.fill.style.background = v >= 0 ? AMBER : ACC; d.val.textContent = sgn(v);
+    d.fill.style.background = v >= 0 ? POS : NEG; d.val.textContent = sgn(v);
   });
   dialEls[0].read.textContent = pw[0] > 0.5 ? '→ move toward the ball' : pw[0] < -0.5 ? '→ move away from the ball!' : '→ ignores the ball';
   dialEls[1].read.textContent = Math.abs(rd.lead) < 0.05 || pw[0] <= 0.5 ? '→ ignores its speed' : rd.lead > 0 ? `→ aim ${rd.lead.toFixed(2)} s ahead` : '→ aims behind it';
@@ -121,12 +135,12 @@ function paintWeights(c, w) {
   g.fillStyle = BG2; g.fillRect(0, 0, c.logicalWidth, c.logicalHeight);
   for (let i = 0; i < w.length; i++) {
     const a = Math.min(1, Math.abs(w[i]) / m * 1.3);
-    g.fillStyle = (w[i] >= 0 ? 'rgba(255,184,77,' : 'rgba(111,183,255,') + a.toFixed(3) + ')';
+    g.fillStyle = (w[i] >= 0 ? POS_RGBA : NEG_RGBA) + a.toFixed(3) + ')';
     g.fillRect((i % side) * cell, Math.floor(i / side) * cell, cell + 0.02, cell + 0.02);
   }
 }
 for (let o = 0; o < 32; o++) paintWeights(nPics[o], B.neuron(net, o).w);
-const bigN = makeCanvas(140, 140, { role: 'img', 'aria-label': 'The chosen neuron’s 196 input weights as a 14 by 14 picture. Orange: ink here excites it. Blue: ink here quiets it.' });
+const bigN = makeCanvas(140, 140, { role: 'img', 'aria-label': 'The chosen neuron’s 196 input weights as a 14 by 14 picture. Mint: ink here excites it. Pink: ink here quiets it.' });
 const votesBox = el('div', { class: 'votes' });
 const nCap = el('p', { class: 'cap' }, 'Each tile is one hidden neuron: the 14×14 pattern of ink it responds to. Tap one to read it.');
 const nDetail = el('div', { class: 'ndetail', hidden: true }, el('div', { class: 'nbig' }, bigN), votesBox);
@@ -137,14 +151,14 @@ function pickNeuron(o) {
   const order = n.votes.map((v, c) => [v, c]).sort((a, b) => b[0] - a[0]);
   const m = Math.max(...n.votes.map(Math.abs), 1e-6);
   votesBox.replaceChildren(el('div', { class: 'muted small' }, 'Its votes for each answer'), ...order.map(([v, c]) => el('div', { class: 'vote' },
-    el('span', {}, word(c)), el('span', { class: 'vbar' }, el('span', { style: { width: `${Math.abs(v) / m * 100}%`, background: v >= 0 ? AMBER : ACC } })), el('span', { class: 'mono' }, sgn(v)))));
+    el('span', {}, word(c)), el('span', { class: 'vbar' }, el('span', { style: { width: `${Math.abs(v) / m * 100}%`, background: v >= 0 ? POS : NEG } })), el('span', { class: 'mono' }, sgn(v)))));
   const hi = order[0], lo = order.at(-1);
   nCap.innerHTML = `Neuron ${o + 1} votes most for <b>${word(hi[1])}</b> and against <b>${word(lo[1])}</b>. But its picture is a blotchy mix of strokes, not a clear “roof” or “wing”. No single neuron reads like the Pong sliders.`;
   if (!neuronSeen) { neuronSeen = true; checkMission1(); }
 }
 
 // Heatmap viewer
-const HS = 280, hmCanvas = makeCanvas(HS, HS, { role: 'img', 'aria-label': 'A doodle with a heatmap on top. Orange: strokes that pushed the network toward its answer. Blue: strokes that argued against it.' });
+const HS = 280, hmCanvas = makeCanvas(HS, HS, { role: 'img', 'aria-label': 'A doodle with a heatmap on top. Mint: strokes that pushed the network toward its answer. Pink: strokes that argued against it.' });
 const hmSeg = seg(['Doodle', 'Heatmap'], i => { showHeat = i === 1; renderHeat(); }, 1); hmSeg.setAttribute('aria-label', 'Show heatmap');
 const hmCap = el('p', { class: 'cap', 'aria-live': 'polite' });
 const thumbs = el('div', { class: 'thumbs', role: 'group', 'aria-label': 'Choose a doodle' });
@@ -152,11 +166,13 @@ const shuffleBtn = button('Shuffle doodles', () => fillThumbs(true), 'ghost smal
 let showHeat = true, hmImg = null, hmIdx = -1; const heatSeen = new Set();
 T.main.append(el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'Level 4’s doodle network: 32 hidden neurons'), el('span', { class: 'pill' }, '6,502 weights')),
-  el('div', { class: 'ngrid' }, neuronBtns), nCap, nDetail,
+  el('div', { class: 'ngrid' }, neuronBtns),
+  el('div', { class: 'legend', style: { margin: '6px 0 8px' } }, el('span', {}, el('span', { class: 'dot', style: { background: POS } }), 'ink here excites the neuron'), el('span', {}, el('span', { class: 'dot', style: { background: NEG } }), 'ink here quiets it')),
+  nCap, nDetail,
   el('div', { class: 'stage-head', style: { marginTop: '16px' } }, el('h3', {}, 'Which strokes mattered?'), hmSeg),
   el('div', { class: 'grid-a' },
     el('div', { class: 'col' }, el('div', { class: 'stage hm' }, hmCanvas),
-      el('div', { class: 'legend' }, el('span', {}, el('span', { class: 'dot', style: { background: AMBER } }), 'pushed toward its answer'), el('span', {}, el('span', { class: 'dot', style: { background: ACC } }), 'argued against'))),
+      el('div', { class: 'legend' }, el('span', {}, el('span', { class: 'dot', style: { background: POS } }), 'pushed toward its answer'), el('span', {}, el('span', { class: 'dot', style: { background: NEG } }), 'argued against'))),
     el('div', { class: 'col' }, hmCap, thumbs, el('div', { class: 'controls' }, shuffleBtn),
       el('p', { class: 'note', style: { margin: 0 } }, 'How the heatmap is made: we cover each small patch of ink and see how much the network’s answer weakens. Big drop = that patch mattered.')))));
 
@@ -191,7 +207,7 @@ function renderHeat(auto = false) {
     let m = 1e-6; for (const v of h.heat) m = Math.max(m, Math.abs(v));
     for (let i = 0; i < h.heat.length; i++) {
       const v = h.heat[i] / m; if (Math.abs(v) < 0.04) continue;
-      g.fillStyle = (v > 0 ? 'rgba(255,184,77,' : 'rgba(111,183,255,') + Math.min(0.95, 0.25 + Math.abs(v) * 0.75).toFixed(2) + ')';
+      g.fillStyle = (v > 0 ? POS_RGBA : NEG_RGBA) + Math.min(0.95, 0.25 + Math.abs(v) * 0.75).toFixed(2) + ')';
       g.fillRect((i % R.SIDE) * cell, Math.floor(i / R.SIDE) * cell, cell, cell);
     }
   }
@@ -228,9 +244,9 @@ T.main.append(T.gate(1, el('section', { class: 'panel' },
     el('div', { class: 'col' }, rewardSl,
       el('div', { class: 'scale' }, el('span', {}, '🍎 eat'), el('span', {}, 'stay alive ⏱')),
       el('div', { class: 'controls' }, retrainBtn), safeCap,
-      el('div', { class: 'chart-head' }, el('h3', {}, 'While training'), el('span', { class: 'muted small' }, 'per test game')), snakeChartBox,
+      el('div', { class: 'chart-head' }, el('h3', {}, 'While training'), el('span', { class: 'muted small' }, 'average per test game')), snakeChartBox,
       el('p', { class: 'note', style: { margin: 0 } }, 'Level 8 quietly had a hunger timer that ended slow games. It was a safety patch. Here it’s switched off.'))))));
-const snakeChart = new LineChart(snakeChartBox, { series: [{ name: 'food per game', color: AMBER }, { name: 'moves ÷ 30', color: ACC }], yMin: 0, yMax: 25, height: 110 });
+const snakeChart = new LineChart(snakeChartBox, { xLabel: 'training games →', series: [{ name: 'food per game', color: AMBER }, { name: 'moves survived (÷ 30 to fit)', color: ACC }], yMin: 0, yMax: 25, height: 110 });
 
 let agent = S.makeAgent(), trainedM = 0, pendingM = 0, sTrain = null, liveG = null, liveMoves = 0, livePts = 0, liveT = 0, liveWait = 0, lastTest = null;
 const SNAKE_GAMES = 400, SNAKE_PER_FRAME = 4;

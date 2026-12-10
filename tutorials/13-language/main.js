@@ -9,6 +9,16 @@ import * as LM from './lm.js';
 
 const T = tutorialPage(13, {
   intro: 'Three language machines in one level: a review reader that learns in your browser, a map of word meanings, and a tiny transformer that writes stories.',
+  setup: {
+    why: 'Every network so far took in numbers: pixels, positions, scores. Words are not numbers, so before a machine can read or write, it must <b>turn language into numbers</b>. This level shows three ways to do that, from simplest to most powerful.',
+    steps: [
+      ['Count the words.', 'The review reader gives every word one number, a push towards happy or grumpy, and adds them up. It learns those pushes from real reviews.'],
+      ['Place the words on a map.', 'Next, each word becomes a list of 50 numbers, a spot in “meaning space”. Words used alike land close together, so you can do sums with meanings.'],
+      ['Read the whole sentence.', 'A tiny transformer reads letters in order and lets each one look back at the earlier ones. That is how it writes a story one letter at a time.'],
+      ['Test what it really knows.', 'Finally you quiz it on everyday facts, and see where patterns in text stop short of understanding the world.'],
+    ],
+    note: 'Why it matters: chatbots and translators are giant versions of these same ideas.',
+  },
   missions: [
     { concept: 'Language comprehension', title: 'Read the mood',
       html: '<p>The review reader studied 2,700 real one-line reviews. Every word got a push: mint words push towards happy, pink words towards grumpy.</p><p>It adds up the pushes and swings the meter.</p>',
@@ -71,7 +81,7 @@ const meterFill = el('span', { class: 'mfill' });
 const meterVal = el('span', { class: 'mval', 'aria-live': 'polite' });
 const pushes = el('p', { class: 'pushes' });
 const typedGoal = el('p', { class: 'goal-line' });
-const sStudied = stat('Studied', '0'), sAcc = stat('Test score', '–'), sWords = stat('Vocab', VOCAB.length.toLocaleString('en'));
+const sStudied = stat('Reviews studied', '0'), sAcc = stat('Test score', '–'), sWords = stat('Words it knows', VOCAB.length.toLocaleString('en'));
 sAcc.title = 'How many of 300 reviews it never trained on it labels right (happy or grumpy).';
 const revTrainBtn = button('▶ Train', () => (revTraining ? stopRev() : startRev()));
 const revResetBtn = button('Reset', () => { stopRev(); resetRev(); toast('Fresh reader: every word pushes 0.'); }, 'ghost');
@@ -92,7 +102,7 @@ T.main.append(el('section', { class: 'panel' },
       el('div', { class: 'controls' }, revTrainBtn, revResetBtn),
       el('div', { class: 'chart-head' }, el('h3', {}, 'Test score'), el('span', { class: 'muted small' }, '300 reviews it never studied')),
       revChart, sampleChips))));
-const accChart = new LineChart(revChart, { series: [{ name: 'right %', color: ACCENT }], yMin: 40, yMax: 100, height: 110, maxPoints: 60 });
+const accChart = new LineChart(revChart, { series: [{ name: '% of 300 unseen reviews labelled right (higher is better; 50% = coin toss)', color: ACCENT }], yMin: 40, yMax: 100, height: 110, maxPoints: 60, xLabel: 'training rounds →' });
 accChart.push(50);
 
 let userTyped = false, typedPos = false, typedNeg = false;
@@ -198,16 +208,20 @@ const topList = el('div', { class: 'toplist' });
 const anaCount = el('span', { class: 'muted small' }, 'right: 0/2');
 const starterChips = el('div', { class: 'chips' }, el('span', { class: 'muted small' }, 'Starter pairs:'),
   STARTERS.map(([a, b]) => el('button', { class: 'chip', type: 'button', onclick: () => starter(a, b) }, `${a} → ${b}`)));
-const clearBtn = button('Clear', () => { picks = [null, null, null]; active = 0; result = null; lensOn = false; viewSeg.set(0); verdictEl.textContent = ''; topList.replaceChildren(); paintSlots(); animateTo(); }, 'ghost small');
+const clearBtn = button('Clear', () => { picks = [null, null, null]; active = 0; result = null; lensOn = false; viewSeg.set(0); verdictEl.textContent = ''; topList.replaceChildren(topEmpty()); paintSlots(); animateTo(); }, 'ghost small');
 const surpriseBtn = button('🎲 Surprise me', () => { const k = KEY[rng(Date.now() % 1e6)() * KEY.length | 0]; picks = k.slice(0, 3).map(w => wIdx.get(w)); active = 3; paintSlots(); solveNow(false); }, 'ghost small');
 const mapHint = el('p', { class: 'hint' });
+const GROUP_NAME = { pets: 'animals', things: 'things & food', people: 'people', places: 'places', languages: 'languages', sizes: 'sizes & speeds', verbs: 'actions', opposites: 'opposites', colours: 'colours', numbers: 'numbers' };
+const mapKey = el('div', { class: 'map-key', 'aria-hidden': 'true' }, Object.entries(GROUP_COL).filter(([g]) => WORDS.some(w => w.g === g)).map(([g, c]) => el('span', {}, el('i', { style: { background: c } }), GROUP_NAME[g] || g)));
+const topEmpty = () => el('p', { class: 'muted small', style: { margin: 0 } }, 'Pick A, B and C (or a starter pair) to see the words nearest the target here.');
 
 T.main.append(T.gate(1, el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, '2 · Word map'), el('span', { class: 'pill' }, `${N} words · 50 numbers each`)),
   analogyLine,
   el('div', { class: 'map-tools' }, viewSeg, el('span', { class: 'spacer' }), surpriseBtn, clearBtn),
-  mapWrap, mapHint,
-  el('div', { class: 'grid-2' }, el('div', { class: 'col' }, starterChips), el('div', { class: 'col' }, el('div', { class: 'chips-head' }, el('span', {}, 'Closest to the target'), anaCount), topList, verdictEl)))));
+  mapWrap, mapKey, mapHint,
+  el('div', { class: 'grid-2' }, el('div', { class: 'col' }, starterChips), el('div', { class: 'col' }, el('div', { class: 'chips-head' }, el('span', {}, 'Closest to the target'), anaCount), el('p', { class: 'muted small', style: { margin: 0 } }, 'Closeness: 1.00 means pointing the exact same way as the target.'), topList, verdictEl)))));
+topList.replaceChildren(topEmpty());
 
 let picks = [null, null, null], active = 0, result = null, lensOn = false, solvedRight = new Set();
 let view = { zoom: 1, cx: 0.5, cy: 0.5 };
@@ -221,7 +235,7 @@ function paintSlots() {
   mapHint.textContent = active < 3 ? `Tap a word on the map for ${'ABC'[active]}.${mapCv.clientWidth < 560 && view.zoom === 1 ? ' Tap once to zoom in, then tap the word.' : ''}` : 'Tap a slot to change it, or Clear to start again.';
   mapDirty = true;
 }
-function starter(a, b) { picks = [wIdx.get(a), wIdx.get(b), null]; active = 2; result = null; lensOn = false; viewSeg.set(0); verdictEl.textContent = ''; topList.replaceChildren(); paintSlots(); animateTo(); toast(`Now tap a word for C. What is to it as ${b} is to ${a}?`, 2600); }
+function starter(a, b) { picks = [wIdx.get(a), wIdx.get(b), null]; active = 2; result = null; lensOn = false; viewSeg.set(0); verdictEl.textContent = ''; topList.replaceChildren(topEmpty()); paintSlots(); animateTo(); toast(`Now tap a word for C. What is to it as ${b} is to ${a}?`, 2600); }
 function pick(j) {
   if (active > 2) active = picks.findIndex(p => p == null); if (active < 0) active = 2;
   picks[active] = j;
@@ -380,6 +394,7 @@ T.main.append(T.gate(2, el('section', { class: 'panel' },
   T.gate(3, el('div', { class: 'prompt-row' }, promptIn, writeBtn), promptChips),
   storyBox, nextBars,
   el('div', { class: 'att-tools' }, layerSeg, headSeg),
+  el('p', { class: 'hint' }, 'The model reads in 3 layers, one after another. Each layer has 4 heads that each look for a different pattern. “All heads” averages them.'),
   el('div', { class: 'chips-head' }, attNote, attCount),
   el('p', { class: 'hint' }, 'This tiny model mostly looks at nearby words. Big models learn to link “she” far back to “Lily”.'))));
 

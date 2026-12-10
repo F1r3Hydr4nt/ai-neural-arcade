@@ -54,7 +54,8 @@ T.main.append(el('section', { class: 'panel' },
   frozenNote,
   courtLegend = el('div', { class: 'legend', 'aria-hidden': 'true' },
     el('span', {}, el('i', { style: { color: 'var(--ink)' } }, '▮'), ' Perfect player (recording)'),
-    el('span', {}, el('i', { style: { color: 'var(--accent)' } }, '┆'), ' Neuron (dashed)'))));
+    el('span', {}, el('i', { style: { color: 'var(--accent)' } }, '┆'), ' Neuron (dashed)'),
+    el('span', {}, el('i', { style: { color: 'var(--accent)' } }, '▼'), ' Neuron’s choice: up or down (brighter = surer)'))));
 
 /* ---------- Neuron panel: dials, formula, error ---------- */
 const fmt = v => (v >= 0 ? '+' : '') + v.toFixed(1);
@@ -64,7 +65,7 @@ const dials = [
   slider({ label: 'Bias', min: -5, max: 5, step: 0.1, value: w[2], format: fmt, oninput: v => byHand(2, v) }),
 ];
 const formula = el('div', { class: 'formula', 'aria-live': 'off' });
-const sErr = stat('Disagrees with the pro', '–');
+const sErr = stat('Disagrees with the pro (lower is better)', '–');
 const scatter = makeCanvas(300, 220, { role: 'img', 'aria-label': 'Each recorded move as a triangle: pointing down for a down move, up for an up move. The shading shows what the neuron would do. Ringed triangles are disagreements.' });
 T.main.append(el('section', { class: 'panel' },
   el('h3', {}, 'The neuron'),
@@ -74,7 +75,8 @@ T.main.append(el('section', { class: 'panel' },
       el('div', { class: 'legend' },
         el('span', {}, el('i', { style: { color: MINT } }, '▼'), ' pro moved down'),
         el('span', {}, el('i', { style: { color: PINK } }, '▲'), ' pro moved up'),
-        el('span', {}, el('i', {}, '◯'), ' neuron disagrees')))))));
+        el('span', {}, el('i', {}, '◯'), ' neuron disagrees'),
+        el('span', {}, el('i', { style: { color: MINT, opacity: 0.6 } }, '■'), el('i', { style: { color: PINK, opacity: 0.6 } }, '■'), ' shading: where the neuron would move down / up')))))));
 
 /* ---------- Gradient descent panel ---------- */
 const stepBtn = button('Step', () => { stopTrain(); gdStep(); });
@@ -94,7 +96,7 @@ T.main.append(T.gate(3, el('section', { class: 'panel live-panel' },
   el('h3', {}, 'Play live'),
   el('p', { class: 'note' }, 'Freeze the sliders and give the neuron the real paddle. Turning this on takes you back up to the court.'),
   liveSwitch)));
-const chart = new LineChart(chartBox, { series: [{ name: 'loss on the 300 recorded moves', color: getAccent() }], yMin: 0, height: 150 });
+const chart = new LineChart(chartBox, { series: [{ name: 'loss on the 300 recorded moves (lower is better)', color: getAccent() }], yMin: 0, height: 150, xLabel: 'steps →' });
 
 /* ---------- Neuron updates ---------- */
 function refresh() {
@@ -209,8 +211,9 @@ function drawCourt(p) {
     g.fillStyle = flash.ok ? MINT : PINK; g.globalAlpha = Math.min(1, flash.t * 2);
     g.fillText(flash.ok ? '✓' : '✗', live ? PX - 30 : PX - 56, flash.y + 7); g.globalAlpha = 1;
   }
-  g.font = '700 11px "Nunito Sans", sans-serif'; g.fillStyle = 'rgba(255,255,255,.35)'; g.textAlign = 'right';
-  g.fillText(live ? 'NEURON PLAYING' : 'TRAINING: PRO PLAYS, NEURON SHADOWS', W - 8, 16);
+  const fs = Math.max(11, Math.min(16, Math.round(12 * W / (court.clientWidth || W))));
+  g.font = `700 ${fs}px "Nunito Sans", sans-serif`; g.fillStyle = 'rgba(255,255,255,.45)'; g.textAlign = 'right';
+  g.fillText(live ? 'NEURON PLAYING' : 'TRAINING: PRO PLAYS, NEURON SHADOWS', W - 8, fs + 5);
 }
 
 /* ---------- Decision map ---------- */
@@ -234,7 +237,7 @@ function drawScatter() {
     g.beginPath(); g.moveTo(x - 3.5, y - d * 3); g.lineTo(x + 3.5, y - d * 3); g.lineTo(x, y + d * 3.5); g.closePath(); g.fill();
     if (wrong) { g.strokeStyle = '#F6F1E7'; g.lineWidth = 1.2; g.beginPath(); g.arc(x, y, 6, 0, 7); g.stroke(); }
   }
-  g.fillStyle = '#8D90B8'; g.font = '10px "Nunito Sans", sans-serif';
+  g.fillStyle = '#8D90B8'; g.font = '11px "Nunito Sans", sans-serif';
   g.textAlign = 'left'; g.fillText('← ball above paddle', pad, sy(0) - 4);
   g.textAlign = 'right'; g.fillText('ball below →', SW - pad, sy(0) - 4);
   g.textAlign = 'center'; g.fillText('↑ ball moving up', sx(0), 12);

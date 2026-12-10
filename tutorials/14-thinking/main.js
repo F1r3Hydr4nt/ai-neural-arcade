@@ -7,6 +7,16 @@ import * as K from './think.js';
 
 const T = tutorialPage(14, {
   intro: 'A tiny transformer adds big numbers. Make it blurt out the answer, or let it write its working first, and see which wins.',
+  setup: {
+    why: 'Level 13’s transformer wrote one letter at a time and never looked back to check. Here the same kind of model can <b>write notes for itself before it answers</b>, and you measure whether that makes it smarter.',
+    steps: [
+      ['It learned sums from examples.', 'Nobody taught it the rules of adding. It saw thousands of sums, some with the working written out and some without.'],
+      ['Answer at once, or show working.', 'Without working, it must do every column and carry in its head in one go. With working, it writes one column per step, like you would on paper.'],
+      ['Race the two ways.', 'Test 40 sums each way and compare how many it gets right.'],
+      ['Set a thinking budget.', 'Then cap how many steps it may write before it must answer, and see what extra thinking time buys.'],
+    ],
+    note: 'Why it matters: today’s “reasoning” chatbots do exactly this, writing hidden working before they reply.',
+  },
   missions: [
     { concept: 'Chain-of-thought', title: 'Show your working',
       html: '<p>This tiny transformer learned to add from examples. Answering at once, it must juggle every carry in its head in one go.</p><p>With working on, it writes one column at a time, then reads its own notes.</p>',
@@ -121,7 +131,7 @@ function bar(cls, name) {
 }
 const bDirect = bar('direct', 'Straight answer'), bWork = bar('work', 'Written working');
 const barsCap = el('p', { class: 'bars-cap' });
-const bars = el('div', { class: 'bars', role: 'group', 'aria-label': 'Accuracy, straight answer versus written working' }, bDirect.root, bWork.root, barsCap);
+const bars = el('div', { class: 'bars', role: 'group', 'aria-label': 'Accuracy, straight answer versus written working' }, el('p', { class: 'bars-cap bars-title' }, `Share of ${N_TEST} test sums right (taller is better)`), bDirect.root, bWork.root, barsCap);
 let testing = null;
 
 function paintBars() {
@@ -187,7 +197,7 @@ T.main.append(el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, '🧮 The adding machine'), el('div', { class: 'row' }, el('span', { class: 'lbl' }, 'Digits'), digits1)),
   el('p', { class: 'lead-note' }, 'A 158,000-number transformer, like Level 13’s, that only ever saw sums. Highlighted column = the one it is working on.'),
   el('div', { class: 'duo' },
-    el('div', { class: 'col' }, paper, pad, verdict,
+    el('div', { class: 'col' }, paper, pad, el('p', { class: 'pad-key' }, 'Each step reads: top digit + bottom digit + carry = column total.'), verdict,
       el('div', { class: 'controls' }, workToggle, newBtn)),
     el('div', { class: 'col' }, bars, el('div', { class: 'controls' }, testBtn)))));
 
@@ -201,7 +211,7 @@ digits2.setAttribute('aria-label', 'Digits per number');
 const budgetSlider = slider({ label: 'Steps allowed before answering', min: 0, max: FULL, step: 1, value: budget,
   format: v => (v === 0 ? '0 (answer at once)' : `${v} step${v > 1 ? 's' : ''}`),
   oninput: v => { budget = v; drawPlot(); queueRun(); } });
-const sAcc = stat('Accuracy', '–'), sTime = stat('Letters', '–'), sMs = stat('Real time', '–');
+const sAcc = stat('Sums right', '–'), sTime = stat('Letters per sum', '–'), sMs = stat('Time per sum', '–');
 sTime.title = 'Time taken: letters the model wrote per sum. Each letter is one full run of the transformer.';
 const prog = el('div', { class: 'prog', 'aria-hidden': 'true' }, el('span'));
 const plot = el('canvas', { class: 'plot', role: 'img', 'aria-label': 'Accuracy against time taken, one dot per step budget' });
@@ -283,7 +293,7 @@ new ResizeObserver(() => drawPlot()).observe(plot);
 
 T.main.append(T.gate(1, el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, '⏱ Thinking budget'), el('div', { class: 'row' }, el('span', { class: 'lbl' }, 'Digits'), digits2)),
-  el('p', { class: 'lead-note' }, 'Dots are budgets (the number inside). When the budget runs out, we write “answer now” for it.'),
+  el('p', { class: 'lead-note' }, 'Each dot is one budget (the number inside), tested on 40 sums. Higher = more sums right; further right = more time spent. When the budget runs out, we write “answer now” for it.'),
   budgetSlider,
   el('div', { class: 'stat-row3' }, sAcc, sTime, sMs),
   prog, plot, insight, pad2,

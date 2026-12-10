@@ -7,6 +7,16 @@ import * as L from './logic.js';
 
 const T = tutorialPage(9, {
   intro: 'Someone stole the sausages. The cat, the dog or the bird? This detective has no neural network, just clues and if-then rules. Watch it reason.',
+  setup: {
+    why: 'Levels 1 to 8 all <b>learned</b> from data or points. This level starts Part 3 with the oldest kind of AI: <b>nothing is trained</b>. It follows rules a person wrote, so you can read every step and check why it is right.',
+    steps: [
+      ['Start from clues.', 'Four clues are written as plain facts, like “Feathers were found in the tree”.'],
+      ['Fire one rule at a time.', 'Each Step finds a rule whose “if” part matches the facts and writes its “then” part in the notebook as a new fact.'],
+      ['Ask why.', 'Every fact remembers which rule and which facts made it, so you can trace any answer back to the clues.'],
+      ['Change a clue.', 'Swap or switch off a clue and the conclusions update at once. Then the same crossing-out idea solves a pet Sudoku.'],
+    ],
+    note: 'Why it matters: rule-based AI is exact and explainable, but only as good as its rules. Level 10 adds uncertainty.',
+  },
   missions: [
     { concept: 'Symbolic reasoning', title: 'Rules, not training',
       html: '<p>This detective learned nothing. It holds facts and if-then rules, written as sentences you can read. Change a fact and the answer changes at once.</p>',
@@ -118,7 +128,7 @@ const collapseList = el('ul', { class: 'collapse', 'aria-live': 'polite' });
 T.main.append(T.gate(2, el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'The clue web'), el('span', { class: 'pill' }, 'knowledge graph')),
   svg,
-  el('p', { class: 'note', style: { margin: '10px 0 6px' } }, 'Grey links are clues. Purple links are what the rules worked out. Switch a clue off above and see what falls.'),
+  el('p', { class: 'note', style: { margin: '10px 0 6px' } }, 'Grey lines are clues. Dotted lines are common knowledge (birds have feathers). Purple lines are what the rules worked out; pink “stole” is the verdict. Switch a clue off above and fallen conclusions turn pink and dashed.'),
   collapseList)), notebookPanel);
 const POS = { cat: [70, 48], dog: [200, 48], bird: [330, 48], bed: [70, 185], house: [200, 185], tree: [330, 185], prints: [70, 295], sausages: [200, 295], feathers: [330, 295] };
 const NODE_LABEL = { prints: 'muddy prints', feathers: 'feathers', sausages: 'sausages' };
@@ -238,7 +248,12 @@ T.main.append(T.gate(3, el('section', { class: 'panel' },
       el('p', { class: 'note', style: { margin: 0 } }, 'Every row, column and 2×3 box must hold each of the six pictures exactly once. That one rule is all the solver knows.'),
       el('div', { class: 'stat-row' }, sCross, sFill, sLeft),
       el('div', { class: 'controls' }, autoBtn, sStepBtn, nextCellBtn, newPuzBtn),
-      sudoCap)))));
+      sudoCap,
+      el('p', { class: 'key' },
+        el('span', {}, el('span', { class: 'sw', style: { background: '#232750', boxShadow: 'inset 0 0 0 1px #3A4080' } }), 'given at the start'),
+        el('span', {}, el('span', { class: 'sw line', style: { background: MINT } }), 'filled by the solver'),
+        el('span', {}, el('span', { class: 'sw box', style: { boxShadow: `inset 0 0 0 2px ${PINK}` } }), 'an option crossed out here'),
+        el('span', {}, el('span', { class: 'sw box', style: { boxShadow: `inset 0 0 0 2px ${SKY}` } }), 'the picture that clashes')))))));
 T.main.append(el('p', { class: 'credit' }, 'How it works: forward chaining. The engine tries the rules in order and fires the first one that adds a fact the notebook does not have yet. The Sudoku solver crosses out options that clash with a filled cell, places any cell with one option left, and otherwise places a picture that has only one spot in a row, column or box. Nothing is trained, nothing is random.'));
 
 function newPuzzle() { puzzle = L.makePuzzle(SR); board = L.makeBoard(puzzle.givens); lastMove = null; paintSudoStats(); drawSudoku(); sudoCap.textContent = 'Small pictures are the options still possible in each cell. Press Step to cross one out.'; }

@@ -11,6 +11,16 @@ const SEEDS = [1, 4, 5, 3, 6];
 
 const T = tutorialPage(20, {
   intro: 'Bring a lander down gently on the pad. First by hand, then with a rule-based autopilot, then with a controller that learns from points alone.',
+  setup: {
+    why: 'Snake chose between three moves. Real machines, like drones, cars and robot arms, must choose <b>how much</b>: how hard to brake, how far to steer. And they must still work outside the world they practised in.',
+    steps: [
+      ['Fly it yourself.', 'Hold Burn to slow the fall and push sideways to reach the pad. It is harder than it looks.'],
+      ['Hand over to rules.', 'An autopilot written by a person checks height and speed ten times a second and corrects the throttle.'],
+      ['Teach a learner.', 'A small network starts knowing nothing. It flies many practice flights, wobbling the throttle, and keeps the wobbles that scored more points. You set what earns points.'],
+      ['Change the world.', 'Then you change gravity and wind. A controller that only practised on the Moon may fail somewhere new.'],
+    ],
+    note: 'In short: learning from points works for amounts too, but it only learns the world it practised in.',
+  },
   missions: [
     { concept: 'Control', title: 'You have the stick',
       html: '<p>Fly by hand: burn the engine to slow down, nudge sideways to reach the pad. Then hand over. The autopilot reads height and speed ten times a second and corrects the throttle. That loop is called <b>control</b>.</p>',
@@ -123,7 +133,7 @@ const legend = () => el('div', { class: 'legend' },
    Panel 1: fly it
    ===================================================================== */
 const cv = makeCanvas(CW, CH, { role: 'img', 'aria-label': 'Lunar lander scene. The lander starts high above the ground and must touch down gently on the striped amber pad.' });
-const sH = stat('Height', '–'), sVy = stat('Fall m/s', '–'), sVx = stat('Drift', '–'), sPad = stat('Pad', '–');
+const sH = stat('Height', '–'), sVy = stat('Fall m/s', '–'), sVx = stat('Drift m/s', '–'), sPad = stat('To the pad', '–');
 sVy.title = `Falling speed. Touch down slower than ${L.SAFE_VY} m/s or it crashes.`; sVx.title = 'Sideways speed (m/s).'; sPad.title = 'Which way, and how far, to the landing pad.';
 const gMain = el('span', { class: 'gf' }), gSide = el('span', { class: 'gf' }), gFuel = el('span', { class: 'gf fuel' });
 const vMain = el('span', { class: 'gv' }), vSide = el('span', { class: 'gv' }), vFuel = el('span', { class: 'gv' });
@@ -266,7 +276,7 @@ addEventListener('blur', () => { for (const k in keys) press(k, false); });
    Panel 2: teach a controller
    ===================================================================== */
 const tv = makeCanvas(CW, CH, { role: 'img', 'aria-label': 'Practice flights. Each line is one wobbly practice flight of the learning controller: green landed, amber touched down off the pad, pink crashed.' });
-const sFl = stat('Practice', '0'), sLand = stat('Landed', '–'), sTouch = stat('Touch m/s', '–'), sFuel = stat('Fuel', '–');
+const sFl = stat('Flights', '0'), sLand = stat('Landed', '–'), sTouch = stat('Touch m/s', '–'), sFuel = stat('Fuel s', '–');
 sLand.title = '20 test flights with no wobble.'; sTouch.title = 'Average falling speed at touchdown (m/s).'; sFuel.title = 'Average fuel used per test flight (seconds of full burn).';
 const trainBtn = button('▶ Train', () => (training ? stopTrain() : startTrain()));
 const stepBtn = button('Step', () => { stopTrain(); batch(); }, 'ghost');
@@ -284,16 +294,17 @@ T.main.append(T.gate(1, el('section', { class: 'panel' },
     el('div', { class: 'col' }, el('div', { class: 'stage' }, tv), legend()),
     el('div', { class: 'col' },
       el('div', { class: 'stat-row four' }, sFl, sLand, sTouch, sFuel),
+      el('p', { class: 'note small' }, `Flights: practice flights so far. Landed: share of 20 test flights, with no wobble, that land on the pad (goal ${GOAL * 100}%). Touch: falling speed at touchdown, lower is gentler. Fuel: seconds of full burn per flight.`),
       el('div', { class: 'controls' }, trainBtn, stepBtn, resetBtn),
       el('div', { class: 'speed' }, 'Speed', speedSeg),
       trainCap,
       el('h3', { style: { margin: '4px 0 0', fontSize: '1.05rem' } }, 'What earns points'),
       el('p', { class: 'note', style: { margin: 0 } }, `Landing on the pad: +100. Crashing or drifting away: −100. A small steady hint for getting closer and slower, like Snake’s hint toward food.`),
       fuelS, softS)),
-  el('div', { class: 'chart-head' }, el('h3', {}, 'Test landings'), el('span', { class: 'muted small' }, `20 flights with no wobble · goal ${GOAL * 100}%`)),
+  el('div', { class: 'chart-head' }, el('h3', {}, 'Test landings'), el('span', { class: 'muted small' }, `% of 20 test flights · landed: higher is better`)),
   chartBox)));
 T.gate(1, pilotSeg.children[2]);   // the 🧠 Learner pilot only means something once there is a learner to train
-const chart = new LineChart(chartBox, { series: [{ name: 'landed %', color: MINT }, { name: 'crashed %', color: PINK }, { name: `goal ${GOAL * 100}%`, color: GREY }], yMin: 0, yMax: 100, height: 130, maxPoints: 400 });
+const chart = new LineChart(chartBox, { xLabel: 'practice →', series: [{ name: 'landed %', color: MINT }, { name: 'crashed %', color: PINK }, { name: `goal ${GOAL * 100}%`, color: GREY }], yMin: 0, yMax: 100, height: 130, maxPoints: 400 });
 let hist = [[0], [100], [GOAL * 100]], trails = [], lastEval = null, rwMark = null, fuelAha = false, tipShown = false, trainT = 0;
 
 function startTrain() { training = true; trainBtn.textContent = '⏸ Pause'; trainBtn.classList.add('active'); }
@@ -353,7 +364,7 @@ function drawTrain() {
   const g = tv.ctx;
   drawBack(g, trainWorld, null);
   drawTrails(g, trails);
-  drawHud(g, learner.batches ? `Practice round ${learner.batches} · ${trails.length} wobbly flights` : 'Practice flights appear here', '');
+  drawHud(g, learner.batches ? `Practice round ${learner.batches} · ${trails.length} wobbly flights` : 'Press Train: practice flights appear here', '');
 }
 
 /* =====================================================================
@@ -373,6 +384,7 @@ T.main.append(T.gate(2, el('section', { class: 'panel' },
     el('div', { class: 'col' }, el('div', { class: 'stage' }, rv), legend()),
     el('div', { class: 'col' },
       el('div', { class: 'stat-row three' }, sTrainW, sRealW, sAuto),
+      el('p', { class: 'note small' }, 'Share of 20 test flights that land. At home: in the world it practised in. Here: in the world set by the sliders. Autopilot: the hand-written rules, which are told the gravity and wind.'),
       gS, wS,
       el('div', { class: 'controls' }, retrainBtn, moonBtn),
       realCap,

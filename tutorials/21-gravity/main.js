@@ -13,6 +13,16 @@ const TS = 0.8;              // sky time units per real second
 
 const T = tutorialPage(21, {
   intro: 'Four planets circle a star. The AI only gets dots: where each planet was, ten times a second. Can it predict the sky, and can it find the law behind it?',
+  setup: {
+    why: 'Until now the goal was a good answer. Scientists want more: a <b>law</b>, a short formula a person can read, check and reuse. This level does what Newton did, but from data: predict first, then find the formula.',
+    steps: [
+      ['Only dots.', 'The AI is shown where each planet was, ten times a second. Nobody tells it about gravity.'],
+      ['Learn to predict.', 'A small network learns how sharply paths bend at each spot. Ghost planets, flown by the network, show how well it predicts.'],
+      ['Search for a law.', 'A network can predict but can’t state a rule. So a search tries simple formulas, like k / r², and scores how well each fits the dots.'],
+      ['Add noise.', 'Real telescopes wobble. You will see how noisy measurements let wrong formulas fit just as well.'],
+    ],
+    note: 'In short: a network can predict without understanding; a formula search turns data into a law, if the data is clean enough.',
+  },
   missions: [
     { concept: 'AI for science', title: 'Learn the sky from dots',
       html: '<p>The AI sees only dots: where each planet was, every tenth of a second. A small network learns how sharply each path bends at each spot.</p><p>Then it flies hollow <b>ghost</b> planets forward on its own. No physics is built in.</p>',
@@ -62,14 +72,16 @@ T.main.append(el('section', { class: 'panel' },
         el('span', {}, el('span', { class: 'ring' }), 'ghost (network’s guess)'))),
     el('div', { class: 'col' },
       el('div', { class: 'stat-row three' }, sSteps, sPull, sGap),
+      el('p', { class: 'note small' }, 'Pull miss: how far the learned pull is from the true one. Ghost gap: how far a ghost drifts from its planet in 10 snapshots, as a share of the orbit. Lower is better for both.'),
       el('div', { class: 'controls' }, trainBtn, stepBtn, resetBtn),
       el('div', { class: 'speed' }, 'Speed', speedSeg),
       skyCap,
       el('div', { class: 'speed' }, 'Pull arrows', arrowSeg),
+      el('p', { class: 'note small' }, 'Arrows show which way, and roughly how hard, paths bend at each spot: the network’s guess (Learned) or Newton’s law (True).'),
       el('p', { class: 'note', style: { margin: 0 } }, 'Each ghost starts where its planet is, then flies one lap using only the network’s pull. Tap the sky to launch a test planet anywhere.'))),
-  el('div', { class: 'chart-head' }, el('h3', {}, 'Ghost gap'), el('span', { class: 'muted small' }, `10 snapshots ahead · goal under ${GOAL * 100}%`)),
+  el('div', { class: 'chart-head' }, el('h3', {}, 'Ghost gap'), el('span', { class: 'muted small' }, `% of the orbit, 10 snapshots ahead · lower is better · goal under ${GOAL * 100}%`)),
   chartBox));
-const chart = new LineChart(chartBox, { series: [{ name: 'gap %', color: ACC }, { name: `goal ${GOAL * 100}%`, color: GREY }], yMin: 0, yMax: 20, height: 120, maxPoints: 400 });
+const chart = new LineChart(chartBox, { xLabel: 'training →', series: [{ name: 'gap %', color: ACC }, { name: `goal ${GOAL * 100}%`, color: GREY }], yMin: 0, yMax: 20, height: 120, maxPoints: 400 });
 
 let net, rTrain, steps = 0, training = false, speed = 0, hist, evalT = 0, lastGap = null, lastPull = null;
 function resetNet(seed = 1 + Math.floor(Math.random() * 1000)) {
@@ -223,6 +235,7 @@ T.main.append(T.gate(1, el('section', { class: 'panel' },
     el('div', { class: 'col' }, el('div', { class: 'stage' }, pv), lawCap, T.gate(2, noiseS), guessS, guessCap),
     el('div', { class: 'col' },
       el('div', { class: 'stat-row three' }, sTried, sK, sTies),
+      el('p', { class: 'note small' }, 'Tried: formulas scored so far. Best: the top formula, with its fitted k. Fit as well: how many formulas the data can’t tell apart from the best (1 means a clear winner).'),
       el('div', { class: 'controls' }, searchBtn),
       el('div', { class: 'board-key' }, el('span', {}, 'Bar = how much worse than the best'), el('span', {}, el('b', {}, '≈'), ' fits as well, given the noise')),
       boardEmpty, boardEl)))));

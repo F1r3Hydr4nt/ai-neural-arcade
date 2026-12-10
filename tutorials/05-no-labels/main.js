@@ -78,6 +78,7 @@ T.main.append(el('section', { class: 'panel' },
     el('div', { class: 'col' },
       el('div', { class: 'stat-row three' }, sRound, sMoved, sMatch),
       el('div', { class: 'controls' }, sortBtn, shuffleBtn),
+      el('p', { class: 'note small', style: { margin: '-4px 0 0' } }, 'Switched: doodles that moved to a closer group this round (0 = settled). Match: share of doodles whose group’s most common real label is their own (random ≈ 17%).'),
       revealT, mapNote,
       el('div', { class: 'groups-head' }, el('span', {}, 'Six groups'), el('span', { class: 'muted' }, 'average doodle of each')),
       groupsEl))));
@@ -155,8 +156,8 @@ function drawMap() {
     g.fillStyle = 'rgba(10,12,28,.9)'; g.beginPath(); g.arc(x, y, R, 0, 7); g.fill();
     g.lineWidth = 3; g.strokeStyle = COLS[i]; g.stroke();
     g.save(); g.beginPath(); g.arc(x, y, R - 2, 0, 7); g.clip(); draw14(g, c, x - R + 2, y - R + 2, 2 * R - 4); g.restore();
-    g.fillStyle = COLS[i]; g.beginPath(); g.arc(x + R - 2, y - R + 2, 8, 0, 7); g.fill();
-    g.fillStyle = '#10121f'; g.font = '800 11px "Nunito Sans", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = COLS[i]; g.beginPath(); g.arc(x + R - 2, y - R + 2, 9, 0, 7); g.fill();
+    g.fillStyle = '#10121f'; g.font = '800 13px "Nunito Sans", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(String(i + 1), x + R - 2, y - R + 2.5);
   });
 }
@@ -164,7 +165,8 @@ function drawMap() {
 const groupCards = Array.from({ length: A.K }, (_, i) => {
   const cv = makeCanvas(44, 44, { 'aria-hidden': 'true' });
   const n = el('span', { class: 'gn' }), what = el('span', { class: 'gw' });
-  const card = el('div', { class: 'gcard', role: 'listitem', style: { '--c': COLS[i] } }, el('span', { class: 'gnum' }, String(i + 1)), cv, el('div', { class: 'gtxt' }, n, what));
+  const card = el('div', { class: 'gcard', role: 'listitem' }, el('span', { class: 'gnum' }, String(i + 1)), cv, el('div', { class: 'gtxt' }, n, what));
+  card.style.setProperty('--c', COLS[i]); // custom properties need setProperty (el()'s style object skips them)
   card.cv = cv; card.n = n; card.what = what; groupsEl.append(card); return card;
 });
 function paintGroups() {
@@ -190,7 +192,7 @@ let trainOrder = [], cur = 0, showIds = [], evalIds = [];
 const SW = 372, CELL = 52, SH = 2 * CELL + 34;
 const stripCv = makeCanvas(SW, SH, { role: 'img', 'aria-label': 'Six doodles the autoencoder never trained on. Top row: the originals. Bottom row: the autoencoder’s redraws.' });
 const stripOverlay = el('div', { class: 'overlay' });
-const sSeen = stat('Seen', '0'), sErr = stat('Redraw error', '–');
+const sSeen = stat('Doodles seen', '0'), sErr = stat('Redraw error', '–');
 const trainBtn = button('▶ Train', () => (training ? stopTrain() : startTrain()));
 const stepBtn = button('Step', () => { stopTrain(); aeBatch(); evalAll(); paintAE(true); }, 'ghost');
 const resetBtn = button('Reset', () => resetAE(true), 'ghost');
@@ -212,7 +214,7 @@ T.main.append(T.gate(1, el('section', { class: 'panel' },
       el('p', { class: 'note small' }, 'The doodles go in with no labels. The only goal is to copy the input back out, through the narrow middle.'),
       el('div', { class: 'chart-head' }, el('h3', {}, 'Redraw error'), el('span', { class: 'muted small' }, 'lower is better')),
       chartBox)))));
-const chart = new LineChart(chartBox, { series: [{ name: 'redraw error on doodles it never trained on (%)', color: accent }], yMin: 0, yMax: 70, height: 140, maxPoints: 240 });
+const chart = new LineChart(chartBox, { series: [{ name: 'redraw error on doodles it never trained on (%)', color: accent }], yMin: 0, yMax: 70, height: 140, maxPoints: 240, xLabel: 'training →' });
 
 function paintPipe() {
   const b = BOTTLENECKS[bnIdx];
@@ -266,8 +268,8 @@ function paintAE(strip) {
 function drawStrip() {
   const g = stripCv.ctx; g.fillStyle = '#0a0c1c'; g.fillRect(0, 0, SW, SH);
   const gap = (SW - 6 * CELL) / 7;
-  g.font = '700 11px "Nunito Sans", sans-serif'; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillStyle = '#8D90B8';
-  g.fillText('ORIGINAL', gap, 4); g.fillText('REDRAW', gap, CELL + 21);
+  g.font = '700 12px "Nunito Sans", sans-serif'; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillStyle = '#8D90B8';
+  g.fillText('ORIGINAL (never trained on)', gap, 3); g.fillText('REDRAW from the bottleneck numbers', gap, CELL + 20);
   if (!D) return;
   showIds.forEach((k, i) => {
     const x = gap + i * (CELL + gap);
@@ -276,6 +278,11 @@ function drawStrip() {
     const y = net.forward(X[k]);
     draw14(g, y, x, CELL + 34, CELL, hexRgb(accent));
   });
+  if (seen === 0) { // waiting state: the noise is expected, say so
+    g.fillStyle = 'rgba(10,12,28,.72)'; g.fillRect(0, CELL + 34, SW, CELL);
+    g.fillStyle = '#F6F1E7'; g.font = '700 14px "Nunito Sans", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('Untrained: just noise. Press ▶ Train.', SW / 2, CELL + 34 + CELL / 2);
+  }
 }
 
 /* =====================================================================

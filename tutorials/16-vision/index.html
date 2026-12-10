@@ -19,6 +19,11 @@
 
   /* Panel 1: scanner */
   .scan-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; max-width: 520px; margin: 0 auto; }
+  .scan-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin: 8px 0 0; font-size: .78rem; color: var(--ink-3); }
+  .scan-key span { display: inline-flex; align-items: center; gap: 5px; }
+  .scan-key i { width: 10px; height: 10px; border-radius: 3px; background: #0a0c1c; box-shadow: inset 0 0 0 1px var(--line); }
+  .scan-key i.pos { background: var(--accent); box-shadow: none; } .scan-key i.neg { background: var(--sky); box-shadow: none; }
+  .kkey { display: block; margin-top: 6px; font-size: .75rem; color: var(--ink-3); text-align: center; }
   .scan-read { margin: 10px 0 12px; font-size: .8rem; color: var(--ink-2); text-align: center; min-height: 2.6em; }
   .filter-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: start; }
   .kwrap { display: grid; gap: 6px; justify-items: center; }
@@ -33,7 +38,7 @@
   /* Panel 2: race */
   .stat-row.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .stat-row .stat { padding: 8px 10px; min-width: 0; }
-  .stat-row .stat .k { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stat-row .stat .k { line-height: 1.25; min-height: 2.5em; letter-spacing: .5px; }
   .stat-row .stat .v { font-size: 1.25rem; }
   .stat.hl .v { color: var(--accent); }
   .wbars { display: grid; gap: 6px; }

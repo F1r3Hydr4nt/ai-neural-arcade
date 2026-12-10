@@ -62,17 +62,21 @@ T.main.append(el('section', { class: 'panel' },
   el('div', { class: 'grid-2' },
     el('div', { class: 'feed-col' },
       el('div', { class: 'stage feed-stage' }, feedCv, overlay),
+      el('p', { class: 'note small', style: { margin: '-4px 0 0' }, 'aria-hidden': 'true' }, 'Under each doodle: its true label, then ',
+        el('b', { style: { color: MINT } }, '✓'), ' if the network named it right, ', el('b', { style: { color: PINK } }, '✗'), ' if wrong.'),
       el('div', { class: 'stat-row' }, sSeen, sTrain, sTest, T.gate(2, sGap)),
+      el('p', { class: 'note small', style: { margin: '-4px 0 0' } }, 'Train and Test: % of doodles named correctly (higher is better).', T.gate(2, el('span', {}, ' Gap: Train minus Test, in points. A big gap means memorising.'))),
       el('div', { class: 'controls' }, trainBtn, stepBtn, resetBtn)),
     el('div', { class: 'ctl-col' },
-      T.gate(1, depthSlider, archEl,
+      // One wrapper: T.gate() returns only its first element, so the board must live inside it.
+      T.gate(1, el('div', { class: 'ctl-col' }, depthSlider, archEl,
         el('div', { class: 'board-head' }, el('span', {}, 'Best test accuracy by depth'), el('span', { class: 'muted' }, 'scale 50–90%')),
         boardEl,
-        el('p', { class: 'note small' }, 'The first hidden layer gives the big jump; extra layers add a little more here. Moving a slider starts a fresh network.')),
+        el('p', { class: 'note small' }, 'The first hidden layer gives the big jump; extra layers add a little more here. Moving a slider starts a fresh network.'))),
       T.gate(2, sizeSlider))),
   el('div', { class: 'chart-head' }, el('h3', {}, 'Training vs test accuracy'), T.gate(2, gapNote)),
   chartBox));
-const chart = new LineChart(chartBox, { series: [{ name: 'training doodles (seen in training)', color: getAccent() }, { name: 'test doodles (never trained on)', color: SKY }], yMin: 0, yMax: 100, height: 150, maxPoints: 300 });
+const chart = new LineChart(chartBox, { series: [{ name: 'training doodles (seen in training)', color: getAccent() }, { name: 'test doodles (never trained on)', color: SKY }], yMin: 0, yMax: 100, height: 150, maxPoints: 300, xLabel: '% right, as training goes on →' });
 const boardRows = [0, 1, 2, 3].map(d => {
   const fill = el('span'), val = el('span', { class: 'mono' }, '–');
   const row = el('div', { class: 'brow', role: 'listitem' }, el('span', { class: 'blab' }, `${d} layer${d === 1 ? '' : 's'}`), el('div', { class: 'bbar' }, fill), val);
@@ -202,9 +206,9 @@ function drawFeed() {
     const ok = f.g === D.labels[f.k];
     drawDoodle(g, D.images[f.k], x + 3, y + 3, (CELL - 6) / 28);
     g.strokeStyle = ok ? MINT : PINK; g.lineWidth = 2; g.strokeRect(x + 1, y + 1, CELL - 2, CELL - 2);
-    g.font = '600 11px "Nunito Sans", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'top';
+    g.font = '600 13px "Nunito Sans", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'top';
     g.fillStyle = '#C9CBE0'; g.fillText(`${CATEGORIES[D.labels[f.k]]}`, x + CELL / 2 - 6, y + CELL + 3);
-    g.fillStyle = ok ? MINT : PINK; g.font = '700 12px "Nunito Sans", sans-serif'; g.fillText(ok ? '✓' : '✗', x + CELL - 4, y + CELL + 2);
+    g.fillStyle = ok ? MINT : PINK; g.font = '700 14px "Nunito Sans", sans-serif'; g.fillText(ok ? '✓' : '✗', x + CELL - 5, y + CELL + 2);
   }
 }
 function predictDrawing(fromStroke) {

@@ -18,7 +18,7 @@
   .chart-head h3 { margin: 0; font-size: 1.05rem; }
   .stat-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .stat-row .stat { padding: 8px 10px; min-width: 0; }
-  .stat-row .stat .k { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stat-row .stat .k { line-height: 1.25; min-height: 2.5em; letter-spacing: .5px; }
   .stat-row .stat .v { font-size: 1.25rem; }
   .verdict { font: 700 .92rem var(--font-body); margin: 0; min-height: 1.3em; }
   .verdict.ok { color: var(--mint); } .verdict.bad { color: var(--pink); }
@@ -53,6 +53,9 @@
   .map-stage { touch-action: pan-y; }
   .map-stage canvas { width: 100%; height: min(78vw, 440px); display: block; cursor: pointer; }
   .zoom-out { position: absolute; right: 10px; bottom: 10px; background: rgba(14,16,36,.85) !important; }
+  .map-key { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; font-size: .78rem; color: var(--ink-3); }
+  .map-key span { display: inline-flex; align-items: center; gap: 5px; }
+  .map-key i { width: 9px; height: 9px; border-radius: 50%; }
   .toplist { display: grid; gap: 4px; }
   .g { display: grid; grid-template-columns: 6.2em minmax(0, 1fr) 3em; gap: 8px; align-items: center; font: 600 .88rem var(--font-mono); }
   .g .gt { height: 12px; border-radius: 6px; background: var(--bg-2); overflow: hidden; }

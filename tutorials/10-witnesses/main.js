@@ -6,6 +6,16 @@ import * as B from './bayes.js';
 
 const T = tutorialPage(10, {
   intro: 'Same stolen sausages, but now the clues come from witnesses who get things wrong. No more proofs: the detective weighs each claim and keeps a probability for every pet.',
+  setup: {
+    why: 'Level 9’s clues were always true, so every rule gave a certain answer. Real evidence is <b>shaky</b>: people misremember and lie. Here the detective keeps a <b>chance</b> for every pet instead of ticking and crossing.',
+    steps: [
+      ['Everyone starts equal.', 'Before anyone speaks, each pet has a 1 in 3 chance of being the thief.'],
+      ['Weigh each claim.', 'When a witness speaks, stories that fit the claim gain weight and the rest lose some. Nobody drops to zero, because the witness might be wrong.'],
+      ['Set the trust.', 'Each witness has a slider for how often they are right. A trusted witness moves the bars a lot; a 50% witness is a coin flip and moves nothing.'],
+      ['Pick the best story, check the cause.', 'The detective names the most likely story, then you test whether evidence you planted yourself should count.'],
+    ],
+    note: 'Why it matters: real AI almost never knows for sure. Good systems say how sure they are and update when new evidence arrives.',
+  },
   missions: [
     { concept: 'Probabilistic reasoning', title: 'Bars, not verdicts',
       html: '<p>Each pet gets a probability bar. A witness claim nudges the bars, but nobody drops to zero: the witness might be wrong.</p>',
@@ -55,11 +65,12 @@ const chartBox = el('div');
 T.main.append(el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, '🌭 Who took the sausages?'), el('span', { class: 'pill' }, 'probabilities')),
   el('div', { class: 'pbars', role: 'group', 'aria-label': 'Probability that each pet is the thief' }, Object.values(bars)),
+  el('p', { class: 'hint' }, 'Chance each pet is the thief; the three add up to 100%. The thin white line marks where the bar was before the last clue, and the small number shows the change.'),
   bubble,
   el('div', { class: 'controls', style: { marginTop: '12px' } }, hearBtn, resetBtn),
-  el('p', { class: 'sub', style: { marginTop: '16px' } }, 'Belief over time (%)'),
+  el('p', { class: 'sub', style: { marginTop: '16px' } }, 'Thief chance after each clue (%)'),
   chartBox));
-const chart = new LineChart(chartBox, { series: B.PETS.map(p => ({ name: `${E[p]} ${p}`, color: COL[p] })), yMin: 0, yMax: 100, height: 130, maxPoints: 40 });
+const chart = new LineChart(chartBox, { series: B.PETS.map(p => ({ name: `${E[p]} ${p}`, color: COL[p] })), yMin: 0, yMax: 100, height: 130, maxPoints: 40, xLabel: 'clues heard →' });
 const hist = B.PETS.map(() => []);
 let lastTag = null;
 
@@ -207,13 +218,13 @@ function paintCause() {
   svg.append(arrow(110, 62, 266, 62, planted ? '#4a4f80' : thiefCol, planted ? '6 6' : '', found ? 4 : 3));
   svg.append(arrow(110, 160, 272, 86, planted ? PINK : '#3A4080', planted ? '' : '5 6', planted ? 4 : 2.5));
   if (planted) { svg.append(svgEl('text', { x: 188, y: 70, 'text-anchor': 'middle', 'font-size': 22 }, '✂️')); }
-  const lab = (x, y, t, c, fs = 12) => svg.append(svgEl('text', { x, y, 'text-anchor': 'middle', fill: c, 'font-size': fs, 'font-weight': 700, 'paint-order': 'stroke', stroke: '#0a0c1c', 'stroke-width': 4 }, t));
+  const lab = (x, y, t, c, fs = 14) => svg.append(svgEl('text', { x, y, 'text-anchor': 'middle', fill: c, 'font-size': fs, 'font-weight': 700, 'paint-order': 'stroke', stroke: '#0a0c1c', 'stroke-width': 4 }, t));
   lab(188, 50, planted ? 'link cut' : 'causes', planted ? PINK : thiefCol);
   lab(196, 140, 'causes', planted ? PINK : '#4a4f80');
   for (const [x, y, ic, t, c, r] of [[70, 62, '🐱🐶🐦', 'who was in the house', found ? ACCENT : INK3, 40], [305, 62, E.prints, 'prints by the sausages', m === 'none' ? INK3 : planted ? PINK : ACCENT, 34], [70, 160, '🫵', 'you, planting them', planted ? PINK : '#4a4f80', 30]]) {
     svg.append(svgEl('circle', { cx: x, cy: y, r, fill: '#171A36', stroke: c, 'stroke-width': 3 }));
     svg.append(svgEl('text', { x, y: y + (ic.length > 4 ? 6 : 9), 'text-anchor': 'middle', 'font-size': ic.length > 4 ? 15 : 26 }, ic));
-    lab(x === 305 ? 318 : x + 8, y + r + 17, t, INK, 13);
+    lab(x === 305 ? 310 : x + 8, y + r + 18, t, INK, 14);
   }
   // compare table
   const rows = [['none', 'No prints'], ['found', '🔍 Found'], ['planted', '🫵 Planted']].map(([k, t]) => [k, t, B.suspectProbs(B.posterior({ ...ev, prints: k }))]);

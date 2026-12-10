@@ -12,6 +12,16 @@ const SAFE_T = 0.5, WILD_T = 1.5;
 
 const T = tutorialPage(7, {
   intro: 'Nobody labels anything here. A tiny network reads 1,500 real dinosaur names, plays “guess the next letter” with itself, then makes up new names.',
+  setup: {
+    why: 'Levels 5 and 6 found patterns in data that had no labels. This level goes one step further: the model <b>makes something new</b>. It is the same trick big chatbots use, shrunk down to single letters.',
+    steps: [
+      ['Turn names into quizzes.', 'Every real name hides its own answers. After “T R I C” comes “E”. So each letter becomes a question, and nobody has to write the answers.'],
+      ['Guess, check, adjust.', 'The model sees the last 4 letters and guesses the next one. Each wrong guess nudges its weights. Watch the hit rate climb on names it never studied.'],
+      ['Roll the dice.', 'To invent a name, it scores every letter, picks one at random (likely letters more often), adds it, and repeats until it picks “end”.'],
+      ['Turn the heat dial.', 'Temperature changes how bold those dice rolls are, from safe and samey to wild and unsayable.'],
+    ],
+    note: 'Why it matters: “predict the next piece, then sample” is how text generators work. Level 13 scales it up to whole words.',
+  },
   missions: [
     { concept: 'Self-supervised learning', title: 'The data marks its own homework',
       html: '<p>The model hides the next letter of a real name and guesses it from the 4 letters before. The name itself holds the answer, so no one has to label anything.</p><p>That is <b>self-supervised learning</b>.</p>',
@@ -49,6 +59,7 @@ const seesLine = el('span', { class: 'mono' });
 const guessesBox = el('div', { class: 'guesses', 'aria-live': 'off' });
 const verdict = el('p', { class: 'verdict', 'aria-live': 'polite' });
 const sStudied = stat('Studied', '0'), sHit = stat('Hit rate', '–'), sChoose = stat('Choices', '27 / 27');
+sStudied.title = 'How many letter quizzes the model has practised on so far.';
 sHit.title = 'How often its top guess is the hidden letter, on 152 names it never trains on.';
 sChoose.title = 'On average, how many letters it is still torn between (27 of 27 = no idea).';
 const trainBtn = button('▶ Train', () => (training ? stopTrain() : startTrain()));
@@ -71,9 +82,10 @@ T.main.append(el('section', { class: 'panel' },
       idea),
     el('div', { class: 'col' },
       el('div', { class: 'stat-row' }, sStudied, sHit, sChoose),
+      el('p', { class: 'stat-help' }, el('b', {}, 'Hit rate'), ': top guess right on names it never studied (higher is better). ', el('b', {}, 'Choices'), ': letters it is still torn between, out of 27 (lower is better).'),
       el('div', { class: 'controls' }, trainBtn, stepBtn, resetBtn),
       el('div', { class: 'speed' }, 'Speed', speedSeg),
-      el('div', { class: 'chart-head' }, el('h3', {}, 'Hidden letters guessed right'), el('span', { class: 'muted small' }, `names it never studied · goal ${pct(GOAL)}`)),
+      el('div', { class: 'chart-head' }, el('h3', {}, 'Hidden letters guessed right'), el('span', { class: 'muted small' }, `% right on names it never studied · higher is better · goal ${pct(GOAL)}`)),
       chartBox))));
 const chart = new LineChart(chartBox, { series: [{ name: 'hit rate %', color: accent }, { name: `goal ${pct(GOAL)}`, color: '#8D90B8' }], yMin: 0, yMax: 60, height: 140, maxPoints: 200 });
 
@@ -185,10 +197,10 @@ T.main.append(T.gate(1, el('section', { class: 'panel' },
     el('div', { class: 'col' },
       made, madeTag,
       el('div', { class: 'stage bars-stage' }, barsCv),
-      el('p', { class: 'hint' }, 'Chance of each next letter. “■” ends the name. Tap a bar to choose it yourself.')),
+      el('p', { class: 'hint' }, 'Chance (%) of each next letter. Tallest bar = its favourite; pink “■” ends the name. Tap a bar to choose it yourself.')),
     el('div', { class: 'col' },
       el('div', { class: 'controls' }, inventBtn, letterBtn, T.gate(2, batchBtn)),
-      T.gate(2, tempS), T.gate(2, zoneNote),
+      T.gate(2, tempS), T.gate(2, el('p', { class: 'hint' }, 'Left: the favourite letter almost always wins (safe, samey). Right: the bars even out (wild). Watch the bars change as you slide.')), T.gate(2, zoneNote),
       el('div', { class: 'chips-head' }, chipsHead, newCount),
       chips, summary)))));
 T.main.append(el('p', { class: 'credit' }, `Names: ${NAMES.length.toLocaleString('en')} dinosaur genus names (scientific names, public facts), from the list used in many character-level language-model exercises. Model: last 4 letters (one-hot) → 64 tanh units → 27 scores, trained with Adam in your browser.`));
@@ -279,10 +291,11 @@ function paintBars() {
     g.globalAlpha = 1;
     g.fillStyle = chosen ? '#F6F1E7' : '#C9CBE0'; g.font = (chosen ? '800 ' : '600 ') + '12px "JetBrains Mono", monospace'; g.textBaseline = 'top';
     g.fillText(k === M.END ? '■' : M.VOCAB[k], x + bw / 2, PAD.t + H + 6);
-    if (p[k] >= 0.07) { g.font = '600 9px "JetBrains Mono", monospace'; g.textBaseline = 'bottom'; g.fillStyle = '#C9CBE0'; g.fillText(Math.round(p[k] * 100), x + bw / 2, y - 2); }
+    if (p[k] >= 0.07) { g.font = '600 11px "JetBrains Mono", monospace'; g.textBaseline = 'bottom'; g.fillStyle = '#C9CBE0'; g.fillText(Math.round(p[k] * 100), x + bw / 2, y - 2); }
   }
-  g.textAlign = 'left'; g.textBaseline = 'top'; g.font = '700 11px "Nunito Sans", sans-serif'; g.fillStyle = '#8D90B8';
-  g.fillText(flashing ? `rolled: ${gen.chosen === M.END ? 'end' : M.VOCAB[gen.chosen].toUpperCase()}` : `next letter after “${gen.done ? '' : M.cap(gen.s)}”  (%)`, PAD.l + 2, 6);
+  g.textAlign = 'left'; g.textBaseline = 'top'; g.font = '700 12px "Nunito Sans", sans-serif'; g.fillStyle = '#8D90B8';
+  const sofar = gen.done ? '' : M.cap(gen.s);
+  g.fillText(flashing ? `rolled: ${gen.chosen === M.END ? 'end' : M.VOCAB[gen.chosen].toUpperCase()}` : sofar ? `chance of the next letter after “${sofar}” (%)` : 'chance of the first letter (%)', PAD.l + 2, 6);
 }
 barsCv.addEventListener('pointerdown', e => {
   if (!net) return;

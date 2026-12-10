@@ -11,6 +11,15 @@ import * as G from './general.js';
 
 const T = tutorialPage(23, {
   intro: 'Every model so far is brilliant at one thing. What happens when we hand it something else?',
+  setup: {
+    why: 'You often hear about <b>AGI</b> (artificial general intelligence) and <b>superintelligence</b>. This level gives those words a clear meaning, using the models you built. Each one was trained for one task, which makes it <b>narrow</b>.',
+    steps: [
+      ['Wrong job.', 'Level 1’s Pong neuron tries to play Snake, and Level 4’s doodle network looks at real photos. Neither was trained for this.'],
+      ['Fill in the grid.', 'Each row is one model, each column a task. You test which model can do which task. A general AI would fill a whole row.'],
+      ['Compare with people.', 'A dashed line in each column marks roughly how well people do. Superintelligence would mean one system above that line in every column.'],
+    ],
+    note: 'In short: all of today’s models are narrow. General means one system that learns any task; super means beating people at all of them.',
+  },
   missions: [
     { concept: 'Narrow AI', title: 'Out of its depth',
       html: '<p>Narrow AI is good at one task and lost outside it. The doodle network has only seen white lines on black, and the Pong neuron only knows “up” or “down”.</p>',
@@ -37,7 +46,7 @@ const pw = G.trainedPong();             // Level 1's neuron, trained exactly as 
 const CS = 25, SW = S.N * CS;
 const board = makeCanvas(SW, SW, { role: 'img', 'aria-label': 'Snake board. The snake is steered by the Pong neuron, which can only say up or down.' });
 const boardOv = el('div', { class: 'overlay', 'aria-live': 'polite' });
-const sGames = stat('Games', '0'), sFood = stat('Food eaten', '0'), sMoves = stat('Moves/game', '–');
+const sGames = stat('Games', '0'), sFood = stat('Food, total', '0'), sMoves = stat('Moves/game', '–');
 const arrow = el('span', { class: 'arrow', 'aria-hidden': 'true' }, '↑'), sayTxt = el('span', {}, 'The neuron says: up');
 const wireOffset = el('b', {}, '–');
 const pongCap = el('p', { class: 'cap', 'aria-live': 'polite' }, 'In Pong this neuron returns 45% of balls, as well as the perfect player it copied. Now it steers a snake…');
@@ -50,6 +59,7 @@ T.main.append(el('section', { class: 'panel' },
     el('div', { class: 'col' }, el('div', { class: 'stage sq' }, board, boardOv), el('div', { class: 'stat-row three' }, sGames, sFood, sMoves)),
     el('div', { class: 'col' },
       el('div', { class: 'say' }, arrow, sayTxt),
+      el('p', { class: 'note small' }, 'How the neuron is wired into Snake. Top two: what the snake sees, fed into the neuron’s inputs. Bottom two: its paddle output, turned into snake moves.'),
       el('div', { class: 'wires', role: 'list', 'aria-label': 'How the Pong neuron is wired into Snake' },
         el('div', { class: 'wire', role: 'listitem' }, el('span', {}, 'Food above or below the head'), el('span', {}, '→'), el('span', {}, 'ball offset ', wireOffset)),
         el('div', { class: 'wire dead', role: 'listitem' }, el('span', {}, 'Food never moves'), el('span', {}, '→'), el('span', {}, 'ball speed ', el('b', {}, '0'))),
@@ -283,7 +293,7 @@ function render() {
   else kids.push(rowName('🚀 Super?', '', () => explainSuper(), 'special', selRow === 'super'), ...rowCells({}, true, { dashed: true, super_: true }), el('div', { class: 'count', role: 'cell' }, 'all'));
   mtx.replaceChildren(...kids);
   keyRow.replaceChildren(...(howMode
-    ? [el('span', {}, el('span', { class: 'sw', style: { background: MINT } }), '▲ at or above human'), el('span', {}, el('span', { class: 'sw', style: { background: GREY } }), 'below human'), el('span', {}, el('span', { class: 'ln' }), 'rough human level')]
+    ? [el('span', {}, el('span', { class: 'sw', style: { background: MINT } }), '▲ at or above human'), el('span', {}, el('span', { class: 'sw', style: { background: GREY } }), 'below human'), el('span', {}, el('span', { class: 'ln' }), 'rough human level'), el('span', {}, '≥ 👤 = tasks at or above human, out of 8')]
     : [el('span', {}, el('span', { class: 'sw', style: { background: ACC } }), '✓ can do it'), el('span', {}, el('span', { class: 'sw', style: { background: 'var(--bg-2)', boxShadow: 'inset 0 0 0 1px var(--line)' } }), '✗ can’t even read the input'), el('span', {}, '? not tested yet')]));
 }
 function rowSummary(m) {

@@ -21,6 +21,16 @@ const TRAPS = [
 
 const T = tutorialPage(11, {
   intro: 'This snake has never been trained. Before every move it imagines the moves ahead, draws them as a branching tree, and picks the branch that ends best.',
+  setup: {
+    why: 'Level 8’s snake needed hundreds of practice games to build habits. This snake gets <b>no practice at all</b>. It knows the rules of the game, so it can <b>plan</b>: imagine what would happen, then choose. Chess engines and route finders work this way.',
+    steps: [
+      ['Imagine every move.', 'From its head it tries turn left, straight and turn right, then all three again from each new square, a few moves deep.'],
+      ['Score each ending.', 'A path that eats food soon scores best, a crash scores worst. The lines on the board show every path it imagined.'],
+      ['Take one step.', 'It makes only the first move of the best path, then plans again from scratch.'],
+      ['Pay for foresight.', 'Looking further avoids traps, but every extra move triples the paths to check. Then you race it against level 8’s learner.'],
+    ],
+    note: 'Why it matters: learning and planning are two different tools. Strong game AIs such as AlphaGo combine both.',
+  },
   missions: [
     { concept: 'Search', title: 'Think before you slither',
       html: '<p>Before each move the planner tries every path a few moves ahead: left, straight or right, then again from each of those. Pink branches crash, gold ones reach food. It takes the first step of the best branch.</p>',
@@ -120,7 +130,7 @@ const describe = v => {
 const CELL = 30, BW = N * CELL;
 const board = makeCanvas(BW, BW, { role: 'img', 'aria-label': 'Snake board, 12 by 12 cells. Lines fan out from the snake’s head: every path it imagined. Pink lines end in a cross where a path crashes, gold lines reach the food, blue lines are safe, and the thick white line is the path it chose.' });
 const overlay = el('div', { class: 'overlay', 'aria-live': 'polite' });
-const sFood = stat('Food', '0'), sBest = stat('Best', '0'), sPos = stat('Paths', '–'), sTime = stat('Think', '–');
+const sFood = stat('Food', '0'), sBest = stat('Best', '0'), sPos = stat('Paths', '–'), sTime = stat('Think time', '–');
 sPos.title = 'Moves the planner imagined before this move (every branch of the tree).';
 sTime.title = 'Real time this device took to search before this move.';
 let playing = true, speed = 0, depth = 3, game, pending, edges = [], acc = 0, pauseT = 0, steps = 0, games = 0, best = 0, seed = 1;
@@ -158,7 +168,8 @@ const benchNote = el('p', { class: 'note', style: { margin: '8px 0 0' } }, 'Meas
 T.main.append(T.gate(1, el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'What depth costs'), el('span', { class: 'pill' }, 'foresight vs effort')),
   el('div', { class: 'bench-head' }, el('span', {}, 'Depth'), el('span', {}, 'Paths per move'), el('span', {}, 'Food per game')),
-  benchRows, benchNote)));
+  benchRows, benchNote,
+  el('p', { class: 'hint' }, 'Pink: paths checked for each move (longer = slower). Amber: average food per game, over 20 practice games (higher is better). “…” means still measuring.'))));
 let benchJob = null;
 function startBench() { if (benchJob) return; benchJob = { d: 0, k: 0, g: null }; }
 function benchSome(deadline) {
@@ -221,9 +232,9 @@ T.main.append(T.gate(2, el('section', { class: 'panel' },
       el('div', { class: 'controls' }, trainBtn, forgetBtn),
       raceNote),
     el('div', { class: 'col' },
-      el('div', { class: 'chart-head' }, el('h3', {}, 'Food per game'), el('span', { class: 'muted small' }, 'by training games')), chartBox)),
-  el('p', { class: 'note', style: { margin: '10px 0 0' } }, `To make thinking visible, the race charges ${MS_PER_POS} ms for every path a snake imagines (at least ${MIN_MOVE * 1000} ms per move). The learned snake imagines nothing: it looks up one row of its table.`))));
-const chart = new LineChart(chartBox, { series: [{ name: 'learned snake (no dice)', color: LEARN }, { name: 'planner, no training', color: ACCENT }], yMin: 0, height: 130, maxPoints: 200 });
+      el('div', { class: 'chart-head' }, el('h3', {}, 'Food per game'), el('span', { class: 'muted small' }, 'higher is better')), chartBox)),
+  el('p', { class: 'note', style: { margin: '10px 0 0' } }, `Under each board: 🍎 food eaten, 💥 crashes, and a bar that fills while that snake thinks. To make thinking visible, the race charges ${MS_PER_POS} ms for every path a snake imagines (at least ${MIN_MOVE * 1000} ms per move). The learned snake imagines nothing: it looks up one row of its table.`))));
+const chart = new LineChart(chartBox, { series: [{ name: 'learned snake (no dice)', color: LEARN }, { name: 'planner, no training', color: ACCENT }], yMin: 0, height: 130, maxPoints: 200, xLabel: 'training games →' });
 chart.push([0, 0]);
 T.main.append(el('p', { class: 'credit' }, 'How it plans: depth-limited search. From the head it tries turn left, straight and turn right, then again from each new square, up to the depth you set. A path scores best for eating soonest, worst for crashing soonest, otherwise by distance to food. The learned snake is Level 8’s Q-learning table, trained right here.'));
 

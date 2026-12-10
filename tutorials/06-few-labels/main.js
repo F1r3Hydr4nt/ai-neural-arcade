@@ -78,17 +78,18 @@ T.main.append(el('section', { class: 'panel' },
   el('div', { class: 'grid-2' },
     el('div', { class: 'col' },
       el('div', { class: 'stage gal-stage' }, galCv, galOverlay), pileNote,
-      el('div', { class: 'groups-head' }, el('span', {}, 'Guesses on new doodles'), el('span', { class: 'muted' }, '✓ right · ✗ wrong')),
+      el('div', { class: 'groups-head' }, el('span', {}, 'Guesses on new doodles'), el('span', { class: 'muted' }, 'emoji = its guess, ✓ or ✗')),
       predCv, predNote,
       el('div', { class: 'chart-head' }, el('h3', {}, 'Test accuracy'), el('span', { class: 'muted small' }, 'per pass over the 100 labels')),
       chartBox),
     el('div', { class: 'col' },
       borrowT, featNote, pipe,
       el('div', { class: 'stat-row three' }, sPass, sTrain, sTest),
+      el('p', { class: 'note small', style: { margin: '-4px 0 0' } }, 'Passes: trips through the 100 labels. Train acc: % right on those 100. Test acc: % right on 1,200 doodles it never saw (the one that matters).'),
       el('div', { class: 'controls' }, trainBtn, stepBtn, resetBtn),
       el('div', { class: 'groups-head' }, el('span', {}, 'Best test accuracy, 100 labels'), el('span', { class: 'muted' }, '1,200 new doodles')),
       barA, barB))));
-const chart = new LineChart(chartBox, { series: [{ name: 'labels alone', color: SKY }, { name: 'borrowed features', color: accent }], yMin: 10, yMax: 70, height: 130, maxPoints: 60 });
+const chart = new LineChart(chartBox, { series: [{ name: 'labels alone', color: SKY }, { name: 'borrowed features', color: accent }], yMin: 10, yMax: 70, height: 130, maxPoints: 60, xLabel: '% right, pass by pass →' });
 
 function compBar(label, color) {
   const fill = el('span', { class: 'cfill', style: { background: color } }), v = el('b', { class: 'cv' }, '–');
@@ -217,7 +218,7 @@ T.main.append(T.gate(1, el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'What labels cost'), el('span', { class: 'pill' }, `≈ ${S.SECONDS_PER_LABEL} s of human time per label`)),
   el('div', { class: 'grid-2' },
     el('div', { class: 'col' }, el('div', { class: 'stage' }, costCv),
-      el('div', { class: 'legend' }, el('span', {}, el('i', { style: { background: SKY } }), 'labels alone'), el('span', {}, el('i', { style: { background: accent } }), 'with borrowed features'))),
+      el('div', { class: 'legend' }, el('span', { class: 'muted' }, 'Accuracy on new doodles (higher is better):'), el('span', {}, el('i', { style: { background: SKY } }), 'labels alone'), el('span', {}, el('i', { style: { background: accent } }), 'with borrowed features'))),
     el('div', { class: 'col' }, labSlider,
       el('div', { class: 'stat-row three' }, sCostA, sCostB, sEffort),
       costNote, sizesNote)))));
@@ -276,7 +277,7 @@ function paintCost() {
   const lo = Math.log(S.LABEL_STEPS[0]), hi = Math.log(S.LABEL_STEPS.at(-1)), yLo = 0.45, yHi = 0.8;
   const px = n => pad.l + W * (Math.log(n) - lo) / (hi - lo), py = a => pad.t + H * (1 - (a - yLo) / (yHi - yLo));
   g.fillStyle = '#0a0c1c'; g.fillRect(0, 0, CW, CH);
-  g.font = '11px "JetBrains Mono", monospace'; g.lineWidth = 1;
+  g.font = '12px "JetBrains Mono", monospace'; g.lineWidth = 1;
   for (let a = 0.5; a <= 0.8001; a += 0.1) { const y = py(a); g.strokeStyle = 'rgba(255,255,255,.07)'; g.beginPath(); g.moveTo(pad.l, y); g.lineTo(CW - pad.r, y); g.stroke(); g.fillStyle = '#8D90B8'; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillText(Math.round(a * 100) + '%', pad.l - 6, y); }
   g.textAlign = 'center'; g.textBaseline = 'top';
   for (const n of [30, 100, 300, 1000, 3000, 6000]) { const x = px(n); g.strokeStyle = 'rgba(255,255,255,.05)'; g.beginPath(); g.moveTo(x, pad.t); g.lineTo(x, pad.t + H); g.stroke(); g.fillStyle = '#8D90B8'; g.fillText(n >= 1000 ? n / 1000 + 'k' : String(n), x, pad.t + H + 5); }

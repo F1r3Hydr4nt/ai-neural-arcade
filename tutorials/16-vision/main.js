@@ -15,6 +15,16 @@ const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const T = tutorialPage(16, {
   intro: 'Three vision models. One slides tiny filters over doodles to name them. One invents new doodles on request. One finishes your sketch, stroke by stroke.',
+  setup: {
+    why: 'Level 4’s network looked at every pixel separately, so a cat in the corner and a cat in the middle looked like different things. Vision models instead <b>hunt for small shapes, like edges and corners, anywhere in the picture</b>. Here you meet that idea, then two models that draw.',
+    steps: [
+      ['Slide a filter.', 'A 3×3 grid of weights slides over a doodle and lights up wherever the pixels match its pattern. You can change its weights by tapping them.'],
+      ['Race two networks.', 'A network built from these filters (a CNN) races Level 4’s network on the same doodles. Watch how few weights the CNN needs.'],
+      ['Draw on demand.', 'A generator turns a category plus 8 random numbers into a brand-new doodle, and can morph between two of them.'],
+      ['Finish a sketch.', 'A small transformer, like Level 13’s, treats pen moves like words. Draw a start and it predicts the rest, stroke by stroke.'],
+    ],
+    note: 'Why it matters: filters like these power face unlock, photo search and self-driving cars.',
+  },
   missions: [
     { concept: 'Convolution', title: 'Slide a tiny filter',
       html: '<p>A <b>convolution</b> slides a 3×3 filter across the picture. It lights up wherever the pixels match its pattern, such as an edge or a corner.</p><p>The same 9 weights are reused at every spot, so the whole network needs far fewer weights.</p>',
@@ -67,9 +77,10 @@ T.main.append(el('section', { class: 'panel' },
   el('div', { class: 'scan-row' },
     el('figure', {}, el('div', { class: 'stage' }, scanIn), el('figcaption', {}, 'Doodle + sliding window')),
     el('figure', {}, el('div', { class: 'stage' }, scanOut), el('figcaption', {}, 'What the filter lights up'))),
+  el('p', { class: 'scan-key', 'aria-hidden': 'true' }, el('span', {}, el('i', { class: 'pos' }), 'matches the filter'), el('span', {}, el('i', { class: 'neg' }), 'opposite pattern'), el('span', {}, el('i', {}), 'no match')),
   scanRead,
   el('div', { class: 'filter-row' },
-    el('div', { class: 'kwrap' }, el('span', { class: 'mini-head' }, 'The filter (tap to change)'), kGrid),
+    el('div', { class: 'kwrap' }, el('span', { class: 'mini-head' }, 'The filter (tap to change)'), kGrid, el('span', { class: 'kkey' }, 'pink + adds · blue − subtracts')),
     el('div', { class: 'kside' }, presetSeg, scanSay, el('div', { class: 'controls' }, scanBtn, nextDoodleBtn)))));
 
 function setKernel(k, name, fromUser) {
@@ -79,7 +90,8 @@ function setKernel(k, name, fromUser) {
   if (fromUser && !scanning && dragPos == null) setScanning(true);
 }
 function cycleCell(i) {
-  const v = kernel[i]; kernel[i] = v > 0.5 ? 0 : v > -0.5 ? -1 : 1; // cycle +1 → 0 → −1 → +1 presetSeg.set(-1); kernelName = 'your filter';
+  const v = kernel[i]; kernel[i] = v > 0.5 ? 0 : v > -0.5 ? -1 : 1; // cycle +1 → 0 → −1 → +1
+  presetSeg.set(-1); kernelName = 'your filter';
   scanMap = C.filterMap(scanImg, 28, kernel); paintKernel(); drawScan();
 }
 function paintKernel() {
@@ -142,7 +154,7 @@ let D = null, X = null, order = [], cursor = 0, seen = 0, training = false, seed
 let cnn = C.makeCNN({ f1: 6, f2: 12, seed }), mlp = R.makeNet(1, seed);
 let cnnAcc = null, mlpAcc = null, aheadToasted = false, bestCnn = 0;
 const CNN_W = C.weightCount(cnn), MLP_W = mlp.paramCount();
-const sSeen = stat('Seen', '0'), sCnn = stat('CNN test', '–'), sMlp = stat('Level 4', '–');
+const sSeen = stat('Doodles seen', '0'), sCnn = stat('CNN test score', '–'), sMlp = stat('Level 4 test score', '–');
 sCnn.classList.add('hl');
 const trainBtn = button('▶ Train', () => (training ? stopTrain() : startTrain()));
 const stepBtn = button('Step', () => { stopTrain(); trainBatch(); evalDirty = true; paintStats(); drawFilters(); }, 'ghost');
@@ -170,11 +182,11 @@ T.main.append(el('section', { class: 'panel' },
       el('p', { class: 'arch mono' }, `Level 4: 196 pixels → 32 neurons → 6 answers`),
       el('div', { class: 'controls' }, trainBtn, stepBtn, resetBtn)),
     el('div', { class: 'col' },
-      el('div', { class: 'mini-head' }, 'Test accuracy (doodles never trained on)'),
+      el('div', { class: 'mini-head' }, '% right on doodles never trained on (higher is better)'),
       el('div', { class: 'chart-wrap' }, chartBox, raceOverlay), raceNote)),
-  el('div', { class: 'mini-head filters-head' }, el('span', {}, 'The CNN’s own 6 filters (top) and what they light up (bottom)'), el('span', { class: 'muted' }, 'tap one to scan with it')),
+  el('div', { class: 'mini-head filters-head' }, el('span', {}, 'The CNN’s own 6 filters (top) and what they light up (bottom)'), el('span', { class: 'muted' }, 'pink adds, blue subtracts · tap one to scan with it')),
   filtersEl));
-const chart = new LineChart(chartBox, { series: [{ name: 'CNN', color: getAccent() }, { name: 'Level 4 network', color: SKY }], yMin: 0, yMax: 100, height: 150, maxPoints: 300 });
+const chart = new LineChart(chartBox, { series: [{ name: 'CNN', color: getAccent() }, { name: 'Level 4 network', color: SKY }], yMin: 0, yMax: 100, height: 150, maxPoints: 300, xLabel: 'training →' });
 
 function startTrain() { if (!D) return; training = true; trainBtn.textContent = '⏸ Pause'; trainBtn.classList.add('active'); }
 function stopTrain() { training = false; trainBtn.textContent = '▶ Train'; trainBtn.classList.remove('active'); }

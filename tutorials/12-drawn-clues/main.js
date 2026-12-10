@@ -9,6 +9,16 @@ const GUARD = 0.8;   // "double-check" threshold: readings less sure than this a
 
 const T = tutorialPage(12, {
   intro: 'Four witnesses sketched what they saw. A neural network reads each sketch, and the rule engine from Level 9 solves the case from what it reads.',
+  setup: {
+    why: 'Level 4’s network could <b>see</b> doodles but not reason. Level 9’s rules could <b>reason</b> but not see. Here they work as a team, and you watch what happens when the eyes make a mistake.',
+    steps: [
+      ['The network reads.', 'Each witness sketch goes into the doodle network, which picks a word for it, like “tree” or “bed”, and says how sure it is.'],
+      ['The words become facts.', 'Each word fills a blank in a clue, such as “Feathers were found in the ___”. The rules treat that fact as 100% true.'],
+      ['The rules solve the case.', 'The rule engine chains the facts, step by step, until one pet is left as the thief.'],
+      ['You change a sketch.', 'Draw your own clue, or load a smudged one, and follow how one misread word spreads through every step that rests on it.'],
+    ],
+    note: 'Why it matters: real systems often join a learned model to hand-written logic, and the logic can only be as right as what the model tells it.',
+  },
   missions: [
     { concept: 'Neuro-symbolic systems', title: 'From scribble to fact',
       html: '<p>The network is good at pictures but cannot reason. The rules reason but cannot see. Here the network turns a sketch into a word, and that word becomes a fact the rules can use.</p>',
@@ -54,7 +64,7 @@ const cards = Object.fromEntries(L.PETS.map(p => {
   c.st = st; return [p, c];
 }));
 const verdict = el('p', { class: 'verdict', 'aria-live': 'polite' });
-const sRules = stat('Rules are', '–'), sChance = stat('All readings right', '–');
+const sRules = stat('How sure the rules are', '–'), sChance = stat('Chance every reading is right', '–');
 const smudgeBtn = button('🌀 Smudged sketch', () => loadSmudge());
 const resetBtn = button('↺ Witness sketches', () => { witnessAll(); solve(); toast('Back to the four clean witness sketches.'); }, 'ghost');
 T.main.append(el('section', { class: 'panel' },
@@ -64,6 +74,7 @@ T.main.append(el('section', { class: 'panel' },
   el('div', { class: 'suspects' }, Object.values(cards)),
   verdict,
   el('div', { class: 'stat-row' }, sRules, sChance),
+  el('p', { class: 'note small' }, 'The rules are always certain once the case closes. The second number multiplies the network’s confidence in each reading: that is how likely the verdict really is.'),
   el('div', { class: 'controls' }, T.gate(1, smudgeBtn), resetBtn)));
 
 /* =====================================================================
@@ -249,7 +260,7 @@ function paintSpread(changed) {
     spread.innerHTML = `Every reading matches its sketch, so all <b>${keys.length} facts</b> are sound.`;
     spread.className = 'spread';
   }
-  spread.append(meter);
+  spread.append(meter, el('div', { class: 'mkey', 'aria-hidden': 'true' }, el('span', {}, el('i', {}), 'sound fact'), el('span', {}, el('i', { class: 't' }), 'rests on a misread')));
   const thiefKey = keys.find(k => k.startsWith('thief:'));
   const stagger = changed && !reduced;
   notebook.replaceChildren(...keys.map((k, i) => {
