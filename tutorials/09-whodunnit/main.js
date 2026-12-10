@@ -20,7 +20,7 @@ const T = tutorialPage(9, {
   missions: [
     { concept: 'Symbolic reasoning', title: 'Rules, not training',
       html: '<p>This detective learned nothing. It holds facts and if-then rules, written as sentences you can read. Change a fact and the answer changes at once.</p>',
-      try: 'Press ▶ Run to watch it reason. Then, in the clue “The 🐱 hates mud”, tap 🐶 and watch the verdict flip.' },
+      try: 'Press ▶ Begin, then Next ▸ at your own pace until the case closes. Then, in the clue “The 🐱 hates mud”, tap 🐶.' },
     { concept: 'Deduction', title: 'One rule at a time',
       html: '<p>Each Step fires one rule and writes one new fact in the notebook. Tap any fact to trace it back to the clues it came from.</p>',
       try: 'Press Reset, then Step ▸ until only one suspect is left.' },
@@ -45,7 +45,7 @@ const clues = { ...L.DEFAULT_CLUES };
 const on = { feathers: true, prints: true, hates: true, sausages: true };
 const active = () => Object.fromEntries(Object.entries(clues).map(([k, v]) => [k, on[k] ? v : null]));
 let cs = L.makeCase(active());
-let autoplay = false, autoT = 0, manual = false, selected = null, lastNew = null;
+let autoplay = false, readCase = false, manual = false, selected = null, lastNew = null;
 let lost = [], lostNote = '';
 const fireCount = {};
 
@@ -60,12 +60,13 @@ const cards = Object.fromEntries(L.PETS.map(p => {
   b.st = st; return [p, b];
 }));
 const lastFact = el('p', { class: 'lastfact', 'aria-live': 'polite' });
-const runBtn = button('▶ Run', () => {
+// Mission 1 reads at the learner's pace (owner request): ▶ Begin fires the first rule, then Next ▸ fires one more each press.
+const runBtn = button('▶ Begin', () => {
   unbeckon(runBtn);
-  if (autoplay) { stopAuto(); return; }
-  if (cs.status !== 'open') newCase();   // a finished case starts over from the clues
-  setAuto(true);
+  if (cs.status !== 'open') { newCase(); paintRun(); return; }   // a finished case starts over from the clues
+  doStep(false); paintRun();
 });
+function paintRun() { runBtn.textContent = cs.status !== 'open' ? '↺ Start again' : cs.order.length ? 'Next ▸' : '▶ Begin'; }
 const stepBtn = button('Step ▸', () => { stopAuto(); doStep(true); });
 const solveBtn = button('Solve all', () => { stopAuto(); manual = false; let f; while ((f = L.step(cs))) bump(f); lastNew = null; afterChange(); }, 'ghost');
 const resetBtn = button('Reset', () => { stopAuto(); newCase(); manual = true; toast('Fresh notebook: only the clues. Press Step.'); }, 'ghost');
@@ -330,6 +331,7 @@ function doStep(byHand) {
   if (cs.status === 'closed') {
     const t = L.thiefOf(cs);
     toast(`Case closed: the ${t} did it, in ${cs.order.length} steps!`, 2600);
+    readCase = true;   // mission 1 counts the verdict flip only after the learner has read the case through
     if (byHand && manual && !done(1)) T.complete(1);
   }
   return f;
@@ -342,7 +344,7 @@ function verdictText() {
   if (cs.status === 'stuck') return `<b>Stuck.</b> No rule adds anything new. Still suspected: ${sus.map(p => E[p] + ' ' + p).join(', ')}. Not enough clues to decide.`;
   if (lastNew) { const r = RULE[lastNew.rule]; return `<span class="rl">Step ${lastNew.n} · ${r.icon} ${r.name}</span><br><b>${lastNew.text}</b>` + (T.stage() === 1 && !manual && !done(1) ? '<br>Press <b>Reset</b>, then <b>Step ▸</b> one rule at a time.' : ''); }
   if (T.stage() === 1 && !manual && !done(1)) return 'Press <b>Reset</b> for a fresh notebook, then <b>Step ▸</b> one rule at a time.';
-  return T.stage() < 1 ? 'Only the clues so far. Press <b>▶ Run</b> to watch the detective reason, one rule at a time.' : 'Only the clues so far. Press <b>Step</b> to fire the first rule that applies.';
+  return T.stage() < 1 ? 'Only the clues so far. Press <b>▶ Begin</b> to fire the first rule, then <b>Next ▸</b> for each step. Take your time to read each one.' : 'Only the clues so far. Press <b>Step</b> to fire the first rule that applies.';
 }
 
 function afterChange() {
@@ -364,6 +366,7 @@ function afterChange() {
   if (cs.status === 'closed' && !selected) select(`thief:${L.thiefOf(cs)}`, false);
   else paintWhy();
   stepBtn.disabled = cs.status !== 'open';
+  paintRun();
 }
 
 function paintGrid() {
@@ -440,19 +443,15 @@ function setHates(p) {
   const t0 = L.thiefOf(before), t1 = L.thiefOf(after);
   if (t1 && t1 !== t0) {
     toast(`New verdict: the ${t1}! No retraining, just one changed sentence.`, 3000);
-    if (!done(0)) T.complete(0);
+    if (!done(0) && readCase) T.complete(0);
+    else if (!done(0)) toast('First read the case: put the 🐱 back, press ▶ Begin, then Next ▸ until it closes.', 3600);
   } else if (!t1) toast(`Now nobody can be pinned down. Still suspected: ${L.suspects(after).join(', ')}.`, 2800);
 }
 
 /* ---------- Loop: autoplay the case on arrival, animate the Sudoku ---------- */
-function setAuto(v) { autoplay = v; autoT = AUTO_DT * 0.6; runBtn.textContent = v ? '⏸ Pause' : '▶ Run'; runBtn.classList.toggle('active', v); }
-function stopAuto() { if (autoplay) setAuto(false); }
-const AUTO_DT = reduced ? 1.4 : 0.9, SUDO_RATE = 14;
+function stopAuto() { autoplay = false; }   // the case no longer auto-plays; kept so older calls stay harmless
+const SUDO_RATE = 14;
 const loop = new Loop(dt => {
-  if (autoplay) {
-    autoT += dt;
-    if (autoT >= AUTO_DT) { autoT = 0; if (!doStep(false) || cs.status !== 'open') setAuto(false); }
-  }
   if (sudoAuto) {
     sudoAcc += dt * SUDO_RATE;
     while (sudoAcc >= 1 && sudoAuto) { sudoAcc -= 1; sudoMove(); }
@@ -463,11 +462,11 @@ const loop = new Loop(dt => {
 /* ---------- Go ---------- */
 newPuzzle();
 afterChange();
-beckon(runBtn);   // no auto-start: the learner presses ▶ Run to watch the detective reason
+beckon(runBtn);   // no auto-start: the learner presses ▶ Begin, then Next ▸ for each rule
 // Each later mission starts with the learner's own press: autoplay stops and that mission's control pulses.
 T.onStage(s => {
   cluesHead.textContent = s >= 2 ? 'Clues (switch one off to remove it)' : 'Clues';
-  if (s >= 1) { stopAuto(); setSudoAuto(false); unbeckon(runBtn); }
+  if (s >= 1) { setSudoAuto(false); unbeckon(runBtn); runBtn.hidden = true; }   // from mission 2, Step ▸ takes over
   if (s === 1) beckon(resetBtn);
   if (s === 2) { unbeckon(resetBtn); beckon(clueToggles.feathers); }
   if (s === 3) { unbeckon(clueToggles.feathers); beckon(sStepBtn); }
