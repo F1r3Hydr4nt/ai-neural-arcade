@@ -12,6 +12,11 @@ import * as S from '../08-snake-rl/snake.js';
 import { loadNet, sketch } from '../12-drawn-clues/clues.js';
 import * as B from './boxes.js';
 
+// Level 15's collapse depends on the learner's own thumbs, so quote their run if there is one (saved by Level 15).
+const L15_SEEN = (() => { try { return localStorage.getItem('neural-arcade-l15-collapse'); } catch { return null; } })();
+const L15_NOTE = L15_SEEN
+  ? `<p>Level 15’s name-maker did the same. In your run, pushed too hard, it collapsed onto ${L15_SEEN}: names that scored high with the taste model but were not what you liked.</p>`
+  : '<p>Level 15’s name-maker did the same: pushed too hard, it collapsed onto one repeated pattern that scored high with the taste model but was not what you liked.</p>';
 const T = tutorialPage(22, {
   intro: 'Time to look inside the models from earlier levels. What did they actually learn, and who or what do they fail?',
   setup: {
@@ -29,7 +34,7 @@ const T = tutorialPage(22, {
       html: '<p>The Pong neuron’s three sliders read like a sentence: follow the ball, aim a little ahead.</p><p>The doodle network has 6,502 weights and no neuron reads like that. So we ask a different question: which strokes mattered?</p>',
       try: 'Press ▶ Train neuron and watch its sliders. Then tap a neuron tile, and 3 doodles under Which strokes mattered?' },
     { concept: 'Safety', title: 'Careful what you reward',
-      html: '<p>The snake only wants points. Pay it for staying alive instead of eating, and it finds a loophole: circle forever, never eat.</p><p>Level 15’s name-maker did the same, collapsing onto names like “Byby” that gamed the taste score.</p>',
+      html: '<p>The snake only wants points. Pay it for staying alive instead of eating, and it finds a loophole: circle forever, never eat.</p>' + L15_NOTE,
       try: 'Press ▶ Train with this reward and watch it eat. Then slide What earns points to ⏱ staying alive and retrain.' },
     { concept: 'Fairness', title: 'Who gets left out?',
       html: '<p>Some people draw big. Others draw small, tucked in a corner. Train mostly on one style and the model quietly fails the other.</p>',

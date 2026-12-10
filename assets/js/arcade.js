@@ -46,8 +46,9 @@ export function seriesProgress(p = loadProgress()) {
   for (const t of TUTORIALS) { const k = t.concepts.length; total += k; done += Math.min(k, p[t.n]?.missions?.length || 0); }
   return total ? done / total : 0;
 }
-export function resetProgress() { saveProgress({}); }
-export function resetLevel(n) { const p = loadProgress(); delete p[n]; saveProgress(p); }
+const EXTRA_KEYS = { 15: 'neural-arcade-l15-collapse' };   // per-level notes other levels quote
+export function resetProgress() { saveProgress({}); try { Object.values(EXTRA_KEYS).forEach(k => localStorage.removeItem(k)); } catch {} }
+export function resetLevel(n) { const p = loadProgress(); delete p[n]; saveProgress(p); try { if (EXTRA_KEYS[n]) localStorage.removeItem(EXTRA_KEYS[n]); } catch {} }
 
 // A button that needs two taps (the first arms it), so progress is never wiped by accident.
 export function confirmButton(label, armedLabel, action, cls = 'ghost small') {

@@ -301,6 +301,7 @@ async function measureVariety() {
   if (v < 0.6) {
     const top = [...names.reduce((m, n) => m.set(n, (m.get(n) || 0) + 1), new Map())].sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => `“${cap(x[0]) || 'blank'}”`).join(', ');
     insight3.innerHTML = `Collapsed: the taste model gives these ${pct(sc)}, yet they are nearly all alike (${top}). It found a shortcut, not your taste.`;
+    try { localStorage.setItem('neural-arcade-l15-collapse', top); } catch {}   // Level 22 quotes the learner's own collapse
     if (!done(3) && rl.round && pushes) T.complete(3); // needs a Push harder: a collapse while teaching doesn't skip mission 4
   } else if (rl.round) insight3.innerHTML = `Taste model score of these names: <b>${pct(sc)}</b>. Variety: <b>${pct(v)}</b>.`;
   return v;
