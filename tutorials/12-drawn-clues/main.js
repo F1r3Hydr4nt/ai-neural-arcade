@@ -68,7 +68,7 @@ const sRules = stat('How sure the rules are', '–'), sChance = stat('Chance eve
 const smudgeBtn = button('🌀 Smudged sketch', () => loadSmudge());
 const resetBtn = button('↺ Witness sketches', () => { witnessAll(); solve(); toast('Back to the four clean witness sketches.'); }, 'ghost');
 T.main.append(el('section', { class: 'panel' },
-  el('div', { class: 'stage-head' }, el('h3', {}, '🌭 The case file'), statusPill),
+  el('div', { class: 'stage-head' }, el('h3', {}, '🎂 The case file'), statusPill),
   el('div', { class: 'flow', 'aria-hidden': 'true' }, el('span', {}, '✏️ sketch'), '→', el('span', { class: 'nn' }, '🧠 network reads it'), '→', el('span', {}, '📝 fact'), '→', el('span', { class: 'sym' }, '⚙️ rules'), '→', el('span', {}, '⚖️ verdict')),
   el('div', { class: 'slots', role: 'group', 'aria-label': 'The four clues. Tap one to redraw it.' }, Object.values(rows)),
   el('div', { class: 'suspects' }, Object.values(cards)),
@@ -225,7 +225,7 @@ function paintCase() {
   const pill = cs.status === 'closed' ? (wrong ? ['wrong', 'Closed · wrong pet'] : ['closed', 'Case closed']) : cs.status === 'contradiction' ? ['contradiction', 'Contradiction'] : ['stuck', 'Stuck'];
   statusPill.className = 'pill ' + pill[0]; statusPill.textContent = pill[1];
   if (cs.status === 'closed') {
-    verdict.innerHTML = `Case closed: the <b>${E[thief]} ${thief}</b> stole the sausages.` +
+    verdict.innerHTML = `Case closed: the <b>${E[thief]} ${thief}</b> stole the cake.` +
       (wrong ? ` <span class="wr">✗ Wrong pet!</span> The sketches really showed the ${E[real]} ${real} did it.` : real === thief ? ' ✓ That matches what the sketches really show.' : '');
     verdict.className = 'verdict ' + (wrong ? 'wrong' : 'good');
     if (!wrong && T.stage() === 1 && !done(1)) verdict.innerHTML += ' Now tap <b>🌀 Smudged sketch</b> below.';

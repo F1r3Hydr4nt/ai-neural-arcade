@@ -3,7 +3,7 @@
 
 export const PETS = ['cat', 'dog', 'bird'];
 export const PLACES = ['bed', 'house', 'tree'];
-export const EMOJI = { cat: '🐱', dog: '🐶', bird: '🐦', bed: '🛏️', house: '🏠', tree: '🌳', feathers: '🪶', prints: '🐾', sausages: '🌭' };
+export const EMOJI = { cat: '🐱', dog: '🐶', bird: '🐦', bed: '🛏️', house: '🏠', tree: '🌳', feathers: '🪶', prints: '🐾', sausages: '🎂' };
 export const AT = { bed: 'on the bed', house: 'in the house', tree: 'in the tree' };
 const cap = s => s[0].toUpperCase() + s.slice(1);
 
@@ -16,7 +16,7 @@ export function clueFacts(c) {
   if (c.feathers) f.push({ key: `found:feathers:${c.feathers}`, clue: 'feathers', text: `Feathers were found ${AT[c.feathers]}.` });
   if (c.prints) f.push({ key: `found:prints:${c.prints}`, clue: 'prints', text: `Muddy paw prints were found ${AT[c.prints]}.` });
   if (c.hates) f.push({ key: `hates:${c.hates}`, clue: 'hates', text: `The ${c.hates} hates mud.` });
-  if (c.sausages) f.push({ key: `kept:${c.sausages}`, clue: 'sausages', text: `The sausages were kept ${AT[c.sausages]}.` });
+  if (c.sausages) f.push({ key: `kept:${c.sausages}`, clue: 'sausages', text: `The cake was kept ${AT[c.sausages]}.` });
   return f;
 }
 
@@ -24,21 +24,30 @@ export function factText(key) {
   const [k, a, b] = key.split(':');
   if (k === 'in') return `The ${a} was ${AT[b]}.`;
   if (k === 'out') return `The ${a} was not ${AT[b]}.`;
-  if (k === 'thief') return `The ${a} stole the sausages!`;
-  if (k === 'innocent') return `The ${a} did not steal the sausages.`;
+  if (k === 'thief') return `The ${a} stole the cake!`;
+  if (k === 'innocent') return `The ${a} did not steal the cake.`;
   return key;
 }
 
+// The case facts: always true in this story. Every rule below is only sound because of these, so the page shows them.
+export const CASE_FACTS = [
+  { icon: '📍', text: 'Each pet was in exactly one place, and each place had exactly one pet.' },
+  { icon: '🔎', text: 'Anything found in a place (feathers, paw prints) was left by the pet that was there.' },
+  { icon: '🐾', text: 'Only the bird has feathers. Only the cat and the dog have paws. A pet that hates mud never gets muddy paws.' },
+  { icon: '🎂', text: 'The thief is the pet that was where the cake was kept.' },
+];
+
 // Rules in priority order: Step fires the first rule that can add a new fact.
+// Each one is a sound deduction from the case facts above (no "could have been there" gaps).
 export const RULES = [
-  { id: 'feathers', icon: '🪶', name: 'Feathers', text: 'If feathers were found somewhere, the bird was there.' },
-  { id: 'paws', icon: '🐾', name: 'No paws', text: 'If paw prints were found somewhere, the bird (no paws) was not there.' },
-  { id: 'mud', icon: '🧼', name: 'Mud-hater', text: 'If muddy prints were found somewhere, a pet that hates mud was not there.' },
-  { id: 'alibi', icon: '🧾', name: 'Alibi', text: 'If a pet was not where the sausages were kept, it did not steal them.' },
-  { id: 'onethief', icon: '☝️', name: 'One thief', text: 'Only one pet stole them. If two are innocent, it was the third. Once the thief is known, the rest are innocent.' },
-  { id: 'chance', icon: '🌭', name: 'Opportunity', text: 'If a pet was where the sausages were kept, it stole them.' },
-  { id: 'onespot', icon: '📍', name: 'One spot each', text: 'If a pet was in a place, it was not anywhere else, and no other pet was there.' },
-  { id: 'last', icon: '✂️', name: 'Last option', text: 'If a pet is ruled out of two places, it was in the third. If two pets are ruled out of a place, the third was there.' },
+  { id: 'feathers', icon: '🪶', name: 'Feathers', text: 'Feathers in a place were left by the pet there, and only the bird has feathers. So the bird was there.' },
+  { id: 'paws', icon: '🐾', name: 'No paws', text: 'Paw prints in a place were left by the pet there. The bird has no paws, so the bird was not there.' },
+  { id: 'mud', icon: '🧼', name: 'Mud-hater', text: 'Muddy prints in a place were left by the pet there. A pet that hates mud never gets muddy paws, so it was not there.' },
+  { id: 'alibi', icon: '🧾', name: 'Alibi', text: 'The thief was where the cake was kept. So a pet that was not there did not steal it.' },
+  { id: 'onethief', icon: '☝️', name: 'One thief', text: 'Only one pet stole it. If two are innocent, it was the third. Once the thief is known, the rest are innocent.' },
+  { id: 'chance', icon: '🎂', name: 'Caught there', text: 'The thief was where the cake was kept. So the pet that was there stole it.' },
+  { id: 'onespot', icon: '📍', name: 'One spot each', text: 'A pet in one place was not anywhere else, and no other pet was in that place.' },
+  { id: 'last', icon: '✂️', name: 'Last option', text: 'If a pet is ruled out of two places, it was in the third. If two pets are ruled out of a place, the third pet was there.' },
 ];
 
 // Every new fact each rule could add right now, as {key, rule, from:[premise keys]}.
@@ -151,19 +160,19 @@ const bits = m => [0, 1, 2, 3, 4, 5].filter(v => m & (1 << v));
 export function sudokuStep(b) {
   for (let i = 0; i < 36; i++) if (b.val[i] < 0 && bits(b.cand[i]).length === 1) {
     const v = bits(b.cand[i])[0]; b.val[i] = v; b.cand[i] = 0; b.filled++;
-    return { type: 'fill', cell: i, v, text: `Only ${SYM[v]} is left here, so it goes in.` };
+    return { type: 'fill', cell: i, v, text: `Only ${SYM[v]} is still possible in this cell, so it is decided: place it big.` };
   }
   for (let i = 0; i < 36; i++) if (b.val[i] >= 0) for (const j of PEERS[i]) {
     if (b.val[j] < 0 && b.cand[j] & (1 << b.val[i])) {
       b.cand[j] &= ~(1 << b.val[i]); b.crossed++;
       const u = UNITS.find(u => u.cells.includes(i) && u.cells.includes(j));
-      return { type: 'cross', cell: j, v: b.val[i], src: i, unit: u, text: `${cap(unitName(u))} already has ${SYM[b.val[i]]}, so cross it out here.` };
+      return { type: 'cross', cell: j, v: b.val[i], src: i, unit: u, text: `${cap(unitName(u))} already has ${SYM[b.val[i]]} (blue), so ${SYM[b.val[i]]} can’t go in this cell: cross it out.` };
     }
   }
   for (const u of UNITS) for (let v = 0; v < 6; v++) {
     if (u.cells.some(i => b.val[i] === v)) continue;
     const spots = u.cells.filter(i => b.val[i] < 0 && b.cand[i] & (1 << v));
-    if (spots.length === 1) { const i = spots[0]; b.val[i] = v; b.cand[i] = 0; b.filled++; return { type: 'only', cell: i, v, unit: u, text: `${SYM[v]} has only one spot left in ${unitName(u)}.` }; }
+    if (spots.length === 1) { const i = spots[0]; b.val[i] = v; b.cand[i] = 0; b.filled++; return { type: 'only', cell: i, v, unit: u, text: `${SYM[v]} fits in only one cell of ${unitName(u)}, so it must go there.` }; }
   }
   return null;
 }

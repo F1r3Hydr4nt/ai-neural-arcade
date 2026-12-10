@@ -11,7 +11,7 @@ export const SLOTS = [
   { id: 'feathers', icon: '🪶', kind: 'place', truth: 'tree', before: 'Feathers were found', after: '', sketch: 'tree', smudge: 'smudgeFeathers' },
   { id: 'prints', icon: '🐾', kind: 'place', truth: 'bed', before: 'Muddy paw prints were found', after: '', sketch: 'bed', smudge: 'smudgePrints' },
   { id: 'hates', icon: '🧼', kind: 'pet', truth: 'cat', before: 'The', after: 'hates mud.', sketch: 'cat', smudge: 'smudgeHates' },
-  { id: 'sausages', icon: '🌭', kind: 'place', truth: 'house', before: 'The sausages were kept', after: '', sketch: 'house', smudge: 'smudgeSausages' },
+  { id: 'sausages', icon: '🎂', kind: 'place', truth: 'house', before: 'The cake was kept', after: '', sketch: 'house', smudge: 'smudgeSausages' },
 ];
 export const OPTIONS = { place: L.PLACES, pet: L.PETS };
 // Order the smudged presets are offered in (each one makes the rules blame the wrong pet).

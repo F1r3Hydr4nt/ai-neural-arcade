@@ -100,7 +100,7 @@ An agent learns Snake from rewards, then meets a rival.
 
 ### 9. Whodunnit solver
 
-A rule engine works out which pet stole the sausages.
+A rule engine works out which pet stole the cake.
 
 - **Symbolic reasoning** (nothing is trained; the facts and if-then rules are written on screen in plain sentences)
 - **Deduction** (each press of Step fires one rule and adds one new fact until a single suspect remains, with every conclusion traceable to its rules)

@@ -10,7 +10,7 @@ export const FILMS = [
   ['👻', 'The Creaking Kennel', 0.9, 0.3, 0.0],
   ['🐦', 'Secret Life of Birds', -0.6, 0.9, 0.3],
   ['🚀', 'Rocket Raccoons', 0.8, -0.7, 0.2],
-  ['🕵️', 'The Missing Sausages', 0.4, 0.7, 0.3],
+  ['🕵️', 'The Missing Cake', 0.4, 0.7, 0.3],
   ['🤖', 'Tiny Robot, Big Day', -0.5, -0.6, 0.4],
   ['🧛', 'Night of the Moth', 1.0, 0.6, -0.2],
   ['💌', 'Letters from the Lighthouse', -0.9, 0.5, 0.1],

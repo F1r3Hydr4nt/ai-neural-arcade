@@ -80,7 +80,7 @@ export const MODELS = [
   { n: 1, icon: '🏓', name: 'Pong neuron', short: 'Pong', can: { pong: 45 }, why: 'It reads two numbers about a ball and says up or down. Nothing else fits.' },
   { n: 4, icon: '✏️', name: 'Doodle network', short: 'Doodles', can: { doodle: 76 }, why: 'It only takes a 14×14 picture and must answer one of six words.' },
   { n: 8, icon: '🐍', name: 'Snake learner', short: 'Snake RL', can: { snake: 20 }, why: 'Its habit table has a row for each Snake situation and no others.' },
-  { n: 9, icon: '🔍', name: 'Rule engine', short: 'Rules', can: { case: 100 }, why: 'Its rules mention pets, places and sausages. Other tasks have none.' },
+  { n: 9, icon: '🔍', name: 'Rule engine', short: 'Rules', can: { case: 100 }, why: 'Its rules mention pets, places and cake. Other tasks have none.' },
   { n: 11, icon: '🌳', name: 'Snake planner', short: 'Planner', can: { snake: 37 }, why: 'It imagines Snake moves. It has no model of any other world.' },
   { n: 12, icon: '🖍️', name: 'Drawn clues', short: 'Clues', can: { doodle: 76, case: 100 }, why: 'Two systems glued together: doodle reader plus rule engine.' },
   { n: 13, icon: '💬', name: 'Story writer', short: 'Stories', can: { sense: 38 }, why: 'It reads and writes letters. It has no digits, can’t see a board, can’t hear.' },

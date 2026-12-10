@@ -1,6 +1,6 @@
 // Level 10 model: the Level 9 mystery as probabilities. Pure functions, no DOM.
 // A "world" is one way the pets could have been spread over the places (6 possibilities).
-// The sausages were kept in the house, so the thief is whichever pet was in the house.
+// The cake was kept in the house, so the thief is whichever pet was in the house.
 import { PETS, PLACES, EMOJI, AT } from '../09-whodunnit/logic.js';
 export { PETS, PLACES, EMOJI, AT };
 
@@ -25,7 +25,7 @@ export const WITNESSES = [
   { id: 'frog', icon: '🐸', name: 'Frog', pet: 'dog', place: 'house', r: 0.6, quote: 'No, the dog was in the house. I heard it bark.' },
 ];
 
-// Muddy paw prints next to the sausages: how likely they are, depending on who was in the house.
+// Muddy paw prints next to the cake: how likely they are, depending on who was in the house.
 // The bird has no paws; the cat dislikes mud; the dog loves it.
 export const PRINTS_LIK = { dog: 0.7, cat: 0.5, bird: 0.02 };
 

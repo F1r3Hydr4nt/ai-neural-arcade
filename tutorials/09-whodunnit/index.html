@@ -25,6 +25,11 @@
   @keyframes flash { from { box-shadow: inset 0 0 0 2px var(--accent); } to { box-shadow: inset 0 0 0 2px var(--line); } }
 
   .clues { display: grid; gap: 4px; }
+  .sudo-how { display: grid; gap: 6px; font-size: .9rem; color: var(--ink-2); }
+  .sudo-how p { margin: 0; }
+  .sudo-how b { color: var(--ink); }
+  .case-facts { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 4px; font-size: .9rem; color: var(--ink-2); }
+  .case-facts li { display: flex; gap: 8px; align-items: flex-start; }
   .clue { display: flex; align-items: center; gap: 8px; }
   .clue .toggle { gap: 0; flex: none; }
   .clue .txt { flex: 1; min-width: 0; font-size: .95rem; color: var(--ink); display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
