@@ -1,6 +1,6 @@
 // Level 5: Doodles with no labels. k-means sorts unlabelled doodles into groups on a map,
 // and an autoencoder squeezes each doodle through a narrow bottleneck and redraws it.
-import { tutorialPage, el, button, slider, stat, seg, toggle, makeCanvas, LineChart, Loop, toast } from '../../assets/js/arcade.js';
+import { tutorialPage, el, button, slider, stat, seg, toggle, makeCanvas, LineChart, Loop, toast, beckon } from '../../assets/js/arcade.js';
 import { loadDoodles, CATEGORIES, EMOJI } from '../../assets/js/doodles.js';
 import { rng } from '../../assets/js/nn.js';
 import { pool } from '../04-doodles/recog.js';
@@ -22,15 +22,15 @@ const T = tutorialPage(5, {
       ['Squeeze and redraw.', 'A network learns to shrink each doodle to a few numbers and redraw it from them. Its only goal is to copy its input, so it needs no labels either.'],
       ['Explore the code.', 'Those few numbers turn out to describe the doodle. Sliding between a cat’s numbers and a dog’s morphs one drawing into the other.'],
     ],
-    note: 'Why it matters: what the network learns here without labels is reused in level 6, where labels are scarce.',
+    note: 'Why it matters: almost all the world’s data (photos, text, recordings) has no labels, because labelling by hand is slow and costly. A network that finds patterns by itself can learn from all of it.',
   },
   missions: [
     { concept: 'Unsupervised learning', title: 'Sort without names',
       html: '<p>Every doodle has lost its label. <b>Unsupervised learning</b> finds structure anyway: here, similar doodles gather into six groups.</p><p>Only at the end do we peek at the real names.</p>',
-      try: 'Let the groups settle, then flip “Reveal true labels”.' },
+      try: 'Press ▶ Sort and let the groups settle, then flip “Reveal true labels”.' },
     { concept: 'Reconstruction error', title: 'Squeeze and redraw',
       html: '<p>An <b>autoencoder</b> squeezes 196 pixels into a few numbers, then redraws the doodle from them. The <b>reconstruction error</b> measures how far the redraw is from the original.</p><p>The squeeze is <b>comprehension</b> (input in) and the redraw is <b>generation</b> (output out), joined in one model.</p>',
-      try: 'In Squeeze and redraw, press Train and cut the Redraw error below 38%.' },
+      try: 'Press ▶ Train in Squeeze and redraw, and cut the Redraw error below 38%.' },
     { concept: 'Learned representations', title: 'Cat into dog',
       html: '<p>The bottleneck numbers are a <b>learned representation</b>: a short code for each doodle. Blend a cat’s code into a dog’s and the redraw morphs between them.</p>',
       try: 'Drag the 🐱 cat → 🐶 dog slider through the cat end, the middle and the dog end.' },
@@ -119,7 +119,7 @@ function kmRound() {
   }
   paintKm(); drawMap(); paintGroups(); checkM1();
 }
-function startSort() { if (!D) return; if (settled) newGroups(true); sorting = true; sortBtn.textContent = '⏸ Pause'; sortBtn.classList.add('active'); }
+function startSort() { if (!D) return; sortBtn.classList.remove('beckon'); if (mapOverlay.textContent.startsWith('Press')) mapOverlay.replaceChildren(); if (settled) newGroups(true); sorting = true; sortBtn.textContent = '⏸ Pause'; sortBtn.classList.add('active'); }
 function stopSort() { sorting = false; sortBtn.textContent = settled ? '▶ Sort again' : '▶ Sort'; sortBtn.classList.remove('active'); }
 function paintKm() {
   sRound.set(String(round)); sMoved.set(moved == null ? '–' : String(moved));
@@ -195,7 +195,7 @@ const stripOverlay = el('div', { class: 'overlay' });
 const sSeen = stat('Doodles seen', '0'), sErr = stat('Redraw error', '–');
 const trainBtn = button('▶ Train', () => (training ? stopTrain() : startTrain()));
 const stepBtn = button('Step', () => { stopTrain(); aeBatch(); evalAll(); paintAE(true); }, 'ghost');
-const resetBtn = button('Reset', () => resetAE(true), 'ghost');
+const resetBtn = button('Reset', () => { stopTrain(); resetAE(true); trainBtn.classList.add('beckon'); }, 'ghost');
 [trainBtn, stepBtn, resetBtn].forEach(b => { b.disabled = true; });
 const bnSeg = seg(BOTTLENECKS.map(b => `${b} number${b > 1 ? 's' : ''}`), i => { bnIdx = i; resetAE(false); toast(i === 0 ? 'Only 2 numbers per doodle: expect blurry redraws.' : i === 2 ? '32 numbers: a roomier squeeze, sharper redraws.' : '8 numbers per doodle.', 2200); }, bnIdx);
 bnSeg.setAttribute('aria-label', 'Bottleneck size');
@@ -250,7 +250,7 @@ function afterEval() {
   if (!done(1) && seen > 0 && err < M2_ERR) { toast(`Redraw error ${pct(err)}: ${BOTTLENECKS[bnIdx]} numbers capture most of a doodle.`, 3200); T.complete(1); }
   morphReady();
 }
-function startTrain() { if (!D) return; training = true; trainBtn.textContent = '⏸ Pause'; trainBtn.classList.add('active'); }
+function startTrain() { if (!D) return; trainBtn.classList.remove('beckon'); training = true; trainBtn.textContent = '⏸ Pause'; trainBtn.classList.add('active'); }
 function stopTrain() { training = false; trainBtn.textContent = '▶ Train'; trainBtn.classList.remove('active'); }
 function resetAE(newSeed) {
   if (newSeed) aeSeed++;
@@ -385,11 +385,22 @@ loadDoodles().then(d => {
   revealT.input.disabled = false;
   mapOverlay.replaceChildren(); stripOverlay.replaceChildren();
   newGroups(false); resetAE(false);
-  sortT = -0.6; startSort(); // instant hook: dots fly onto the map, then start sorting themselves
-  if (!done(0)) mapNote.textContent = 'Watch: the doodles sort themselves into six groups.';
+  glide = 1; mapPts = toPts; drawMap(); // a still first frame: nothing sorts until ▶ Sort is pressed
+  sortBtn.classList.add('beckon'); trainBtn.classList.add('beckon');
+  if (!settled) mapOverlay.replaceChildren('Press ▶ Sort to start');
+  if (!done(0)) mapNote.textContent = 'Press ▶ Sort and watch the doodles sort themselves into six groups.';
 }).catch(e => { mapOverlay.replaceChildren('Could not load the doodles. Please reload.'); console.warn(e); });
 
+// Each later mission waits for the learner (owner rule). Mission 2: nothing runs until ▶ Train.
+// Mission 3: autoencoder training pauses so the code holds still, and the morph slider pulses.
+T.onStage(st => {
+  if (st === 1) beckon(trainBtn);
+  if (st === 2) {
+    const was = training; stopTrain(); visited = { lo: false, mid: false, hi: false }; beckon(mixSlider);
+    zoneEl.textContent = (was ? 'Training paused, so the code holds still. ' : '') + 'Drag the slider from cat to dog.';
+  }
+});
 window.__nolabels = {
-  get ready() { return !!D; }, get settled() { return settled; }, get round() { return round; }, get err() { return err; }, get seen() { return seen; },
+  get ready() { return !!D; }, get settled() { return settled; }, get round() { return round; }, get err() { return err; }, get seen() { return seen; }, get training() { return training; }, get sorting() { return sorting; }, get mix() { return mix; },
   get purity() { return assign ? A.purity(assign, mapLabels).score : null; },
 };

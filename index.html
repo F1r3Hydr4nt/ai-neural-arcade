@@ -120,7 +120,8 @@
 <footer class="site">AI: Neural Arcade · Doodles from Google’s Quick, Draw! dataset (CC BY 4.0)</footer>
 
 <script type="module">
-import { PARTS, TUTORIALS, loadProgress, resetProgress, confirmButton, toast, slider, el, byN, tutorialUrl } from './assets/js/arcade.js';
+import { PARTS, TUTORIALS, loadProgress, resetProgress, confirmButton, toast, slider, el, byN, tutorialUrl, soundToggle } from './assets/js/arcade.js';
+document.body.append(Object.assign(soundToggle(), { className: 'btn small ghost sound-toggle floating' }));
 import { ACT } from './assets/js/nn.js';
 
 // Continue button

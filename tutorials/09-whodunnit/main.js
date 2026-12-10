@@ -1,7 +1,7 @@
 // Level 9: Whodunnit solver. A rule engine (nothing trained) works out which pet stole the sausages.
 // Step fires one if-then rule and adds one fact; the clues form a web that collapses when a clue is pulled;
 // a 6×6 pet Sudoku is solved by the same crossing-out idea.
-import { tutorialPage, el, button, toggle, seg, makeCanvas, Loop, toast } from '../../assets/js/arcade.js';
+import { tutorialPage, el, button, toggle, seg, makeCanvas, Loop, toast, beckon, unbeckon } from '../../assets/js/arcade.js';
 import { rng } from '../../assets/js/nn.js';
 import * as L from './logic.js';
 
@@ -15,21 +15,21 @@ const T = tutorialPage(9, {
       ['Ask why.', 'Every fact remembers which rule and which facts made it, so you can trace any answer back to the clues.'],
       ['Change a clue.', 'Swap or switch off a clue and the conclusions update at once. Then the same crossing-out idea solves a pet Sudoku.'],
     ],
-    note: 'Why it matters: rule-based AI is exact and explainable, but only as good as its rules. Level 10 adds uncertainty.',
+    note: 'Why it matters: rule-based AI is exact and explainable, but only as good as its rules, and real-world facts are rarely certain.',
   },
   missions: [
     { concept: 'Symbolic reasoning', title: 'Rules, not training',
       html: '<p>This detective learned nothing. It holds facts and if-then rules, written as sentences you can read. Change a fact and the answer changes at once.</p>',
-      try: 'In the clue “The 🐱 hates mud”, tap 🐶 and watch the verdict flip.' },
+      try: 'Press ▶ Run to watch it reason. Then, in the clue “The 🐱 hates mud”, tap 🐶 and watch the verdict flip.' },
     { concept: 'Deduction', title: 'One rule at a time',
       html: '<p>Each Step fires one rule and writes one new fact in the notebook. Tap any fact to trace it back to the clues it came from.</p>',
       try: 'Press Reset, then Step ▸ until only one suspect is left.' },
     { concept: 'Knowledge graphs', title: 'Pull a thread',
       html: '<p>The clues form a web: pets, places and objects joined by labelled links. Take away one clue and every conclusion that leaned on it falls.</p>',
-      try: 'Use the switch beside a clue to turn it off, and watch which links in the clue web collapse.' },
+      try: 'Flip the switch beside a clue to turn it off, and watch which links in the clue web collapse.' },
     { concept: 'Constraint solving', title: 'Cross it out',
       html: '<p>Sudoku uses the same trick. Each row, column and box holds each picture once, so the solver crosses out what is impossible until one option is left.</p>',
-      try: 'In Pet Sudoku, press Step a few times, then Auto to finish the grid.' },
+      try: 'Press Step in Pet Sudoku a few times, then ▶ Auto to finish the grid.' },
   ],
 });
 
@@ -45,7 +45,7 @@ const clues = { ...L.DEFAULT_CLUES };
 const on = { feathers: true, prints: true, hates: true, sausages: true };
 const active = () => Object.fromEntries(Object.entries(clues).map(([k, v]) => [k, on[k] ? v : null]));
 let cs = L.makeCase(active());
-let autoplay = true, autoT = 0, manual = false, selected = null, lastNew = null;
+let autoplay = false, autoT = 0, manual = false, selected = null, lastNew = null;
 let lost = [], lostNote = '';
 const fireCount = {};
 
@@ -60,16 +60,23 @@ const cards = Object.fromEntries(L.PETS.map(p => {
   b.st = st; return [p, b];
 }));
 const lastFact = el('p', { class: 'lastfact', 'aria-live': 'polite' });
+const runBtn = button('▶ Run', () => {
+  unbeckon(runBtn);
+  if (autoplay) { stopAuto(); return; }
+  if (cs.status !== 'open') newCase();   // a finished case starts over from the clues
+  setAuto(true);
+});
 const stepBtn = button('Step ▸', () => { stopAuto(); doStep(true); });
 const solveBtn = button('Solve all', () => { stopAuto(); manual = false; let f; while ((f = L.step(cs))) bump(f); lastNew = null; afterChange(); }, 'ghost');
 const resetBtn = button('Reset', () => { stopAuto(); newCase(); manual = true; toast('Fresh notebook: only the clues. Press Step.'); }, 'ghost');
 
-const clueRows = {};
+const clueRows = {}, clueToggles = {};
 const hatesSeg = seg(L.PETS.map(p => E[p]), i => setHates(L.PETS[i]), L.PETS.indexOf(clues.hates));
 hatesSeg.setAttribute('aria-label', 'Which pet hates mud');
 hatesSeg.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-label', L.PETS[i]));
 function clueRow(key, content) {
   const tg = toggle(el('span', { class: 'sr-only' }, `Use clue: ${key}`), v => setClue(key, v), true);
+  clueToggles[key] = tg;
   const row = el('div', { class: 'clue' }, T.gate(2, tg), el('span', { class: 'txt' }, ...content));
   clueRows[key] = row; return row;
 }
@@ -81,7 +88,7 @@ T.main.append(el('section', { class: 'panel' },
   el('div', { class: 'suspects' }, Object.values(cards)),
   el('div', { style: { height: '12px' } }),
   lastFact,
-  T.gate(1, el('div', { class: 'controls', style: { marginTop: '12px' } }, stepBtn, solveBtn, resetBtn)),
+  el('div', { class: 'controls', style: { marginTop: '12px' } }, runBtn, T.gate(1, stepBtn), T.gate(1, solveBtn), T.gate(1, resetBtn)),
   el('div', { class: 'grid-2', style: { marginTop: '16px' } },
     el('div', { class: 'col' },
       cluesHead,
@@ -331,10 +338,11 @@ function doStep(byHand) {
 function verdictText() {
   const t = L.thiefOf(cs), sus = L.suspects(cs);
   if (cs.status === 'contradiction') { const [a, b] = cs.contradiction; return `<b>Contradiction!</b> “${L.factText(a)}” clashes with “${cs.F.get(b)?.text || L.factText(b)}”. The clues can't all be true.`; }
-  if (cs.status === 'closed') return `<b>${E[t]} The ${t} stole the sausages.</b> ${cs.order.length} rules fired.` + (T.stage() >= 1 ? ` Tap the ${t} or a fact in the notebook to see why.` : '');
+  if (cs.status === 'closed') return `<b>${E[t]} The ${t} stole the sausages.</b> ${cs.order.length} rules fired.` + (T.stage() === 1 && !manual && !done(1) ? ' Press <b>Reset</b>, then <b>Step ▸</b> to see each rule fire.' : T.stage() >= 1 ? ` Tap the ${t} or a fact in the notebook to see why.` : '');
   if (cs.status === 'stuck') return `<b>Stuck.</b> No rule adds anything new. Still suspected: ${sus.map(p => E[p] + ' ' + p).join(', ')}. Not enough clues to decide.`;
-  if (lastNew) { const r = RULE[lastNew.rule]; return `<span class="rl">Step ${lastNew.n} · ${r.icon} ${r.name}</span><br><b>${lastNew.text}</b>`; }
-  return 'Only the clues so far. Press <b>Step</b> to fire the first rule that applies.';
+  if (lastNew) { const r = RULE[lastNew.rule]; return `<span class="rl">Step ${lastNew.n} · ${r.icon} ${r.name}</span><br><b>${lastNew.text}</b>` + (T.stage() === 1 && !manual && !done(1) ? '<br>Press <b>Reset</b>, then <b>Step ▸</b> one rule at a time.' : ''); }
+  if (T.stage() === 1 && !manual && !done(1)) return 'Press <b>Reset</b> for a fresh notebook, then <b>Step ▸</b> one rule at a time.';
+  return T.stage() < 1 ? 'Only the clues so far. Press <b>▶ Run</b> to watch the detective reason, one rule at a time.' : 'Only the clues so far. Press <b>Step</b> to fire the first rule that applies.';
 }
 
 function afterChange() {
@@ -437,12 +445,13 @@ function setHates(p) {
 }
 
 /* ---------- Loop: autoplay the case on arrival, animate the Sudoku ---------- */
-function stopAuto() { autoplay = false; }
+function setAuto(v) { autoplay = v; autoT = AUTO_DT * 0.6; runBtn.textContent = v ? '⏸ Pause' : '▶ Run'; runBtn.classList.toggle('active', v); }
+function stopAuto() { if (autoplay) setAuto(false); }
 const AUTO_DT = reduced ? 1.4 : 0.9, SUDO_RATE = 14;
 const loop = new Loop(dt => {
   if (autoplay) {
     autoT += dt;
-    if (autoT >= AUTO_DT) { autoT = 0; if (!doStep(false) || cs.status !== 'open') autoplay = false; }
+    if (autoT >= AUTO_DT) { autoT = 0; if (!doStep(false) || cs.status !== 'open') setAuto(false); }
   }
   if (sudoAuto) {
     sudoAcc += dt * SUDO_RATE;
@@ -452,13 +461,18 @@ const loop = new Loop(dt => {
 });
 
 /* ---------- Go ---------- */
-T.onStage(s => {
-  cluesHead.textContent = s >= 2 ? 'Clues (switch one off to remove it)' : 'Clues';
-  afterChange();   // refresh hints, and redraw the web at its real width once it is on screen
-});
 newPuzzle();
 afterChange();
-autoT = AUTO_DT * 0.6;   // instant hook: the detective starts reasoning on arrival
+beckon(runBtn);   // no auto-start: the learner presses ▶ Run to watch the detective reason
+// Each later mission starts with the learner's own press: autoplay stops and that mission's control pulses.
+T.onStage(s => {
+  cluesHead.textContent = s >= 2 ? 'Clues (switch one off to remove it)' : 'Clues';
+  if (s >= 1) { stopAuto(); setSudoAuto(false); unbeckon(runBtn); }
+  if (s === 1) beckon(resetBtn);
+  if (s === 2) { unbeckon(resetBtn); beckon(clueToggles.feathers); }
+  if (s === 3) { unbeckon(clueToggles.feathers); beckon(sStepBtn); }
+  afterChange();   // refresh hints, and redraw the web at its real width once it is on screen
+});
 loop.start();
 document.addEventListener('visibilitychange', () => { if (document.hidden) loop.stop(); else loop.start(); });
 

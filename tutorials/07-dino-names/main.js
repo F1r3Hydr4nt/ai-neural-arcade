@@ -1,6 +1,6 @@
 // Level 7: Inventing dinosaur names. A next-letter model learns from 1,500 real dinosaur names by
 // hiding each next letter and guessing it (self-supervised), then invents names letter by letter.
-import { tutorialPage, el, button, slider, stat, seg, makeCanvas, pointerPos, LineChart, Loop, toast } from '../../assets/js/arcade.js';
+import { tutorialPage, el, button, slider, stat, seg, makeCanvas, pointerPos, LineChart, Loop, toast, beckon, unbeckon } from '../../assets/js/arcade.js';
 import { rng } from '../../assets/js/nn.js';
 import { NAMES } from './names.js';
 import * as M from './dino.js';
@@ -20,15 +20,15 @@ const T = tutorialPage(7, {
       ['Roll the dice.', 'To invent a name, it scores every letter, picks one at random (likely letters more often), adds it, and repeats until it picks “end”.'],
       ['Turn the heat dial.', 'Temperature changes how bold those dice rolls are, from safe and samey to wild and unsayable.'],
     ],
-    note: 'Why it matters: “predict the next piece, then sample” is how text generators work. Level 13 scales it up to whole words.',
+    note: 'Why it matters: “predict the next piece, then sample” is how text generators work. Chatbots do the same thing with whole words instead of letters.',
   },
   missions: [
     { concept: 'Self-supervised learning', title: 'The data marks its own homework',
       html: '<p>The model hides the next letter of a real name and guesses it from the 4 letters before. The name itself holds the answer, so no one has to label anything.</p><p>That is <b>self-supervised learning</b>.</p>',
-      try: `Train until it guesses ${Math.round(GOAL * 100)}% of hidden letters in names it never studied.` },
+      try: `Press ▶ Train and keep going until it guesses ${Math.round(GOAL * 100)}% of hidden letters in names it never studied.` },
     { concept: 'Generation by sampling', title: 'Roll the letter dice',
       html: '<p>To invent a name, the model scores every possible next letter. It then <b>samples</b>: it picks at random, with likelier letters picked more often.</p><p>The bars show those chances. You can tap a bar to pick a letter yourself.</p>',
-      try: 'Press “Invent a name” until you have 3 brand-new, sayable names.' },
+      try: 'Press ✨ Invent a name until you have 3 brand-new, sayable names.' },
     { concept: 'Temperature', title: 'Turn up the heat',
       html: '<p><b>Temperature</b> reshapes the chances before the dice roll. Low makes the favourite letter win almost every time: safe but samey. High flattens the bars: wild and unpronounceable.</p>',
       try: `Set the Temperature slider to ${SAFE_T} or below and press “Invent 10”. Then do it again at ${WILD_T} or above.` },
@@ -64,7 +64,7 @@ sHit.title = 'How often its top guess is the hidden letter, on 152 names it neve
 sChoose.title = 'On average, how many letters it is still torn between (27 of 27 = no idea).';
 const trainBtn = button('▶ Train', () => (training ? stopTrain() : startTrain()));
 const stepBtn = button('Step', () => { stopTrain(); trainSteps(1); }, 'ghost');
-const resetBtn = button('Reset', () => { stopTrain(); resetModel(); toast('Fresh model: it knows nothing again.'); }, 'ghost');
+const resetBtn = button('Reset', () => { stopTrain(); resetModel(); beckon(trainBtn); verdict.textContent = 'Press ▶ Train to start the quiz.'; toast('Fresh model: it knows nothing again. Press ▶ Train'); }, 'ghost');
 const SPEEDS = ['×1', '×5', 'Max'];
 const speedSeg = seg(SPEEDS, i => { speed = i; }, 0);
 speedSeg.setAttribute('aria-label', 'Training speed');
@@ -141,7 +141,7 @@ function trainSteps(n) {
   evalDirty = true;
   sStudied.set(trainer.seen.toLocaleString('en'));
 }
-function startTrain() { if (trainer.seen >= MAX_BATCHES * BATCH) resetModel(); training = true; trainBtn.textContent = '⏸ Pause'; trainBtn.classList.add('active'); }
+function startTrain() { unbeckon(trainBtn); if (trainer.seen >= MAX_BATCHES * BATCH) resetModel(); training = true; trainBtn.textContent = '⏸ Pause'; trainBtn.classList.add('active'); }
 function stopTrain() { training = false; trainBtn.textContent = '▶ Train'; trainBtn.classList.remove('active'); }
 
 // Hit rate on the held-back names, a slice per frame so it never janks.
@@ -319,7 +319,7 @@ const loop = new Loop(dt => {
     if (ideaT > 1.2) { ideaT = 0; showIdea(); }
   }
   evalChunk(performance.now() + 4);
-  tickQuiz(dt);
+  if (training) tickQuiz(dt);   // the quiz strip only plays while the model trains
   if (gen.flash > 0) { gen.flash -= dt; if (gen.flash <= 0) { gen.flash = 0; paintBars(); } }
   else if (gen.auto && !gen.done) { gen.wait -= dt; if (gen.wait <= 0) { gen.wait = reduced ? 0.08 : 0.12; stepLetter(); } }
   else if (training) paintBars();   // weights are changing: keep the bars live
@@ -328,7 +328,19 @@ const loop = new Loop(dt => {
 /* ---------- Go ---------- */
 nextQuizName(); resetModel(); paintZone(); paintMade();
 madeTag.textContent = 'Press “Invent a name” to watch one appear.';
-loop.start(); startTrain(); // instant hook: training starts on arrival
+loop.start();
+beckon(trainBtn); // no auto-start: the learner presses Train to begin mission 1
+verdict.textContent = 'Press ▶ Train to start the quiz.';
+// Missions 2 and 3 start with the learner's own press: training pauses so the bars hold still while they read.
+T.onStage(st => {
+  if (st === 1) {
+    if (training) { stopTrain(); verdict.textContent = 'Training paused. Press ▶ Train any time to teach it more.'; }
+    if ((hit ?? 0) < TRAINED) return;   // a returning learner's fresh model: ▶ Train (still pulsing) comes first
+    unbeckon(trainBtn); beckon(inventBtn);
+    madeTag.textContent = 'Press ✨ Invent a name to roll the first letter.';
+  }
+  if (st === 2) { if (training) stopTrain(); unbeckon(inventBtn); if ((hit ?? 0) < TRAINED) return; beckon(tempS); zoneNote.textContent = `Drag the Temperature slider to ${SAFE_T} or below, then press Invent 10.`; }
+});
 document.addEventListener('visibilitychange', () => { if (document.hidden) loop.stop(); else loop.start(); });
 
 window.__dino = {

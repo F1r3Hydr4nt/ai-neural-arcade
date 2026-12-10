@@ -1,7 +1,7 @@
 // Level 15: The pet-naming machine. Level 13's tiny transformer is fine-tuned in the browser on real pet names
 // (or a blank copy is trained from scratch), then tuned to the learner's thumbs with a taste model + REINFORCE,
 // and finally over-optimised until its names collapse onto one trick.
-import { tutorialPage, el, button, seg, stat, toast, Loop, LineChart } from '../../assets/js/arcade.js';
+import { tutorialPage, el, button, seg, stat, toast, Loop, LineChart, beckon } from '../../assets/js/arcade.js';
 import { rng } from '../../assets/js/nn.js';
 import { fetchModel } from '../13-language/lm.js';
 import * as P from './tune.js';
@@ -22,10 +22,10 @@ const T = tutorialPage(15, {
   missions: [
     { concept: 'Pretraining', title: 'A head start',
       html: '<p>The Level 13 brain already read thousands of stories, so it knows letters, spelling and sounds. That earlier training is called pretraining.</p><p>A blank brain has to learn all of it from pet names alone.</p>',
-      try: 'Let the Level 13 start train until Surprise hits 2.6, then switch Start from to Blank start and train it. Compare the two lines.' },
+      try: 'Press ▶ Train until Surprise hits 2.6. Then switch Start from to Blank start and train it. Compare the two lines.' },
     { concept: 'Fine-tuning', title: 'From stories to names',
       html: '<p>Fine-tuning means a little more training on a small, focused dataset: here, 4,378 real pet names.</p><p>Watch the samples drift from story scraps to names.</p>',
-      try: 'Switch Start from back to Level 13 start and train until 7 of 8 samples look like names 🐾.' },
+      try: 'Switch Start from to Level 13 start (training resumes), and keep training until 7 of 8 samples look like names 🐾.' },
     { concept: 'Reinforcement learning from human feedback', title: 'Your thumbs, its reward',
       html: '<p>Your thumbs train a small taste model. The name machine then practises pleasing that taste model: names it scores high become more likely.</p><p>That is RLHF, in miniature.</p>',
       try: 'In Teach it your taste, rate at least 4 names 👍 or 👎, then press Teach it my taste. Do 3 rounds and watch the gallery shift.' },
@@ -104,7 +104,8 @@ const lossChart = new LineChart(chartBox, { series: [{ name: 'Level 13 start', c
 const insight1 = el('p', { class: 'insight' }, 'Loading Level 13’s transformer…');
 
 function setTraining(on) {
-  training = on && !!base; trainBtn.textContent = training ? '❚❚ Pause' : '▶ Train';
+  training = on && !!base; if (training) trainBtn.classList.remove('beckon');
+  trainBtn.textContent = training ? '❚❚ Pause' : '▶ Train';
   trainBtn.setAttribute('aria-pressed', String(training));
 }
 function switchRun(i) {
@@ -114,8 +115,9 @@ function switchRun(i) {
   if (i === 1 && !runs[1].step) toast('A blank brain: random weights, never read a word.', 2600);
 }
 function resetRun() {
+  setTraining(false); trainBtn.classList.add('beckon');
   runs[active] = makeRun(active); batchLoss = batchTok = 0;
-  seedSamples(runs[active]); paintRun(); toast(`${runs[active].name}: weights reset.`);
+  seedSamples(runs[active]); paintRun(); toast(`${runs[active].name}: weights reset. Press ▶ Train.`);
 }
 function seedSamples(R) { R.samples = Array.from({ length: BATCH }, () => P.sampleName(R.m, R.rand)); }
 
@@ -133,7 +135,7 @@ function paintRun() {
   sHit.set(runs.map(r => r.hitAt == null ? '…' : r.hitAt).join(' vs '));
   lossChart.set(0, runs[0].curve); lossChart.set(1, runs[1].curve);
   const other = runs[1 - active];
-  if (!R.step) insight1.innerHTML = active === 0 ? 'Before any name training, it writes the start of a <b>story</b>: that is all it knows.' : 'Random weights write random letters.';
+  if (!R.step) insight1.innerHTML = (active === 0 ? 'Before any name training, it writes the start of a <b>story</b>: that is all it knows.' : 'Random weights write random letters.') + (training ? '' : ' Press ▶ Train to start.');
   else if (R.hitAt) insight1.innerHTML = `<b>${R.name}</b> reached ${TARGET} surprise per letter at step ${R.hitAt}.` + (other.hitAt ? ` ${other.name}: step ${other.hitAt}.` : other.step ? ` ${other.name}: not yet (${other.step} steps so far).` : ' Now try the other start.');
   else insight1.innerHTML = `Surprise = how unexpected each real letter was (lower is better). Goal: ${TARGET}.`;
 }
@@ -148,9 +150,9 @@ function checkMissions() {
     const at = Math.min(B.curve.length - 1, Math.floor(A.hitAt / 2) - 1), bv = B.curve[at], av = A.curve[at];
     if (bv > av + 0.1) { T.complete(0); setTimeout(() => toast(`At step ${A.hitAt}: Level 13 start ${av.toFixed(2)}, blank ${bv.toFixed(2)}. Pretraining is a head start.`, 4200), 2600); }
   }
-  // Fine-tuning: the Level 13 brain's samples now mostly look like names.
-  // Only once mission 2 is showing: the Level 13 brain trains on its own at the start and would otherwise skip it unread.
-  if (!done(1) && T.stage() >= 1 && active === 0 && A.step >= 30 && A.samples.filter(looksName).length >= 7) T.complete(1);
+  // Fine-tuning: the Level 13 brain's samples now mostly look like names. Only once mission 2 is showing, and
+  // only counting samples drawn after the learner resumed training (all 8 are fresh: 8 steps past the pause).
+  if (!done(1) && m1From != null && active === 0 && A.step >= Math.max(30, m1From + BATCH) && A.samples.filter(looksName).length >= 7) T.complete(1);
   if (!rl && A.step >= UNLOCK) unlockRL();
   else if (!rl) lockNote.textContent = `Unlocks when the Level 13 brain has fine-tuned ${UNLOCK} steps (${A.step}/${UNLOCK}). Keep it training above.`;
 }
@@ -196,6 +198,7 @@ async function startRL() {
   apChart.reset(); tasteLine.textContent = 'Your taste model is empty. Thumbs up the names you like, thumbs down the rest.';
   restartBtn.disabled = freshBtn.disabled = false;
   await freshBatch(); measureVariety();
+  if (T.stage() === 2 && !done(2)) beckon(rateBox);
 }
 // Same dice for every gallery slot, so before/now differ only because the model changed.
 // xorshift with nearby small seeds starts out correlated, so scramble the seed and warm it up.
@@ -312,7 +315,7 @@ T.main.append(T.gate(3, el('section', { class: 'panel' },
 T.main.append(el('p', { class: 'credit' }, 'Pet names: City of Seattle Open Data, Seattle Pet Licenses (names given to at least two pets), via github.com/jnolis/pet-names. The transformer is Level 13’s (355,000 numbers), pretrained on TinyStories (Eldan & Li 2023, CDLA-Sharing-1.0); all training here runs in your browser.'));
 
 /* =====================================================================
-   Load Level 13's weights, then start fine-tuning straight away (the hook)
+   Load Level 13's weights, then wait for ▶ Train (nothing trains on arrival)
    ===================================================================== */
 (async () => {
   try { base = await fetchModel('../13-language/model.json'); }
@@ -320,10 +323,19 @@ T.main.append(el('p', { class: 'credit' }, 'Pet names: City of Seattle Open Data
   runs.push(makeRun(0), makeRun(1));
   seedSamples(runs[0]); paintRun();
   trainBtn.disabled = resetBtn.disabled = false;
-  loop.start();
-  setTimeout(() => setTraining(true), 900);
+  loop.start(); trainBtn.classList.add('beckon');
 })();
 document.addEventListener('visibilitychange', () => { if (document.hidden) loop.stop(); else if (base) loop.start(); });
-T.onStage(s => { if (s === 1 && runs.length) checkMissions(); }); // already fine-tuned enough? count it now
+// Each mission waits for the learner: mission 2 pauses training until Start from is switched (or ▶ Train pressed),
+// mission 3 beckons the thumbs, mission 4 beckons Push harder.
+let m1From = null;
+T.onStage(s => {
+  if (s === 1) {
+    setTraining(false); m1From = runs.length ? runs[0].step : 0; beckon(startSeg);
+    if (runs.length) { paintRun(); insight1.innerHTML = 'Training paused. Read mission 2, then switch <b>Start from</b> to Level 13 start.'; }
+  }
+  if (s === 2 && rl && !rl.busy) beckon(rateBox);
+  if (s === 3) beckon(pushBtn);
+});
 
 window.__pets = { P, get runs() { return runs; }, get rl() { return rl; }, get active() { return active; }, get training() { return training; }, get jobs() { return jobs.length; }, get variety() { return lastVar; }, setTraining, switchRun };

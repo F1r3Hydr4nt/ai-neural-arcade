@@ -1,7 +1,7 @@
 // Level 18: Say it, see it. Two small encoders, one that listens (Level 17's word pictures) and one that
 // looks (Level 4's doodles), learn to put matching words and drawings on ONE map. Then the map is used
 // both ways (word → drawings, drawing → word) and to steer Level 16's doodle generator.
-import { tutorialPage, el, button, stat, makeCanvas, LineChart, Loop, toast } from '../../assets/js/arcade.js';
+import { tutorialPage, el, button, stat, makeCanvas, LineChart, Loop, toast, beckon, unbeckon } from '../../assets/js/arcade.js';
 import { loadDoodles, drawDoodle, CATEGORIES, EMOJI } from '../../assets/js/doodles.js';
 import { rng } from '../../assets/js/nn.js';
 import { pool } from '../04-doodles/recog.js';
@@ -31,13 +31,13 @@ const T = tutorialPage(18, {
   missions: [
     { concept: 'Shared embeddings', title: 'One map, two senses',
       html: '<p>Each network turns its input into a point on the same map: ◆ for spoken words, ● for drawings.</p><p>Training pulls every spoken word toward drawings of the same thing and pushes it away from the rest.</p>',
-      try: `Press Train until Match passes ${GOAL * 100}%.` },
+      try: `Press ▶ Train and let it run until Match passes ${GOAL * 100}%.` },
     { concept: 'Multimodal comprehension', title: 'Say it, find it',
       html: '<p>Your word lands on the map, and the drawings closest to it are its picks.</p><p>It works backwards too: a drawing lands on the map and finds the nearest spoken word.</p>',
-      try: 'In Say it, find it, tap or say a word until pick 1 is right, then tap a drawing.' },
+      try: 'Tap a word under Say it, find it (or press 🎙 Use my mic) until pick 1 is right, then tap a drawing.' },
     { concept: 'Multimodal generation', title: 'Say it, see it',
       html: '<p>Where your word lands tells Level 16’s generator what to draw. Near the cats it draws a cat; between cats and dogs, a bit of both.</p>',
-      try: 'In Say it, see it, tap or say a word and watch it get drawn.' },
+      try: 'Tap a word under Say it, see it (or press 🎙 Use my mic and say one) and watch it get drawn.' },
   ],
 });
 
@@ -111,15 +111,16 @@ function paintMic() {
   for (const b of micBtns) { b.disabled = micBusy; b.textContent = micBusy ? 'Asking…' : mic.on ? '■ Stop mic' : '🎙 Use my mic'; b.classList.toggle('active', mic.on); }
   for (const n of micNotes) n.textContent = mic.on ? 'Listening… say one of the six words.' : micFailed ? 'No mic: tap a built-in voice instead.' : 'Or tap a built-in voice:';
 }
-const micNotes = [];
+const micNotes = [], wordRows = {};
 function voiceBar(target) {
   const b = button('🎙 Use my mic', micToggle, 'ghost'); micBtns.push(b);
   const fill = el('span'); meters.push(fill);
   const note = el('p', { class: 'note small vb-note' }, 'Or tap a built-in voice:'); micNotes.push(note);
   const words = WORDS.map((w, c) => el('button', { type: 'button', class: 'wbtn', 'aria-label': `Play a recording of someone saying ${w}`, onclick: () => playWord(c, target) }, el('span', { 'aria-hidden': 'true' }, EMOJI[w]), w));
+  const row = wordRows[target] = el('div', { class: 'words', role: 'group', 'aria-label': 'Built-in voices' }, words);
   return el('div', { class: 'voicebar' },
     el('div', { class: 'mic-row' }, b, el('div', { class: 'meter', role: 'meter', 'aria-label': 'Microphone loudness' }, fill)),
-    note, el('div', { class: 'words', role: 'group', 'aria-label': 'Built-in voices' }, words));
+    note, row);
 }
 
 /* =====================================================================
@@ -140,7 +141,7 @@ function trainOne() {
   lossAvg = lossAvg == null ? l : lossAvg * 0.97 + l * 0.03;
   pullLines = model.last.ea.map((a, i) => ({ a, d: model.last.ed[i], c: b.cls[i] }));
 }
-const startTrain = () => { if (!model) return; training = true; paintTrain(); };
+const startTrain = () => { if (!model) return; trainBtn.classList.remove('beckon'); training = true; paintTrain(); };
 const stopTrain = () => { training = false; paintTrain(); };
 function paintTrain() { trainBtn.textContent = training ? '❚❚ Pause' : model && model.steps ? '▶ Keep training' : '▶ Train'; trainBtn.classList.toggle('active', training); }
 
@@ -159,6 +160,7 @@ function evalChunk(deadline) {
 }
 function finishEval() {
   tgtA = ev.sp; tgtD = ev.dp;
+  if (!model.steps) for (let i = 0; i < 300; i++) { posA[i] = tgtA[i].slice(); posD[i] = tgtD[i].slice(); } // untrained: show the first frame as is
   cA = E.centres(tgtA, SP.teY); cD = E.centres(tgtD, D.teY);
   score = E.matchScore(tgtA, SP.teY, tgtD, D.teY);
   sScore.set(pct(score.both)); sSteps.set(model.steps.toLocaleString('en')); sLoss.set(lossAvg == null ? '–' : lossAvg.toFixed(2));
@@ -167,7 +169,7 @@ function finishEval() {
     chart.set(0, scorePts[0]); chart.set(1, scorePts[1]);
   }
   const near = cA.filter((p, c) => E.nearestIdx(p, cD) === c).length;
-  mapNote.textContent = `Match ${pct(score.both)}. ${near} of 6 spoken words sit closest to their own drawings.`;
+  mapNote.textContent = `Match ${pct(score.both)}. ${near} of 6 spoken words sit closest to their own drawings.` + (model.steps ? '' : ' Press ▶ Train to start.');
   if (model.steps > 0) {
     for (const m of [0.5, 0.7]) if (best < m && score.both >= m) toast(`New best match: ${pct(score.both)}!`);
     if (near === 6 && !allNear) { allNear = true; toast('Every spoken word now sits beside its own drawings!', 3000); }
@@ -193,8 +195,8 @@ sLoss.title = 'How hard it is to pair each spoken word with its own drawing in a
 const trainBtn = button('▶ Train', () => (training ? stopTrain() : startTrain()));
 const stepBtn = button('Step', () => { if (!model) return; stopTrain(); for (let i = 0; i < 20; i++) trainOne(); }, 'ghost');
 stepBtn.title = 'Train on 20 batches of six pairs';
-const resetBtn = button('Reset', () => { if (!SP || !D) return; stopTrain(); resetModel(); toast('Fresh networks: the map is scrambled again.'); }, 'ghost');
-const mapNote = el('p', { class: 'note small', 'aria-live': 'polite' }, 'Two networks, one map. Random at first.');
+const resetBtn = button('Reset', () => { if (!SP || !D) return; stopTrain(); resetModel(); trainBtn.classList.add('beckon'); mapNote.textContent = 'Fresh networks: the map is scrambled again. Press ▶ Train to start.'; toast('Fresh networks: the map is scrambled again. Press ▶ Train'); }, 'ghost');
+const mapNote = el('p', { class: 'note small', 'aria-live': 'polite' }, 'Two networks, one map. Random at first. Press ▶ Train to start.');
 const legend = el('div', { class: 'legend' },
   el('span', {}, el('b', { class: 'dot', 'aria-hidden': 'true' }), 'drawing'),
   el('span', {}, el('b', { class: 'dia', 'aria-hidden': 'true' }), 'spoken word'),
@@ -296,7 +298,7 @@ function refreshMarks() {
    ===================================================================== */
 const grid = el('div', { class: 'dgrid', role: 'group', 'aria-label': 'Twelve drawings to pick from' });
 let gridItems = [];
-const findVerdict = el('p', { class: 'verdict', 'aria-live': 'polite' }, 'Say or play a word: the map picks the drawings closest to it.');
+const findVerdict = el('p', { class: 'verdict', 'aria-live': 'polite' }, 'Tap a word above (or use your mic) to start: the map picks the drawings closest to it.');
 const checks = { fwd: el('li', {}, 'A word finds a right drawing'), rev: el('li', {}, 'A drawing finds its spoken word') };
 const newGridBtn = button('New drawings', () => newGrid(), 'ghost small');
 T.main.append(T.gate(1, el('section', { class: 'panel' },
@@ -454,6 +456,18 @@ const loop = new Loop(dt => {
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) loop.stop(); else loop.start(); });
 loop.start(); paintMic(); paintChecks();
+trainBtn.classList.add('beckon'); // no auto-start: the learner presses Train to begin mission 1
+
+// Missions 2 and 3 start with the learner's own word: nothing listens or draws until they tap one.
+// The mic is switched off when mission 3 appears, so a stray sound can't draw (and pass it) by itself.
+T.onStage(st => {
+  if (st === 1) beckon(wordRows.find);
+  if (st === 2) {
+    if (mic.on) { mic.stop(); paintMic(); }
+    unbeckon(wordRows.find); beckon(wordRows.draw);
+    genCap.className = 'verdict'; genCap.textContent = 'Tap a word above (or press 🎙 Use my mic) to start. Where it lands on the map decides what gets drawn.';
+  }
+});
 
 Promise.all([specsReady, doodlesReady]).then(() => { mapLoading.remove(); resetModel(); newGrid(); })
   .catch(() => { mapLoading.textContent = 'Could not load the data. Try reloading.'; });

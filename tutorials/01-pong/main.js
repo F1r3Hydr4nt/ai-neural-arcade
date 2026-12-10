@@ -1,5 +1,5 @@
 // Level 1: One-neuron Pong. A single neuron (two weights and a bias) learns paddle moves from a perfect player.
-import { tutorialPage, el, button, slider, toggle, stat, makeCanvas, LineChart, Loop, toast } from '../../assets/js/arcade.js';
+import { tutorialPage, el, button, slider, toggle, stat, makeCanvas, LineChart, Loop, toast, beckon, unbeckon } from '../../assets/js/arcade.js';
 import * as P from './pong.js';
 
 const { W, H, PX, PH, PW, R } = P;
@@ -12,23 +12,24 @@ const T = tutorialPage(1, {
   missions: [
     { concept: 'Weights and bias', title: 'Steer by hand',
       html: '<p>The dashed paddle is the neuron. It multiplies what it sees by two <b>weights</b>, adds a <b>bias</b>, and moves down if the total is positive, up if negative.</p>',
-      try: 'Move the sliders until the dashed paddle would catch 3 balls in a row.' },
+      try: 'Press ▶ Play, then move the sliders until the dashed paddle would catch 3 balls in a row.' },
     { concept: 'Error', title: 'Count the mistakes',
       html: '<p>We recorded 300 moves by a perfect player. The <b>error</b> counter shows how often the neuron picks the other direction.</p><p>The speed slider lets it aim where the ball is heading.</p>',
-      try: 'Using the sliders only, get disagreements down to 12% or less.' },
+      try: 'The sliders are back at the start. Drag Weight 1, Weight 2 and Bias until disagreements are 12% or less.' },
     { concept: 'Gradient descent', title: 'Let maths move the sliders',
       html: '<p>Each <b>Step</b> works out which way each slider lowers the error, then nudges it a little that way. Repeat, and the loss chart slides downhill.</p>',
-      try: 'Press Step (or Train) until disagreements are 3% or less.' },
+      try: 'The sliders are back at the start. Press Step (or ▶ Train) until disagreements are 3% or less.' },
     { concept: 'Training versus inference', title: 'Hand over the paddle',
       html: '<p><b>Training</b> changes the sliders. <b>Inference</b> just uses them. Flip the switch to freeze the sliders and let the neuron play for real.</p>',
-      try: 'Switch on Play live and get a rally of 5 returns.' },
+      try: 'Flip the Play live switch on, then watch for a rally of 5 returns.' },
   ],
 });
 
 /* ---------- State ---------- */
 const data = P.record(300, 42);
 let w = START.slice();
-let live = false, training = false, steps = 0, firstLoss = null;
+let live = false, playing = false, training = false, steps = 0, firstLoss = null;
+let tuned = false; // mission 1 counts only after the learner has moved a slider
 let ball = P.newBall(), proY = H / 2, neuronY = H / 2;
 let streak = 0, bestStreak = 0, rally = 0, bestRally = 0;
 let flash = null; // {x, y, ok, t}
@@ -46,8 +47,10 @@ let courtLegend;
 const liveSwitch = toggle('Play live (freeze sliders)', on => setLive(on));
 const frozenNote = el('p', { class: 'frozen-note', hidden: true }, '❄ Sliders frozen. The neuron is only using them now, not learning.');
 const courtStage = el('div', { class: 'stage' }, court, overlay);
+const playBtn = button('▶ Play', () => (playing ? pauseCourt() : playCourt()));
+playBtn.classList.add('beckon');
 T.main.append(el('section', { class: 'panel' },
-  el('div', { class: 'court-head' }, el('h3', {}, 'The court')),
+  el('div', { class: 'court-head' }, el('h3', {}, 'The court'), playBtn),
   courtStage,
   el('p', { class: 'credit', style: { margin: '8px 2px 0' } }, 'The pro is a scripted paddle that never misses. Its rule of thumb is to aim where the ball will be 0.2 s from now, and in the last half-second it locks on to the exact spot. The 300 recorded moves follow that rule of thumb. All training runs in your browser.'),
   el('div', { class: 'stat-row', style: { marginTop: '12px' } }, sStreak, sBest),
@@ -111,7 +114,7 @@ function refresh() {
 }
 function setDials() { dials.forEach((d, i) => { d.value = w[i]; }); }
 function byHand(i, v) {
-  w[i] = v; refresh();
+  w[i] = v; tuned = true; dials.forEach(unbeckon); refresh();
   if (ev.wrong / ev.n <= 0.12) T.complete(1);
 }
 function gdStep() {
@@ -141,10 +144,12 @@ function setLive(on) {
   rally = 0; streak = 0; sStreak.set('0'); sBest.set(String(on ? bestRally : bestStreak));
   ball = P.newBall(); neuronY = H / 2; proY = H / 2;
   showOverlay(on ? 'Live! The neuron plays.' : 'Back to training');
-  if (on) T.show(courtStage);
+  if (on) { T.show(courtStage); playCourt(); }
   refresh();
 }
 let overlayT;
+function playCourt() { playing = true; playBtn.classList.remove('beckon'); playBtn.textContent = '⏸ Pause'; playBtn.classList.add('active'); if (overlay.textContent.startsWith('Press')) overlay.textContent = ''; }
+function pauseCourt() { playing = false; playBtn.textContent = '▶ Play'; playBtn.classList.remove('active'); }
 function showOverlay(msg, ms = 1100) { overlay.textContent = msg; clearTimeout(overlayT); overlayT = setTimeout(() => { overlay.textContent = ''; }, ms); }
 
 /* ---------- Game loop ---------- */
@@ -153,6 +158,7 @@ const loop = new Loop(dt => {
   if (training) { trainAcc += dt; while (trainAcc > 0.1) { trainAcc -= 0.1; gdStep(); } if (steps >= 400) stopTrain(); }
 
   const z = neuron(ball, neuronY), p = P.sigmoid(z);
+  if (!playing) { drawCourt(p); return; } // court waits for ▶ Play: a still first frame
   neuronY = P.movePaddle(neuronY, 2 * p - 1, dt);
   if (!live) { const d = P.proTarget(ball) - proY; proY = P.movePaddle(proY, Math.abs(d) < 3 ? 0 : Math.sign(d), dt); }
   const before = { y: ball.y };
@@ -172,7 +178,7 @@ const loop = new Loop(dt => {
       flash = { y: ball.y, ok: caught, t: 0.6 };
       streak = caught ? streak + 1 : 0; sStreak.set(String(streak));
       if (streak > bestStreak) { bestStreak = streak; sBest.set(String(bestStreak)); }
-      if (streak >= 3) { if (!T.missions[0].classList.contains('done')) toast('The neuron would have caught 3 in a row!'); T.complete(0); }
+      if (streak >= 3 && tuned) { if (!T.missions[0].classList.contains('done')) toast('The neuron would have caught 3 in a row!'); T.complete(0); }
       if (Math.random() < 0.2) ball = P.newBall(); // fresh serve now and then for variety
     }
   }
@@ -246,8 +252,19 @@ function drawScatter() {
 
 /* ---------- Go ---------- */
 refresh();
+overlay.textContent = 'Press ▶ Play to start';
 chart.push(ev.loss); // starting point, so the chart is never empty
 loop.start();
 document.addEventListener('visibilitychange', () => { if (document.hidden) { loop.stop(); } else loop.start(); });
+// Each mission starts with the learner's own move (owner rule). Missions 2 and 3 begin from the
+// clueless starting sliders: sliders tuned in the mission before would already meet, or nearly meet, their goals.
+let arrived = false;
+const later = (msg, ms = 2600) => { if (arrived) setTimeout(() => toast(msg, 3000), ms); };
+T.onStage(st => {
+  if (st === 1) { resetDials(); dials.forEach(beckon); later('Sliders reset to the start. Drag them and watch the error count.'); }
+  if (st === 2) { resetDials(); beckon(stepBtn); later('Sliders reset to the start. Press Step to let maths move them.'); }
+  if (st === 3) beckon(liveSwitch);
+});
+arrived = true;
 // Test hook (harmless for learners): lets automated checks read the state.
-window.__pong = { get w() { return w; }, get ev() { return ev; }, get rally() { return rally; }, get streak() { return streak; } };
+window.__pong = { get w() { return w; }, get ev() { return ev; }, get steps() { return steps; }, get training() { return training; }, get live() { return live; }, get playing() { return playing; }, get rally() { return rally; }, get streak() { return streak; } };

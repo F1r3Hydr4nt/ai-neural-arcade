@@ -2,7 +2,7 @@
 // bends, so it can fly "ghost" planets forward. (2) A search over simple formulas for the pull at each
 // distance puts the inverse-square law on top. (3) A telescope-noise slider shows how noisy data lets
 // several wrong formulas fit just as well.
-import { tutorialPage, el, button, slider, stat, seg, makeCanvas, pointerPos, LineChart, Loop, toast } from '../../assets/js/arcade.js';
+import { tutorialPage, el, button, slider, stat, seg, makeCanvas, pointerPos, LineChart, Loop, toast, beckon } from '../../assets/js/arcade.js';
 import { rng } from '../../assets/js/nn.js';
 import * as G from './gravity.js';
 
@@ -26,13 +26,13 @@ const T = tutorialPage(21, {
   missions: [
     { concept: 'AI for science', title: 'Learn the sky from dots',
       html: '<p>The AI sees only dots: where each planet was, every tenth of a second. A small network learns how sharply each path bends at each spot.</p><p>Then it flies hollow <b>ghost</b> planets forward on its own. No physics is built in.</p>',
-      try: `Press Train until the Ghost gap is under ${GOAL * 100}%.` },
+      try: `Press ▶ Train and let it run until the Ghost gap is under ${GOAL * 100}%.` },
     { concept: 'Discovering laws', title: 'Hunt for the formula',
       html: '<p>The network predicts well, but it can’t tell you a law. So a search tries simple formulas for “pull at distance r” and scores how well each one fits the dots.</p>',
-      try: 'In Search for the law, press Search formulas and see which law rises to the top.' },
+      try: 'Press 🔎 Search formulas in Search for the law and see which law rises to the top.' },
     { concept: 'Noise and evidence', title: 'A wobbly telescope',
       html: '<p>Real measurements wobble. Pull is measured from <i>changes in changes</i> of position, so a wobble you can barely see becomes a big scatter.</p><p>Then several formulas fit equally well, and the data can no longer choose.</p>',
-      try: `Raise the Telescope wobble slider until Fit as well shows ${TIE_GOAL} or more.` },
+      try: `Drag the Telescope wobble slider up until Fit as well shows ${TIE_GOAL} or more.` },
   ],
 });
 const done = i => T.missions[i].classList.contains('done');
@@ -56,11 +56,11 @@ const stage = el('div', { class: 'stage tap' }, ov);
 const sSteps = stat('Steps', '0'), sPull = stat('Pull miss', '–'), sGap = stat('Ghost gap', '–');
 sPull.title = 'How far the learned pull (how sharply paths bend) is from the true one, on average.'; sGap.title = 'How far ghosts drift from the real planet after 10 snapshots (1 time unit), as a share of the orbit size.';
 const trainBtn = button('▶ Train', () => (training ? stopTrain() : startTrain()));
-const stepBtn = button('Step', () => { stopTrain(); trainNow(100); evalNow(); }, 'ghost');
-const resetBtn = button('Reset', () => { resetNet(); toast('A fresh network: it knows nothing again.'); }, 'ghost');
+const stepBtn = button('Step', () => { skyOn = true; stopTrain(); trainNow(100); evalNow(); }, 'ghost');
+const resetBtn = button('Reset', () => { resetNet(); trainBtn.classList.add('beckon'); toast('A fresh network: it knows nothing again. Press ▶ Train'); }, 'ghost');
 const speedSeg = seg(['×1', '×5'], i => { speed = i; }, 0); speedSeg.setAttribute('aria-label', 'Training speed');
 const arrowSeg = seg(['Off', 'Learned', 'True'], i => { arrows = i; fieldDirty = true; }, 1); arrowSeg.setAttribute('aria-label', 'Pull arrows');
-const skyCap = el('p', { class: 'cap', 'aria-live': 'polite' }, 'The ghosts fly with an untrained network, so they wander off. Press Train.');
+const skyCap = el('p', { class: 'cap', 'aria-live': 'polite' }, 'The sky waits for you. Press ▶ Train: the ghosts fly with the network, so at first they wander off.');
 const chartBox = el('div');
 T.main.append(el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'Watch the sky'), el('span', { class: 'pill' }, 'positions only')),
@@ -87,9 +87,9 @@ let net, rTrain, steps = 0, training = false, speed = 0, hist, evalT = 0, lastGa
 function resetNet(seed = 1 + Math.floor(Math.random() * 1000)) {
   stopTrain(); net = G.makeNet(seed); rTrain = rng(seed * 7 + 3); steps = 0;
   hist = [[], []]; evalNow(); fieldDirty = true; relaunchAll();
-  skyCap.textContent = 'The ghosts fly with an untrained network, so they wander off. Press Train.';
+  skyCap.textContent = skyOn ? 'The ghosts fly with an untrained network, so they wander off. Press ▶ Train.' : 'The sky waits for you. Press ▶ Train: the ghosts fly with the network, so at first they wander off.';
 }
-function startTrain() { training = true; trainBtn.textContent = '⏸ Pause'; trainBtn.classList.add('active'); }
+function startTrain() { skyOn = true; trainBtn.classList.remove('beckon'); training = true; trainBtn.textContent = '⏸ Pause'; trainBtn.classList.add('active'); }
 function stopTrain() { training = false; trainBtn.textContent = steps ? '▶ Keep training' : '▶ Train'; trainBtn.classList.remove('active'); }
 const lrNow = () => Math.max(0.001, 0.01 * Math.pow(0.6, steps / 1000));
 function trainNow(n) { G.trainSteps(net, data, n, rTrain, { lr: lrNow() }); steps += n; sSteps.set(steps.toLocaleString()); fieldDirty = true; }
@@ -111,6 +111,7 @@ function evalNow() {
 }
 
 /* ---------- Animated sky ---------- */
+let skyOn = false; // the sky stays still until the learner first presses Train, Step or taps it
 let simT = 0, arrows = 1, fieldDirty = true, field = [];
 const N_TRAIL = 70;
 // Real planets move exactly on their orbits; ghosts are flown with the network's pull.
@@ -124,10 +125,11 @@ stage.addEventListener('pointerdown', e => {
   if (r < 0.2 || r > 2.2) { toast(r < 0.2 ? 'Too close to the star: it would fall in.' : 'Too far out: tap inside the sky.'); return; }
   const v = Math.sqrt(G.GM / r), st = { x, y, vx: -y / r * v, vy: x / r * v };
   test = { real: { ...st }, real0: { ...st }, ghost: { ...st }, t: 0, life: G.period(r) * 1.1, rTrail: [], gTrail: [], r };
-  tapHint = false;
+  tapHint = false; skyOn = true;
   if (r < 0.42 && steps >= 1000 && !closeTip) { closeTip = true; setTimeout(() => toast('Closer than any planet it watched: the network is guessing here. Watch the ghost.', 3800), 700); }
 });
 function stepSky(dt) {
+  if (!skyOn) return;
   const h = dt * TS; simT += h;
   const acc = G.netAcc(net);
   for (const b of bodies) {
@@ -210,7 +212,12 @@ function drawSky() {
   g.font = `700 ${Math.round(12 * k)}px "Nunito Sans", sans-serif`; g.textBaseline = 'top'; g.fillStyle = 'rgba(246,241,231,.75)';
   g.textAlign = 'left'; g.fillText(steps ? `Network after ${steps.toLocaleString()} steps` : 'Network: untrained', 10, 8);
   g.textAlign = 'right'; g.fillText(arrows === 1 ? 'arrows: learned pull' : arrows === 2 ? 'arrows: true pull' : '', OW - 10, 8);
-  if (tapHint) { g.textAlign = 'center'; g.textBaseline = 'bottom'; g.fillText('Tap the sky to launch a test planet', OW / 2, OH - 8); }
+  if (!skyOn) {
+    g.font = `800 ${Math.round(17 * k)}px "Nunito Sans", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const txt = 'Press ▶ Train to start', w = g.measureText(txt).width + 28, h = 34 * k;
+    g.fillStyle = 'rgba(10,12,28,.85)'; g.beginPath(); g.roundRect ? g.roundRect(OW / 2 - w / 2, OH - 22 - h, w, h, h / 2) : g.rect(OW / 2 - w / 2, OH - 22 - h, w, h); g.fill();
+    g.fillStyle = INK; g.fillText(txt, OW / 2, OH - 22 - h / 2);
+  } else if (tapHint) { g.textAlign = 'center'; g.textBaseline = 'bottom'; g.fillText('Tap the sky to launch a test planet', OW / 2, OH - 8); }
   g.textAlign = 'left';
 }
 
@@ -221,7 +228,7 @@ const phone = matchMedia('(max-width: 560px)').matches;
 const PW = phone ? 380 : 560, PH = phone ? 290 : 330;
 const pv = makeCanvas(PW, PH, { role: 'img', 'aria-label': 'Scatter plot of measured pull toward the star against distance from the star, one dot per observation, with the curves of the best formulas.' });
 const boardEl = el('ol', { class: 'board', 'aria-live': 'polite' });
-const boardEmpty = el('p', { class: 'board-empty' }, `${G.FORMULAS.length} candidate formulas are waiting. Press Search.`);
+const boardEmpty = el('p', { class: 'board-empty' }, `${G.FORMULAS.length} candidate formulas are waiting. Press 🔎 Search formulas to start.`);
 const searchBtn = button('🔎 Search formulas', () => startSearch());
 const sTies = stat('Fit as well', '–'), sK = stat('Best', '–'), sTried = stat('Tried', `0/${G.FORMULAS.length}`);
 sTies.title = 'Formulas whose fit is within what noise alone could explain, compared with the best.';
@@ -368,6 +375,15 @@ function drawPlot() {
    Main loop
    ===================================================================== */
 resetNet(1);
+trainBtn.classList.add('beckon'); // no auto-start: the sky and training wait for ▶ Train
+// Missions 2 and 3 start with the learner's own press or drag: the search waits for its button, the wobble for its slider.
+T.onStage(st => {
+  if (st === 1 && !searched && !searching) beckon(searchBtn);
+  if (st === 2 && sigma === 0) {
+    beckon(noiseS);
+    if (!searching) lawCap.innerHTML += ' Real telescopes wobble: <b>drag the Telescope wobble slider</b> to see what that does.';
+  }
+});
 const loop = new Loop(dt => {
   if (training) {
     const t0 = performance.now(), n = SPEEDS[speed];

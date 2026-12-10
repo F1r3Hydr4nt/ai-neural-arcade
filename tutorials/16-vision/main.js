@@ -1,5 +1,5 @@
 // Level 16: Vision. A convolutional doodle classifier, a doodle generator and a stroke-by-stroke sketch finisher.
-import { tutorialPage, el, button, slider, stat, seg, makeCanvas, pointerPos, LineChart, Loop, toast } from '../../assets/js/arcade.js';
+import { tutorialPage, el, button, slider, stat, seg, makeCanvas, pointerPos, LineChart, Loop, toast, beckon } from '../../assets/js/arcade.js';
 import { loadDoodles, drawDoodle, canvasTo784, CATEGORIES, EMOJI } from '../../assets/js/doodles.js';
 import { rng } from '../../assets/js/nn.js';
 import * as R from '../04-doodles/recog.js';
@@ -28,13 +28,13 @@ const T = tutorialPage(16, {
   missions: [
     { concept: 'Convolution', title: 'Slide a tiny filter',
       html: '<p>A <b>convolution</b> slides a 3×3 filter across the picture. It lights up wherever the pixels match its pattern, such as an edge or a corner.</p><p>The same 9 weights are reused at every spot, so the whole network needs far fewer weights.</p>',
-      try: 'In the Race panel, keep the convolutional network (CNN) training (▶ Train) until CNN test reaches 76%, as good as Level 4.' },
+      try: 'Press ▶ Scan to slide a filter. Then press ▶ Train in the Race panel until CNN test score reaches 76%, as good as Level 4.' },
     { concept: 'Vision generation', title: 'Drawings on demand',
       html: '<p>Level 5’s autoencoder could only redraw a doodle you gave it. This <b>generator</b> takes a category plus 8 random numbers and draws a brand-new doodle.</p>',
-      try: 'Press Draw a new one 3 times, then slide Morph from one end to the other.' },
+      try: 'Press ✨ Draw a new one 3 times, then slide Morph from one end to the other.' },
     { concept: 'Stroke-based generation', title: 'Finish my sketch',
       html: '<p>This model writes a drawing as a list of pen moves, like words in a sentence. Given your start, it predicts the next move, then the next, stroke by stroke.</p>',
-      try: 'Draw one stroke on the Finish my sketch pad, then press Finish it.' },
+      try: 'Draw one stroke on the Finish my sketch pad, then press ✨ Finish it.' },
   ],
 });
 
@@ -49,7 +49,7 @@ const spinner = txt => el('div', { class: 'overlay loading' }, el('span', { clas
 /* =====================================================================
    Panel 1: slide a 3×3 filter over a doodle
    ===================================================================== */
-// A built-in house doodle (Quick, Draw!) so the scanner moves before the dataset arrives.
+// A built-in house doodle (Quick, Draw!) so the scanner has a doodle before the dataset arrives.
 const HOUSE = '0000000000000000000000000000000000000000000005100000000000000000000000008fa0000000000000000000000008fdf100000000000000000000008f82f60000000000000000000009f800cc000000000000000000009f80006f2000000000000000001cf700001f800000000000000004ef5000000ae0000000000000004fc200000004f4000000000000009fffffeeb975ea00000000000000bd677889beffff50000000000000cb00000000026f60000000000000d900000000003f40000000000000e800000000004f20000000000000f700000000006f10000000000001f600000000008f00000000000002f40000000000ad00000000000004f30000000000bb00000000000008f00000000000da0000000000000cb00000000000f80000000000001f600000000000f60000000000006f200000000001f5000000000006ff753200000002f50000000000018efffffda74213f40000000000000002357adffffff400000000000000000000003566700000000000000000000000000000000000';
 const PRESETS = [
   { name: '│ edge', k: [1, 0, -1, 1, 0, -1, 1, 0, -1], say: 'lights up on the left side of upright lines and goes negative (blue) on the right side' },
@@ -63,14 +63,15 @@ const scanOut = makeCanvas(SW, SW, { role: 'img', 'aria-label': 'The filter’s 
 scanIn.style.touchAction = 'none'; scanIn.style.cursor = 'crosshair';
 let scanImg = Float32Array.from(HOUSE, c => parseInt(c, 16) / 15), scanName = 'house';
 let kernel = PRESETS[0].k.slice(), kernelName = PRESETS[0].name, scanMap = C.filterMap(scanImg, 28, kernel);
-let scanPos = 0, scanning = true, scanHold = 0, dragPos = null, scansDone = 0, docIdx = 0;
+let scanPos = 0, scanning = false, scanStarted = false, scanHold = 0, dragPos = null, scansDone = 0, docIdx = 0;
 const presetSeg = seg(PRESETS.map(p => p.name), i => setKernel(PRESETS[i].k, PRESETS[i].name, true), 0);
 presetSeg.classList.add('preset-seg');
 const kCells = Array.from({ length: 9 }, (_, i) => el('button', { type: 'button', class: 'kcell', 'aria-label': `Filter weight ${Math.floor(i / 3) + 1},${i % 3 + 1}`, onclick: () => cycleCell(i) }));
 const kGrid = el('div', { class: 'kgrid' }, kCells);
 const scanSay = el('p', { class: 'scan-say', 'aria-live': 'polite' });
 const scanRead = el('p', { class: 'scan-read mono' });
-const scanBtn = button('⏸ Pause', () => setScanning(!scanning), 'ghost');
+const scanBtn = button('▶ Scan', () => setScanning(!scanning), 'ghost');
+scanBtn.classList.add('beckon'); // no auto-start: the window waits for ▶ Scan (or a drag)
 const nextDoodleBtn = button('Next doodle', () => nextDoodle(), 'ghost');
 T.main.append(el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'Slide a filter'), el('span', { class: 'pill' }, '9 weights, used everywhere')),
@@ -107,6 +108,7 @@ function paintKernel() {
   scanSay.innerHTML = p ? `This filter ${p.say}.` : kernelName === 'your filter' ? 'Your own filter. Watch where it lights up.' : `<b>${kernelName}</b>: a filter the CNN invented for itself while training.`;
 }
 function setScanning(on) {
+  if (on && !scanStarted) { scanStarted = true; scanBtn.classList.remove('beckon'); scanPos = 0; scanHold = 0; queueMicrotask(drawScan); }
   scanning = on; dragPos = on ? null : dragPos;
   scanBtn.textContent = on ? '⏸ Pause' : '▶ Scan'; scanBtn.classList.toggle('active', on);
 }
@@ -135,12 +137,17 @@ function drawScan() {
   const off = (drawScan._c ||= Object.assign(document.createElement('canvas'), { width: 28, height: 28 }));
   off.getContext('2d').putImageData(id, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(off, 0, 0, SW, SW);
   g.strokeStyle = 'rgba(246,241,231,.85)'; g.lineWidth = 2; g.strokeRect(wx * P, wy * P, P, P);
+  if (!scanStarted) { // waiting for the learner: a caption instead of an empty map
+    g.fillStyle = '#C9CBE0'; g.font = '700 14px "Nunito Sans", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('Press ▶ Scan to start', SW / 2, SW / 2); g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+    scanRead.textContent = 'Press ▶ Scan to slide the filter, or drag the window on the doodle.'; return;
+  }
   // Readout: the 9 products for the current window.
   let s = 0, terms = 0; for (let ky = 0; ky < 3; ky++) for (let kx = 0; kx < 3; kx++) { const y = wy + ky - 1, x = wx + kx - 1; if (y < 0 || y > 27 || x < 0 || x > 27) continue; const v = scanImg[y * 28 + x] * kernel[ky * 3 + kx]; s += v; if (Math.abs(v) > 0.05) terms++; }
   const r = s / m;
   scanRead.textContent = `Window at (${wx}, ${wy}): 9 pixels × 9 weights, added up = ${s >= 0 ? '+' : ''}${s.toFixed(2)}  ${r > 0.6 ? '→ strong match ✦' : r < -0.6 ? '→ opposite pattern' : terms ? '→ weak' : '→ blank paper, 0'}`;
 }
-scanIn.addEventListener('pointerdown', e => { scanIn.setPointerCapture(e.pointerId); setScanning(false); moveWindow(e); });
+scanIn.addEventListener('pointerdown', e => { scanIn.setPointerCapture(e.pointerId); scanStarted = true; scanBtn.classList.remove('beckon'); setScanning(false); moveWindow(e); });
 scanIn.addEventListener('pointermove', e => { if (scanIn.hasPointerCapture(e.pointerId)) moveWindow(e); });
 function moveWindow(e) {
   const p = pointerPos(scanIn, e), x = Math.max(0, Math.min(27, Math.floor(p.x / (SW / 28)))), y = Math.max(0, Math.min(27, Math.floor(p.y / (SW / 28))));
@@ -158,7 +165,7 @@ const sSeen = stat('Doodles seen', '0'), sCnn = stat('CNN test score', '–'), s
 sCnn.classList.add('hl');
 const trainBtn = button('▶ Train', () => (training ? stopTrain() : startTrain()));
 const stepBtn = button('Step', () => { stopTrain(); trainBatch(); evalDirty = true; paintStats(); drawFilters(); }, 'ghost');
-const resetBtn = button('Reset', () => resetNets(true), 'ghost');
+const resetBtn = button('Reset', () => { stopTrain(); resetNets(true); trainBtn.classList.add('beckon'); raceNote.textContent = 'Fresh random weights. Press ▶ Train to race again.'; }, 'ghost');
 [trainBtn, stepBtn, resetBtn].forEach(b => { b.disabled = true; });
 const raceOverlay = spinner('Loading 7,200 doodles…');
 const weightBars = el('div', { class: 'wbars', role: 'img', 'aria-label': `Weights: the CNN has ${fmtN(CNN_W)}, Level 4’s network has ${fmtN(MLP_W)}.` },
@@ -188,7 +195,7 @@ T.main.append(el('section', { class: 'panel' },
   filtersEl));
 const chart = new LineChart(chartBox, { series: [{ name: 'CNN', color: getAccent() }, { name: 'Level 4 network', color: SKY }], yMin: 0, yMax: 100, height: 150, maxPoints: 300, xLabel: 'training →' });
 
-function startTrain() { if (!D) return; training = true; trainBtn.textContent = '⏸ Pause'; trainBtn.classList.add('active'); }
+function startTrain() { if (!D) return; trainBtn.classList.remove('beckon'); training = true; trainBtn.textContent = '⏸ Pause'; trainBtn.classList.add('active'); }
 function stopTrain() { training = false; trainBtn.textContent = '▶ Train'; trainBtn.classList.remove('active'); }
 function resetNets(newSeed) {
   if (newSeed) seed++;
@@ -391,7 +398,7 @@ padCv.addEventListener('pointerdown', e => {
   const p = pointerPos(padCv, e); cur = { who: 'you', pts: [[p.x, p.y]] }; drawPad();
 });
 padCv.addEventListener('pointermove', e => { if (!cur) return; const p = pointerPos(padCv, e), l = cur.pts.at(-1); if (Math.hypot(p.x - l[0], p.y - l[1]) > 2) { cur.pts.push([p.x, p.y]); drawPad(); } });
-const endStroke = () => { if (!cur) return; strokes.push(cur); cur = null; drawPad(); skStatus(); };
+const endStroke = () => { if (!cur) return; strokes.push(cur); cur = null; drawPad(); skStatus(); if (T.stage() === 2 && !done(2) && sk) beckon(finishBtn); };
 padCv.addEventListener('pointerup', endStroke); padCv.addEventListener('pointercancel', endStroke);
 
 function tokensOf(list) { return K.strokesToTokens(list.map(s => s.pts), PW); }
@@ -483,7 +490,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) loop.
 loadDoodles().then(d => {
   D = d; X = D.images.map(R.pool);
   [trainBtn, stepBtn, resetBtn].forEach(b => { b.disabled = false; });
-  raceOverlay.remove(); resetNets(false); startTrain();
+  raceOverlay.remove(); resetNets(false);
+  trainBtn.classList.add('beckon'); raceNote.textContent = 'Press ▶ Train to start the race. Both networks see the same doodles in the same order.';
 }).catch(e => { raceOverlay.replaceChildren('Could not load the doodles. Please reload.'); console.warn(e); });
 fetch(new URL('gen.json', import.meta.url)).then(r => r.json()).then(j => {
   dec = loadDecoder(j); genStage.querySelector('.overlay')?.remove();
@@ -493,6 +501,12 @@ fetch(new URL('gen.json', import.meta.url)).then(r => r.json()).then(j => {
 fetch(new URL('sketch.json', import.meta.url)).then(r => r.json()).then(j => {
   sk = loadModel(j); padStage.querySelector('.overlay')?.remove(); skStatus();
 }).catch(e => { padStage.querySelector('.overlay').replaceChildren('Could not load the sketch model.'); console.warn(e); });
+
+// Each later mission waits for the learner's first move: beckon the control it starts with.
+T.onStage(s => {
+  if (s === 1) beckon(genBtn);
+  if (s === 2) beckon(padStage);
+});
 
 window.__vision = {
   get seen() { return seen; }, get cnnAcc() { return cnnAcc; }, get mlpAcc() { return mlpAcc; }, get gens() { return gens; },

@@ -1,7 +1,7 @@
 // Level 10: Unreliable witnesses. The Level 9 mystery, but the evidence is shaky:
 // every suspect has a probability bar, each witness has a reliability slider, the engine names the
 // most likely explanation (never a proof), and planted paw prints are compared with found ones.
-import { tutorialPage, el, button, toggle, seg, slider, LineChart, Loop, toast } from '../../assets/js/arcade.js';
+import { tutorialPage, el, button, toggle, seg, slider, LineChart, toast, beckon, unbeckon } from '../../assets/js/arcade.js';
 import * as B from './bayes.js';
 
 const T = tutorialPage(10, {
@@ -19,16 +19,16 @@ const T = tutorialPage(10, {
   missions: [
     { concept: 'Probabilistic reasoning', title: 'Bars, not verdicts',
       html: '<p>Each pet gets a probability bar. A witness claim nudges the bars, but nobody drops to zero: the witness might be wrong.</p>',
-      try: 'Press “Hear next” to let the mouse speak, and watch the bars.' },
+      try: 'Press Hear next ▸ to let the owl speak, and watch the bars.' },
     { concept: 'Bayesian updating', title: 'How much do you trust them?',
       html: '<p>Belief after = belief before × how well each story fits the claim. A trusted witness moves the bars a lot; a coin-flip witness moves them not at all.</p>',
-      try: 'On a witness you have heard, drag its “How often … is right” slider down to 50%, then up to 90% or more.' },
+      try: 'Drag the “How often … is right” slider of a witness you heard down to 50%, then up to 90% or more.' },
     { concept: 'Abductive reasoning', title: 'Best explanation',
       html: '<p>The witnesses disagree, so someone is wrong. The detective picks the story that best explains all the evidence and says how sure it is. That is a best guess, never a proof.</p>',
-      try: 'Press “Hear next” until all three witnesses and the paw prints are in, then read “The best explanation”.' },
+      try: 'Press Hear next ▸ until all three witnesses and the paw prints are in, then read “The best explanation”.' },
     { concept: 'Causal inference', title: 'Found or planted?',
       html: '<p>Prints found by the sausages were caused by whoever was there, so they are evidence. Prints you plant yourself were caused by you, so they say nothing about the thief.</p>',
-      try: 'In “Found or planted?”, tap 🔍 Found, then 🫵 Planted, and compare the thief chances.' },
+      try: 'Tap 🔍 Found in “Found or planted?”, then 🫵 Planted, and compare the thief chances.' },
   ],
 });
 
@@ -58,7 +58,7 @@ const bars = Object.fromEntries(B.PETS.map(p => {
     el('div', { class: 'pct' }, pc, dl));
   Object.assign(row, { fill, gh, pc, dl }); return [p, row];
 }));
-const bubble = el('p', { class: 'bubble', 'aria-live': 'polite' }, 'Three witnesses saw something. Nobody has spoken yet, so every pet is equally likely.');
+const bubble = el('p', { class: 'bubble', 'aria-live': 'polite' }, 'Three witnesses saw something. Nobody has spoken yet, so every pet is equally likely. Press “Hear next ▸” to hear the first one.');
 const hearBtn = button('Hear next ▸', () => hearNext());
 const resetBtn = button('Reset', () => resetCase(), 'ghost');
 const chartBox = el('div');
@@ -242,6 +242,7 @@ function paintCause() {
 /* ---------- Actions ---------- */
 function setHeard(id, v, byHand) {
   ev.heard[id] = v; cards[id].tg.checked = v;
+  if (v) unbeckon(hearBtn);
   const w = W[id];
   update(`heard:${id}:${v}`, v ? `${w.icon} <b>${w.name}:</b> “${w.quote}” <span class="muted">(right ${pct(ev.r[id])} of the time)</span>` : `${w.icon} The ${w.name.toLowerCase()}'s claim is set aside. The bars go back.`);
   if (v) { const s = seenR[id]; s.lo = s.hi = false; }
@@ -300,22 +301,33 @@ function hearNext(auto = false) {
 function resetCase() {
   for (const w of B.WITNESSES) { ev.heard[w.id] = false; cards[w.id].tg.checked = false; }
   ev.prints = 'none'; printsSeg.set(0);
-  update('reset', 'Back to square one: no evidence, every pet 33%.');
+  update('reset', 'Back to square one: no evidence, every pet 33%. Press “Hear next ▸” to start again.');
+  beckon(hearBtn);
 }
 
-/* ---------- Go: the owl speaks on arrival ---------- */
-T.onStage(s => {
-  if (s === 2) checkAll();   // evidence heard before this mission still counts
-  if (s === 3 && ev.prints !== 'none') seenPrints[ev.prints] = true;   // the prints already on screen count as seen
-});
+/* ---------- Go: nothing is heard until the learner presses “Hear next” ---------- */
 update('start', null);
 paintCards();
-let hookT = 0;
-const loop = new Loop(dt => {
-  hookT += dt;
-  if (hookT > 1.1) { loop.stop(); if (!B.WITNESSES.some(w => ev.heard[w.id])) hearNext(true); }
+beckon(hearBtn);   // no auto-start: the learner presses Hear next to let the first witness speak
+// Each later mission starts with the learner's own press (nothing left over from earlier counts).
+T.onStage(s => {
+  if (s === 1) {
+    const w = B.WITNESSES.find(x => ev.heard[x.id]);
+    if (!w) return;   // a returning learner hears a witness first (Hear next ▸ still pulses)
+    unbeckon(hearBtn); beckon(cards[w.id].sl);
+    for (const k in seenR) seenR[k].lo = seenR[k].hi = false;
+    bubble.innerHTML = `Drag the <b>How often the ${w.name.toLowerCase()} is right</b> slider on its card down to 50%.`;
+  }
+  if (s >= 2) Object.values(cards).forEach(c => unbeckon(c.sl));
+  if (s === 2) { beckon(hearBtn); bubble.innerHTML = 'Press <b>Hear next ▸</b> to bring in the rest of the evidence.'; }
+  if (s === 3) {
+    unbeckon(hearBtn);
+    seenPrints.found = seenPrints.planted = false;
+    if (ev.prints !== 'none') setPrints('none', false);   // both readings start from “not checked”: the learner taps each one
+    beckon(causeSeg);
+    bubble.innerHTML = 'Prints set aside. Tap <b>🔍 Found</b> in “Found or planted?”, then <b>🫵 Planted</b>.';
+  }
 });
-loop.start();
 
 window.__wit = {
   get probs() { return { ...probs }; }, get ev() { return JSON.parse(JSON.stringify(ev)); },

@@ -1,7 +1,7 @@
 // Level 8: Snake by trial and error. A snake learns from rewards alone (tabular Q-learning):
 // +10 for food, −10 for crashing. A replay shows credit fading back from each reward,
 // a slider sets how often it rolls the dice, and a rival snake turns it into a two-player game.
-import { tutorialPage, el, button, slider, toggle, stat, seg, makeCanvas, LineChart, Loop, toast } from '../../assets/js/arcade.js';
+import { tutorialPage, el, button, slider, toggle, stat, seg, makeCanvas, LineChart, Loop, toast, beckon, unbeckon } from '../../assets/js/arcade.js';
 import { rng } from '../../assets/js/nn.js';
 import * as S from './snake.js';
 
@@ -21,21 +21,21 @@ const T = tutorialPage(8, {
       ['Points flow backwards.', 'Food only pays on the last move, but earlier moves helped. The replay shows how each earlier move gets a smaller share.'],
       ['Dice and a rival.', 'Then you set how often it tries a random move, and add a second snake that learns at the same time.'],
     ],
-    note: 'Why it matters: when nobody knows the right answer, an AI can still learn from results. Level 11 shows a different way: planning ahead.',
+    note: 'Why it matters: when nobody knows the right answer, an AI can still learn from results. This is how AIs learned to beat people at Go and at video games.',
   },
   missions: [
     { concept: 'Reinforcement learning', title: 'Points, not lessons',
       html: '<p>The snake gets no examples, only <b>rewards</b>. It keeps a table of habits: for each situation it has met, a score for each move. After every move it nudges that score toward what actually happened.</p>',
-      try: `Train until the last 10 attempts average ${GOAL} food. Max speed helps!` },
+      try: `Press ▶ Train and keep going until the last 10 attempts average ${GOAL} food. Max speed helps!` },
     { concept: 'Delayed reward and credit assignment', title: 'Who gets the credit?',
       html: '<p>The +10 arrives on the move that reaches the food. But the moves before it set that up. Each earlier move gets a share of the credit that shrinks the further back it was.</p>',
-      try: 'Press “Replay last game” and watch the gold trail light up behind a food.' },
+      try: 'Press ⏪ Replay last game and watch the gold trail light up behind a food.' },
     { concept: 'Exploration versus exploitation', title: 'Roll the dice?',
       html: '<p>Sometimes the snake tries a random move (🎲) instead of its best habit. Too little and it gets stuck in a habit it never questions. Too much and it never settles.</p>',
-      try: `Set “Random moves 🎲” to 0%, press “Reset snake” and watch ${STUCK_N} attempts. Then set it to ${WILD_EPS * 100}% or more for ${WILD_N} attempts.` },
+      try: `Drag the Random moves 🎲 slider to 0%, then press Reset snake and watch ${STUCK_N} attempts. Then set it to ${WILD_EPS * 100}% or more for ${WILD_N}.` },
     { concept: 'Multi-agent learning', title: 'Enter the rival',
       html: '<p>A second snake learns on the same board and chases the same food. Each one’s best move now depends on what the other does, so their habits keep shifting.</p>',
-      try: `Switch on “Rival snake” and let them duel for ${DUEL_N} rounds.` },
+      try: `Flip the Rival snake switch on and let them duel for ${DUEL_N} rounds.` },
   ],
 });
 
@@ -49,7 +49,7 @@ const NAMES = ['Slinky', 'Fang'];
 
 /* ---------- State ---------- */
 let agents = [S.makeAgent(), S.makeAgent()];
-let eps = 0.02, gamma = 0.9, rivalOn = false, speed = 2, training = false;
+let eps = 0.02, gamma = 0.9, rivalOn = false, speed = 0, training = false; // every level opens at speed ×1
 let game, frames = [], gameSeed = 1, attempts = 0, explored = 0, lastMove = null;
 let soloScores = [], soloAvg = [], testPts = [], best = 0, firstFood = false;
 let lastReplay = null, testSeed = 1e6;
@@ -67,7 +67,7 @@ const overlay = el('div', { class: 'overlay', 'aria-live': 'polite' });
 const sAtt = stat('Attempt', '1'), sScore = stat('Food', '0'), sAvg = stat('Avg of 10', '–'), sBest = stat('Best', '0');
 const trainBtn = button('▶ Train', () => (training ? stopTrain() : startTrain()));
 const stepBtn = button('Step', () => { stopTrain(); pauseT = 0; moveOnce(); draw(); paintStrip(); }, 'ghost');
-const resetBtn = button('Reset', () => { resetAll(); toast(eps === 0 ? 'Fresh snake, no dice: pure habit from move one.' : 'Fresh snake: its habit table is empty again.'); }, 'ghost');
+const resetBtn = button('Reset', () => { stopTrain(); resetAll(); beckonTrain(); toast(eps === 0 ? 'Fresh snake, no dice: pure habit from move one. Press ▶ Train' : 'Fresh snake: its habit table is empty again. Press ▶ Train'); }, 'ghost');
 const speedSeg = seg(['×1', '×5', '×50', 'Max'], i => { speed = i; acc = 0; }, speed);
 speedSeg.setAttribute('aria-label', 'Speed');
 const rivalSwitch = toggle('Rival snake', on => setRival(on));
@@ -119,7 +119,8 @@ T.main.append(T.gate(1, el('section', { class: 'panel' },
    ===================================================================== */
 const epsS = slider({ label: 'Random moves 🎲', min: 0, max: 0.5, step: 0.01, value: eps, format: v => `${Math.round(v * 100)}% · ${epsZone(v)}`, oninput: v => { eps = v; paintZone(); } });
 const zoneNote = el('p', { class: 'zone', 'aria-live': 'polite' });
-const resetSnakeBtn = button('Reset snake', () => { resetAll(); T.show(boardStage); toast(eps === 0 ? 'Fresh snake, no dice: pure habit from move one.' : 'Fresh snake: its habit table is empty again.'); }, 'ghost');
+// Reset snake: fresh arena and habit table, jump to ×5 and start training straight away (owner request).
+const resetSnakeBtn = button('Reset snake', () => { stopTrain(); resetAll(); speedSeg.set(1, true); startTrain(); T.show(boardStage); toast(eps === 0 ? 'Fresh snake, no dice: pure habit from move one. Training at ×5' : 'Fresh snake: its habit table is empty again. Training at ×5'); }, 'ghost');
 const sMet = stat('Situations', '0'), sTest = stat('No dice', '–'), sDice = stat('Dice rolls', '0');
 sMet.title = 'How many different situations (danger + food direction + heading) the snake has seen. Its table has a row for each.';
 sDice.title = 'Random moves in the current attempt.';
@@ -266,7 +267,8 @@ function checkExplore() {
 }
 
 /* ---------- Training controls ---------- */
-function startTrain() { training = true; trainBtn.textContent = '⏸ Pause'; trainBtn.classList.add('active'); }
+function beckonTrain() { beckon(trainBtn); overlay.textContent = 'Press ▶ Train to start'; }
+function startTrain() { unbeckon(trainBtn); overlay.textContent = ''; training = true; trainBtn.textContent = '⏸ Pause'; trainBtn.classList.add('active'); }
 function stopTrain() { training = false; trainBtn.textContent = '▶ Train'; trainBtn.classList.remove('active'); }
 function resetAll() {
   agents = [S.makeAgent(), S.makeAgent()];
@@ -477,7 +479,23 @@ const loop = new Loop(dt => {
 
 /* ---------- Go ---------- */
 newGame(); paintZone(); draw(); paintStrip(); drawReplay();
-loop.start(); startTrain();    // instant hook: the snake starts flailing on arrival
+loop.start(); beckonTrain();    // no auto-start: the learner presses Train to begin mission 1
+// Each later mission starts with the learner's own press: the arena pauses when it appears.
+T.onStage(st => {
+  if (st < 1 || st > 3) return;
+  const was = training; stopTrain();
+  if (st === 1 && !lastReplay) return;   // a returning learner has no game to replay yet: ▶ Train (pulsing) comes first
+  unbeckon(trainBtn); unbeckon(replayBtn); unbeckon(epsS);
+  if (st === 1) {
+    beckon(replayBtn); replayCap.textContent = 'Press ⏪ Replay last game to watch where the credit goes.';
+    if (was) overlay.textContent = 'Paused: read mission 2';
+  }
+  if (st === 2) {
+    zeroCount = 0; wildCount = 0; zeroAvg = []; freshZero = false; stuckToast = wildToast = false; paintZone();   // counted from this mission on
+    beckon(epsS); overlay.textContent = 'Paused: read mission 3';
+  }
+  if (st === 3) { beckon(rivalSwitch); overlay.textContent = 'Paused: flip the Rival snake switch'; duelNote.textContent = 'Flip the Rival snake switch on to start a duel. It takes you back up to the arena.'; }
+});
 document.addEventListener('visibilitychange', () => { if (document.hidden) loop.stop(); else loop.start(); });
 
 window.__snake = {

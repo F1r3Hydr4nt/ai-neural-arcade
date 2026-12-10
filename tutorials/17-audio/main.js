@@ -1,6 +1,6 @@
 // Level 17: Speech and audio. Sound becomes a picture (spectrogram), Level 16's CNN learns six spoken
 // words from those pictures (and from the learner's own voice), and Level 7's next-letter idea writes folk tunes.
-import { tutorialPage, el, button, slider, stat, seg, makeCanvas, LineChart, Loop, toast } from '../../assets/js/arcade.js';
+import { tutorialPage, el, button, slider, stat, seg, makeCanvas, LineChart, Loop, toast, beckon } from '../../assets/js/arcade.js';
 import { CATEGORIES, EMOJI } from '../../assets/js/doodles.js';
 import { rng, softmax } from '../../assets/js/nn.js';
 import * as C from '../16-vision/cnn.js';
@@ -32,10 +32,10 @@ const T = tutorialPage(17, {
       try: 'Turn on the mic and say a word, or tap 3 different built-in words.' },
     { concept: 'Speech comprehension', title: 'A network that listens',
       html: '<p>Level 16’s convolutional network (CNN) learns from 1,200 word pictures, said by 1,200 different people.</p><p>Your voice may sound different from theirs. Add your own recordings and it adapts.</p>',
-      try: `Press Train until Test score hits ${REC_GOAL * 100}%, then say or tap a word in Talk to it.` },
+      try: `Press ▶ Train until Test score hits ${REC_GOAL * 100}%, then say or tap a word in Talk to it.` },
     { concept: 'Audio generation', title: 'Next note, please',
       html: '<p>Level 7 guessed the next letter of a name. This model guesses the next <b>note</b> of a jig, then plays its guesses as a brand-new tune.</p><p>The same temperature slider makes it safe and samey, or wild.</p>',
-      try: `Train the jigs to a ${TUNE_GOAL * 100}% Hit rate, then Make a tune at Temperature ≤ ${LOW_T} and ≥ ${HIGH_T}.` },
+      try: `Press ▶ Train to reach a ${TUNE_GOAL * 100}% Hit rate, then press 🎵 Make a tune at Temperature ≤ ${LOW_T} and ≥ ${HIGH_T}.` },
   ],
 });
 
@@ -93,7 +93,7 @@ function ensureAC() {
 }
 const RING = SR * 4, ring = new Float32Array(RING);
 let wTotal = 0;                 // samples written so far (absolute)
-let clock0 = performance.now(), clockBase = 0, mode = 'demo';   // demo | idle | mic
+let clock0 = performance.now(), clockBase = 0, mode = 'idle';   // idle | mic (no demo plays on arrival)
 let playing = null;             // { pcm, start (abs sample index), word, voice, user }
 const at = i => ring[((i % RING) + RING) % RING];
 function copyOut(from, n) { const out = new Float32Array(n); for (let i = 0; i < n; i++) out[i] = from + i >= 0 && from + i < wTotal ? at(from + i) : 0; return out; }
@@ -186,12 +186,12 @@ async function micOn() {
       micNode = ac.createScriptProcessor(1024, 1, 1); micNode.onaudioprocess = e => onChunk(e.inputBuffer.getChannelData(0).slice());
     }
     src.connect(micNode); micNode.connect(sink);
-    mode = 'mic'; noise = 1e-4; demo = null;
+    mode = 'mic'; noise = 1e-4; demo = null; started1();
     wfTag('🎙 Live: your microphone', true);
     say.textContent = 'Say a word: bed, bird, cat, dog, house or tree. Try a whistle (a thin bright line) or a hum (low down).';
     toast('Mic on. Say a word!');
   } catch (err) {
-    micStream = null; micFailed = true;
+    micStream = null; micFailed = true; micBtn1.classList.remove('beckon');
     toast('No microphone here. Use the built-in voices instead.', 3200);
     say.textContent = 'The microphone is off or blocked. Tap the built-in words below: they work the same way.';
   }
@@ -222,7 +222,7 @@ function playClip(c, { user = true, target = 'p1' } = {}) {
   const v = voiceOf[c]; voiceOf[c] = (v + 1) % CLIPS[c].length;
   const pcm = CLIPS[c][v];
   if (user) {
-    ensureAC();
+    started1(); ensureAC();
     const ab = ac.createBuffer(1, pcm.length, SR); ab.copyToChannel(pcm, 0);
     const s = ac.createBufferSource(); s.buffer = ab; s.connect(master); s.start();
     if (mode === 'demo') { mode = 'idle'; demo = null; }
@@ -239,16 +239,21 @@ const WFW = 380, WFH = 170;
 const wfCv = makeCanvas(WFW, WFH, { role: 'img', 'aria-label': 'Live spectrogram: time runs left to right over the last 2 seconds, pitch bottom to top, brightness is loudness.' });
 const wfOff = document.createElement('canvas'); wfOff.width = WF_COLS; wfOff.height = WF_ROWS;
 const wfImg = wfOff.getContext('2d').createImageData(WF_COLS, WF_ROWS);
-const wfTagEl = el('span', { class: 'wf-tag' }, 'Demo');
+const wfTagEl = el('span', { class: 'wf-tag' }, 'Mic off');
 function wfTag(t, live) { wfTagEl.textContent = t; wfTagEl.classList.toggle('live', !!live); }
 const wfStage = el('div', { class: 'stage wf-wrap' }, wfCv,
   el('div', { class: 'wf-axis', 'aria-hidden': 'true' }, el('span', {}, '↑ high'), el('span', {}, 'pitch'), el('span', {}, '↓ low')),
   wfTagEl, el('span', { class: 'wf-time', 'aria-hidden': 'true' }, '← 2 seconds →'));
-const wfLoading = spinner('Loading voices…'); wfStage.append(wfLoading);
+const wfHint = el('div', { class: 'overlay wf-hint' }, 'Tap a word below, or turn on the mic, to start');
+const wfLoading = spinner('Loading voices…'); wfStage.append(wfHint, wfLoading);
 const micBtn1 = button('🎙 Turn on the mic', micToggle); micBtns.push(micBtn1);
+micBtn1.classList.add('beckon');
 const meterFill = el('span');
-const say = el('p', { class: 'say', 'aria-live': 'polite' }, 'Watch the words scroll by. Tap one to hear it, or turn on the mic and talk.');
+const say = el('p', { class: 'say', 'aria-live': 'polite' }, 'Tap a built-in word below to hear it and see its picture, or turn on the mic and talk.');
 const wordBtns = WORDS.map((w, c) => el('button', { type: 'button', class: 'wbtn', 'aria-label': `Play a recording of someone saying ${w}`, onclick: () => { playClip(c); } }, el('span', { 'aria-hidden': 'true' }, EMOJI[w]), w));
+const wordsRow1 = el('div', { class: 'words beckon', role: 'group', 'aria-label': 'Built-in voices' }, wordBtns);
+// Nothing plays on arrival: the first word tapped (or the mic) starts panel 1.
+function started1() { wfHint.remove(); micBtn1.classList.remove('beckon'); wordsRow1.classList.remove('beckon'); }
 const snapCv = picCanvas({ role: 'img', 'aria-label': 'The last word as a 32 by 32 picture: what the recogniser sees.' });
 const snapCap = el('p', { class: 'cap' }, 'Last word, as the recogniser sees it (1 second, 32×32).');
 T.main.append(el('section', { class: 'panel' },
@@ -260,7 +265,7 @@ T.main.append(el('section', { class: 'panel' },
       el('div', { class: 'mic-row' }, micBtn1, el('div', { class: 'meter', role: 'meter', 'aria-label': 'Loudness' }, meterFill)),
       say,
       el('p', { class: 'note small' }, 'Built-in words (tap one to hear it):'),
-      el('div', { class: 'words', role: 'group', 'aria-label': 'Built-in voices' }, wordBtns)),
+      wordsRow1),
     el('div', { class: 'snap' }, snapCv, snapCap))));
 
 function drawWaterfall() {
@@ -277,8 +282,8 @@ function drawWaterfall() {
   meterFill.style.width = `${Math.min(100, Math.sqrt(level) * 260)}%`;
 }
 
-// Demo: before any sound is allowed, the built-in words scroll by silently so the picture moves at once.
-let demo = { i: 0, wait: 0.4 };
+// Demo (unused now: nothing plays until the learner taps a word or turns on the mic).
+let demo = null;
 function tickDemo(dt) {
   if (!demo || !CLIPS || playing) return;
   demo.wait -= dt;
@@ -327,7 +332,8 @@ const sSeen = stat('Clips heard', '0'), sAcc = stat('Test score', '–'), sMine 
 sAcc.title = 'Share of 300 recordings by people it never trained on that it names right.';
 const trainBtn = button('▶ Train', () => (training ? stopTrain() : startTrain()));
 const stepBtn = button('Step', () => { stopTrain(); stepOnce(); }, 'ghost');
-const resetBtn = button('Reset', () => { stopTrain(); resetCnn(true); toast('Fresh network: it knows nothing again.'); }, 'ghost');
+const resetBtn = button('Reset', () => { stopTrain(); resetCnn(true); trainBtn.classList.add('beckon'); toast('Fresh network: it knows nothing again. Press ▶ Train.'); }, 'ghost');
+trainBtn.classList.add('beckon');
 const chartBox = el('div', { class: 'chart-wrap' });
 const recLoading = spinner('Loading 1,500 word pictures…');
 chartBox.append(recLoading);
@@ -351,7 +357,7 @@ function resetCnn(newSeed) {
   sSeen.set('0'); sAcc.set('–'); sAcc.classList.remove('hot');
   if (lastPic) recognise(lastPic.pic, lastPic.info, true);
 }
-function startTrain() { if (!SPECS) { toast('Loading the recordings…'); return; } training = true; trainBtn.textContent = '⏸ Pause'; trainBtn.classList.add('active'); }
+function startTrain() { if (!SPECS) { toast('Loading the recordings…'); return; } trainBtn.classList.remove('beckon'); training = true; trainBtn.textContent = '⏸ Pause'; trainBtn.classList.add('active'); }
 function stopTrain() { training = false; burst = null; trainBtn.textContent = '▶ Train'; trainBtn.classList.remove('active'); }
 // One training example: usually from the dataset; sometimes one of the learner's clips, shifted a little in time.
 const augR = rng(99);
@@ -442,7 +448,7 @@ function teach(c) {
   if (!SPECS) return;
   if (acc != null && acc >= REC_GOAL && !done(1)) { toast(top === c ? 'It understood you! Your clip is added too.' : `It misheard, so your “${WORDS[c]}” goes into training.`, 3400); T.complete(1); }
   else toast(top === c ? `Right! Added your “${WORDS[c]}”. Retraining…` : `Added your “${WORDS[c]}”. Retraining with your voice…`, 2600);
-  burst = { left: 640, stop: !training }; if (!training) { training = true; trainBtn.textContent = '⏸ Pause'; trainBtn.classList.add('active'); }
+  burst = { left: 640, stop: !training }; if (!training) { training = true; trainBtn.classList.remove('beckon'); trainBtn.textContent = '⏸ Pause'; trainBtn.classList.add('active'); }
   verdict.className = 'verdict'; verdict.textContent = `Retraining with your ${mine.length} clip${mine.length > 1 ? 's' : ''}…`;
 }
 function afterBurst() {
@@ -469,7 +475,8 @@ const sNotes = stat('Notes studied', '0'), sTHit = stat('Hit rate', '–'), sTun
 sTHit.title = `How often its top guess is the real next note, in ${THELD.length} jigs it never studied.`;
 const tTrainBtn = button('▶ Train', () => (tTraining ? tStop() : tStart()));
 const tStepBtn = button('Step', () => { tStop(); tTrain(1); }, 'ghost');
-const tResetBtn = button('Reset', () => { tStop(); tReset(); toast('Fresh model: it knows no tunes.'); }, 'ghost');
+const tResetBtn = button('Reset', () => { tStop(); tReset(); tTrainBtn.classList.add('beckon'); toast('Fresh model: it knows no tunes. Press ▶ Train.'); }, 'ghost');
+tTrainBtn.classList.add('beckon');
 const tSpeedSeg = seg(['×1', '×5', 'Max'], i => { tSpeed = i; }, 0); tSpeedSeg.setAttribute('aria-label', 'Training speed');
 const QW = 380, QH = 150;
 const quizCv = makeCanvas(QW, QH, { role: 'img', 'aria-label': 'Quiz: the last notes of a real jig as bars on a piano roll, and the model’s top three guesses for the next note.' });
@@ -494,7 +501,7 @@ function tReset() {
   tHit = null; tEvalPos = 0; tEvalDirty = true; tPts.length = 0; tChart.reset();
   sNotes.set('0'); sTHit.set('–'); sTHit.classList.remove('hot'); tBest = 0; newQuiz(); paintChecks();
 }
-function tStart() { tTraining = true; tTrainBtn.textContent = '⏸ Pause'; tTrainBtn.classList.add('active'); }
+function tStart() { tTrainBtn.classList.remove('beckon'); tTraining = true; tTrainBtn.textContent = '⏸ Pause'; tTrainBtn.classList.add('active'); }
 function tStop() { tTraining = false; tTrainBtn.textContent = '▶ Train'; tTrainBtn.classList.remove('active'); }
 function tTrain(n) { for (let i = 0; i < n; i++) M.trainBatch(tr); tEvalDirty = true; sNotes.set(fmtN(tr.seen)); }
 function tEvalChunk(deadline) {
@@ -573,10 +580,10 @@ function paintQuiz() {
   c.fillStyle = '#8D90B8'; c.font = '700 12px "Nunito Sans", Arial, sans-serif'; c.fillText('?', g.x0 + (last.t + 1) / span * (g.x1 - g.x0), QH - 6);
   q.ok = top[0][1] === q.ans;
   const ans = M.NOTES[q.ans];
-  quizNote.textContent = q.phase ? (q.ok ? `✓ Right! The jig “${q.tune.title}” goes there next.` : `✗ The real note is the outlined one${ans[0] == null ? ' (a rest)' : ''}. That nudges the weights.`) : `Grey: the last notes of “${q.tune.title}”. Coloured: its top 3 guesses.`;
+  quizNote.textContent = q.phase ? (q.ok ? `✓ Right! The jig “${q.tune.title}” goes there next.` : `✗ The real note is the outlined one${ans[0] == null ? ' (a rest)' : ''}. That nudges the weights.`) : `Grey: the last notes of “${q.tune.title}”. Coloured: its top 3 guesses.${tr.seen ? '' : ' Press ▶ Train to start.'}`;
 }
 function tickQuiz(dt) {
-  if (!quiz) return; quiz.t += dt;
+  if (!quiz || !tTraining) return; quiz.t += dt; // the quiz strip only moves while the jigs train
   const per = reduced ? 2.2 : 1.4;
   if (quiz.phase === 0 && quiz.t > per * 0.55) { quiz.phase = 1; paintQuiz(); }
   else if (quiz.t > per) newQuiz();
@@ -699,6 +706,12 @@ paintZone(); paintMic();
 loop.start();
 clipsReady.then(() => { wfLoading.remove(); }).catch(() => { wfLoading.textContent = 'Could not load the voices. Try reloading.'; });
 specsReady.then(() => { recLoading.remove(); resetCnn(false); }).catch(() => { recLoading.textContent = 'Could not load the recordings. Try reloading.'; });
+
+// Each later mission waits for its ▶ Train: nothing trains on its own; beckon the button when the mission appears.
+T.onStage(s => {
+  if (s === 1 && !training) { beckon(trainBtn); recNote.textContent = 'Press ▶ Train to start. Six words, so random guessing scores about 17%.'; }
+  if (s === 2 && !tTraining) beckon(tTrainBtn);
+});
 
 // Harmless test hook for automated checks.
 window.__audio = {

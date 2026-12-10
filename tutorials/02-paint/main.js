@@ -1,5 +1,5 @@
 // Level 2: Teaching a network to paint. A tiny network maps (x, y) to ink / no ink, aiming at a smiley face.
-import { tutorialPage, el, button, slider, stat, makeCanvas, pointerPos, LineChart, Loop, toast } from '../../assets/js/arcade.js';
+import { tutorialPage, el, button, slider, stat, makeCanvas, pointerPos, LineChart, Loop, toast, beckon, unbeckon } from '../../assets/js/arcade.js';
 import * as P from './paint.js';
 
 const MINT = '#5EE6C9', PINK = '#FF6F91', INK = '#F6F1E7';
@@ -11,16 +11,16 @@ const T = tutorialPage(2, {
   missions: [
     { concept: 'Limits of one neuron', title: 'One neuron, one line',
       html: '<p>With no hidden neurons, the output neuron sees x and y directly. Whatever it learns, it can only ink one side of a <b>straight line</b>.</p>',
-      try: 'Watch one neuron train for 300 steps. Does the face ever appear?' },
+      try: 'Press ▶ Train and watch one neuron train for 300 steps. Does the face ever appear?' },
     { concept: 'Hidden layers', title: 'Edges make curves',
       html: '<p><b>Hidden neurons</b> each draw one soft straight edge. The output neuron mixes their edges, so together they can bend into curves, eyes and a smile.</p>',
-      try: 'Drag the Hidden neurons slider to 16 or more and Train until 90% of pixels are right.' },
+      try: 'Drag the Hidden neurons slider to 16 or more, then press ▶ Train until 90% of pixels are right.' },
     { concept: 'Backpropagation', title: 'Follow the blame',
       html: '<p>After a wrong guess, <b>backpropagation</b> passes the error backwards. Each weight gets a share of blame, sized by how much it pushed the answer.</p>',
-      try: 'Tap a pixel on the painting (or press Trace), then press Next until the nudge.' },
+      try: 'Tap a pixel on the painting (or press Trace ▸), then press Next until the nudge.' },
     { concept: 'Learning rate', title: 'Too slow, too wild',
       html: '<p>The <b>learning rate</b> sets how big each nudge is. Too small and the picture crawls. Too big and it overshoots, flickering without settling.</p>',
-      try: 'Press Reset, then drag the Learning rate slider and Train for a few seconds in the 🐢 zone and in the 🔥 zone.' },
+      try: 'Press Reset, drag the Learning rate slider, then press ▶ Train. Train for a few seconds in the 🐢 zone and in the 🔥 zone.' },
   ],
 });
 
@@ -48,7 +48,7 @@ const overlay = el('div', { class: 'overlay', 'aria-live': 'polite' });
 const sSteps = stat('Steps', '0'), sAcc = stat('Pixels right', '–'), sLoss = stat('Loss (lower is better)', '–');
 const stepBtn = button('Step', () => { stopTrain(); trainSteps(1); }, 'ghost');
 const trainBtn = button('▶ Train', () => (training ? stopTrain() : startTrain()));
-const resetBtn = button('Reset', () => resetNet(true), 'ghost');
+const resetBtn = button('Reset', () => { stopTrain(); resetNet(true); trainBtn.classList.add('beckon'); flash('Fresh random weights. Press ▶ Train', 1800); }, 'ghost');
 const hidSlider = slider({ label: 'Hidden neurons', min: 0, max: 24, step: 1, value: 0, format: v => (v ? String(v) : '0 (one neuron)'), oninput: v => setHidden(v) });
 const lrSlider = slider({ label: 'Learning rate', min: -3.5, max: 0.5, step: 0.05, value: Math.log10(lr), format: v => fmtLr(10 ** v), oninput: v => setLr(10 ** v) });
 const zoneEl = el('div', { class: 'zone', 'aria-live': 'polite' });
@@ -188,7 +188,7 @@ function checkMissions() {
   }
   if (zone.low >= ZONE_SECS && zone.high >= ZONE_SECS && !done(3)) { toast('Felt both: the crawl and the wobble.', 3000); T.complete(3); }
 }
-function startTrain() { training = true; trainBtn.textContent = '⏸ Pause'; trainBtn.classList.add('active'); }
+function startTrain() { trainBtn.classList.remove('beckon'); training = true; trainBtn.textContent = '⏸ Pause'; trainBtn.classList.add('active'); }
 function stopTrain() { training = false; trainBtn.textContent = '▶ Train'; trainBtn.classList.remove('active'); }
 function resetNet(newSeed) {
   if (newSeed) seed++;
@@ -201,6 +201,8 @@ function setHidden(v) {
   net = P.makeNet(v, seed + v, v && hidden ? net : null);
   hidden = v; best = 0; lossHist.length = 0; buildThumbs(); endTrace();
   ev = P.evaluate(net, data); afterTraining(); dirty = true;
+  unbeckon(hidSlider);
+  if (T.stage() === 1 && !training) { beckon(trainBtn); flash('Now press ▶ Train', 1600); }
 }
 function setLr(v) {
   lr = v; const z = lrZone();
@@ -319,7 +321,7 @@ function defaultPixel() { // a pixel the network gets most wrong
   picked = { k: bk, x: data.P[bk][0], y: data.P[bk][1] };
 }
 function startTrace() {
-  stopTrain(); if (!picked) defaultPixel();
+  stopTrain(); unbeckon(nextBtn); unbeckon(paint.parentElement); if (!picked) defaultPixel();
   tr = P.trace(net, picked.x, picked.y, data.Y[picked.k][0]); stage = 0; showStage(); dirty = true;
 }
 function nextStage() {
@@ -382,7 +384,7 @@ function drawDiagram() {
 
 /* ---------- Input ---------- */
 paint.addEventListener('pointerdown', e => {
-  if (T.stage() < 2) { flash(T.stage() < 1 ? 'Watch it train…' : 'Pixel tracing unlocks in mission 3', 1100); return; }
+  if (T.stage() < 2) { flash(T.stage() < 1 ? 'Press ▶ Train first' : 'Pixel tracing unlocks in mission 3', 1100); return; }
   const p = pointerPos(paint, e); pickPixel(p.x / PW * 2 - 1, p.y / PW * 2 - 1);
   flash('Pixel picked: tracing', 900);
   T.show(tracePanel);
@@ -405,6 +407,18 @@ const loop = new Loop(dt => {
 drawTarget(); buildThumbs(); setLr(lr); showStage();
 chart.push(ev.loss); afterTraining();
 loop.start();
-setTimeout(() => { if (!steps) { startTrain(); flash('One neuron, training…', 1400); } }, 500); // instant hook
+trainBtn.classList.add('beckon'); // no auto-start: the learner presses Train to begin mission 1
+setTimeout(() => { if (!steps && !training) flash('Press ▶ Train to start', 1800); }, 500);
 document.addEventListener('visibilitychange', () => { if (document.hidden) loop.stop(); else loop.start(); });
-window.__paint = { get ev() { return ev; }, get steps() { return steps; }, get hidden() { return hidden; }, get lr() { return lr; }, get zone() { return zone; }, get stage() { return stage; }, get wobble() { return sWobble.textContent; } };
+// Each later mission waits for the learner (owner rule): training pauses when it appears and the
+// control that starts it pulses.
+let arrived = false;
+T.onStage(st => {
+  if (st < 1 || st > 3) return;
+  stopTrain();
+  if (st === 1) { beckon(hidSlider); if (arrived) flash('Paused. Drag the Hidden neurons slider', 2600); }
+  if (st === 2) { beckon(nextBtn); beckon(paint.parentElement); if (arrived) flash('Paused. Tap a pixel to trace it', 2600); }
+  if (st === 3) { zone.low = zone.high = 0; zoneText(); beckon(resetBtn); if (arrived) flash('Paused. Press Reset to start fresh', 2600); }
+});
+arrived = true;
+window.__paint = { get ev() { return ev; }, get steps() { return steps; }, get hidden() { return hidden; }, get lr() { return lr; }, get zone() { return zone; }, get stage() { return stage; }, get training() { return training; }, get wobble() { return sWobble.textContent; } };

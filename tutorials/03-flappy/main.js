@@ -1,5 +1,5 @@
 // Level 3: Evolving Flappy Bird. Fifty copies of Level 2's network fly at once; a score alone (no backprop) improves them.
-import { tutorialPage, el, button, slider, toggle, seg, stat, makeCanvas, LineChart, Loop, toast } from '../../assets/js/arcade.js';
+import { tutorialPage, el, button, slider, toggle, seg, stat, makeCanvas, LineChart, Loop, toast, beckon } from '../../assets/js/arcade.js';
 import { rng } from '../../assets/js/nn.js';
 import * as F from './flappy.js';
 
@@ -13,10 +13,10 @@ const T = tutorialPage(3, {
   missions: [
     { concept: 'Evolutionary optimisation', title: 'Survival of the flappiest',
       html: '<p>Each bird’s brain starts with random weights. When the whole flock has crashed, the furthest flyers are copied, with small random changes called <b>mutations</b>, into the next generation.</p>',
-      try: `Watch the flock evolve until a bird clears ${GOAL_1} pipes. Speed ×5 makes it quicker.` },
+      try: `Press ▶ Evolve and watch the flock until a bird clears ${GOAL_1} pipes. Speed ×5 makes it quicker.` },
     { concept: 'Swarm optimisation', title: 'Follow the leader',
       html: '<p>A <b>swarm</b> works differently. Nobody is copied. Each bird drifts toward its own best settings and toward the best settings any bird has found: the ★ on the map.</p>',
-      try: `Switch on Swarm mode and get a bird past ${GOAL_1} pipes.` },
+      try: `Flip the Swarm mode switch on, then watch until a bird gets past ${GOAL_1} pipes.` },
     { concept: 'Optimisation as separate from learning', title: 'No teacher, just a score',
       html: '<p>These brains are Level 2’s network with backprop switched off. There are no right answers to copy, only a score. Trying settings and keeping the best still works.</p>',
       try: `Flip the Backpropagation switch under The leader’s brain, then breed a champion that clears ${GOAL_3} pipes.` },
@@ -41,7 +41,7 @@ const overlay = el('div', { class: 'overlay', 'aria-live': 'polite' });
 const sGen = stat('Generation', '1'), sAlive = stat('Alive', String(POP)), sPipes = stat('Pipes', '0'), sBest = stat('Best ever', '0');
 const goBtn = button('▶ Evolve', () => (running ? pause() : play()));
 const skipBtn = button('Next generation', () => { if (!running) play(); endGeneration(true); }, 'ghost');
-const resetBtn = button('Reset', () => resetRun('Fresh random birds'), 'ghost');
+const resetBtn = button('Reset', () => { pause(); resetRun(); hint('Fresh random birds. Press ▶ Evolve'); }, 'ghost');
 const speedSeg = seg(SPEEDS.map(s => `×${s}`), i => { speed = SPEEDS[i]; }, SPEEDS.indexOf(speed));
 speedSeg.setAttribute('aria-label', 'Simulation speed');
 const modeSwitch = toggle('Swarm mode', on => setMode(on));
@@ -167,15 +167,19 @@ function bpBounce() {
   // Start the climb to 30 from a visible point, so the learner watches the score alone do the work.
   if (bpTried && !done(2) && bestEver > 20) { bestEver = 15; climbArmed = false; sBest.set('15'); setTimeout(() => toast('Best reset to 15. Watch the score alone take it back to 30.', 3000), 3500); }
   toast('No right answers here, just a score. Backprop has nothing to compare against.', 3400);
+  if (T.stage() === 2 && !done(2) && !running) { clearTimeout(flashT); overlay.textContent = ''; play(); } // the flip starts mission 3's climb
   clearTimeout(bpT); bpT = setTimeout(() => {
     bpSwitch.checked = false;
   }, 700);
 }
 
 /* ---------- Play / pause ---------- */
-function play() { running = true; goBtn.textContent = '⏸ Pause'; goBtn.classList.add('active'); }
+function play() {
+  if (goBtn.classList.contains('beckon')) { goBtn.classList.remove('beckon'); if (gen === 1) flash('Generation 1: random brains', 1400); else overlay.textContent = ''; }
+  running = true; goBtn.textContent = '⏸ Pause'; goBtn.classList.add('active'); }
 function pause() { running = false; goBtn.textContent = '▶ Evolve'; goBtn.classList.remove('active'); }
 let flashT;
+function hint(msg) { clearTimeout(flashT); overlay.textContent = msg; goBtn.classList.add('beckon'); } // stays until ▶ Evolve is pressed
 function flash(msg, ms = 1000) { overlay.textContent = msg; clearTimeout(flashT); flashT = setTimeout(() => { overlay.textContent = ''; }, ms); }
 
 /* ---------- Drawing: world ---------- */
@@ -331,6 +335,16 @@ const loop = new Loop(dt => {
 /* ---------- Go ---------- */
 runSeed = 0; resetRun();
 loop.start();
-setTimeout(() => { if (gen === 1 && !running) { play(); flash('Generation 1: random brains', 1400); } }, 400); // instant hook
+hint('Press ▶ Evolve to start'); // nothing flies until the learner presses ▶ Evolve
 document.addEventListener('visibilitychange', () => { if (document.hidden) loop.stop(); else loop.start(); });
-window.__flappy = { get gen() { return gen; }, get best() { return bestEver; }, get swarm() { return swarmMode; }, get alive() { return game.alive; }, get race() { return race; }, setSpeed(s) { speed = s; } };
+// Each later mission waits for the learner (owner rule): the flock pauses when it appears and the
+// switch that starts it pulses. Mission 2 resumes when Swarm mode is switched on, mission 3 when the
+// Backpropagation switch is flipped.
+let arrived = false;
+function waitFor(ctrl, msg) { pause(); beckon(ctrl); if (arrived) { clearTimeout(flashT); overlay.textContent = msg; } }
+T.onStage(st => {
+  if (st === 1) waitFor(modeSwitch, 'Paused. Switch on Swarm mode');
+  if (st === 2 && !done(2)) waitFor(bpSwitch, 'Paused. Flip the Backpropagation switch');
+});
+arrived = true;
+window.__flappy = { get gen() { return gen; }, get best() { return bestEver; }, get swarm() { return swarmMode; }, get alive() { return game.alive; }, get running() { return running; }, get race() { return race; }, setSpeed(s) { speed = s; } };

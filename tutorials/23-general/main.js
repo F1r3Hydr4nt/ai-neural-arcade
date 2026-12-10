@@ -2,7 +2,7 @@
 // (1) the doodle network is shown photographs and the Pong neuron is plugged into Snake: both fail;
 // (2) a grid of models × tasks is nearly blank, and general AI = one system filling a whole row;
 // (3) a human-level line per task, and superintelligence = one system above it in every column.
-import { tutorialPage, el, button, stat, seg, toggle, makeCanvas, Loop, toast } from '../../assets/js/arcade.js';
+import { tutorialPage, el, button, stat, seg, toggle, makeCanvas, Loop, toast, beckon, unbeckon } from '../../assets/js/arcade.js';
 import { drawDoodle, CATEGORIES, EMOJI } from '../../assets/js/doodles.js';
 import * as R from '../04-doodles/recog.js';
 import * as S from '../08-snake-rl/snake.js';
@@ -23,13 +23,13 @@ const T = tutorialPage(23, {
   missions: [
     { concept: 'Narrow AI', title: 'Out of its depth',
       html: '<p>Narrow AI is good at one task and lost outside it. The doodle network has only seen white lines on black, and the Pong neuron only knows “up” or “down”.</p>',
-      try: 'Tap 3 photos, and let the Pong neuron finish 3 Snake games.' },
+      try: 'Press ▶ Play and let the Pong neuron finish 3 Snake games. Then tap 3 photos.' },
     { concept: 'AGI', title: 'Fill a whole row',
       html: '<p>Each row is one model, each column a task. Artificial general intelligence (AGI) means one system that can do the whole row, the way you can.</p>',
-      try: 'In the grid, tap 3 model names to test them on every task.' },
+      try: 'Tap 3 model names in the grid, like 🏓 Pong, to test each one on every task.' },
     { concept: 'Superintelligence', title: 'Above the line, everywhere',
       html: '<p>The dashed line in each column is roughly human level. Superintelligence means one system above that line in every single column.</p>',
-      try: 'Switch the grid to How well?, then turn on Glue all 11 models into one.' },
+      try: 'Tap How well? above the grid, then turn on 🧩 Glue all 11 models into one.' },
   ],
 });
 const done = i => T.missions[i].classList.contains('done');
@@ -49,8 +49,12 @@ const boardOv = el('div', { class: 'overlay', 'aria-live': 'polite' });
 const sGames = stat('Games', '0'), sFood = stat('Food, total', '0'), sMoves = stat('Moves/game', '–');
 const arrow = el('span', { class: 'arrow', 'aria-hidden': 'true' }, '↑'), sayTxt = el('span', {}, 'The neuron says: up');
 const wireOffset = el('b', {}, '–');
-const pongCap = el('p', { class: 'cap', 'aria-live': 'polite' }, 'In Pong this neuron returns 45% of balls, as well as the perfect player it copied. Now it steers a snake…');
-const pauseBtn = button('⏸ Pause', () => { snakeOn = !snakeOn; pauseBtn.textContent = snakeOn ? '⏸ Pause' : '▶ Play'; }, 'ghost');
+const pongCap = el('p', { class: 'cap', 'aria-live': 'polite' }, 'In Pong this neuron returns 45% of balls, as well as the perfect player it copied. Press ▶ Play to let it steer a snake.');
+const pauseBtn = button('▶ Play', () => {
+  snakeOn = !snakeOn; pauseBtn.textContent = snakeOn ? '⏸ Pause' : '▶ Play';
+  if (!snakeStarted) { snakeStarted = true; pauseBtn.classList.remove('beckon'); boardOv.textContent = ''; pongCap.textContent = 'In Pong this neuron returns 45% of balls, as well as the perfect player it copied. Now it steers a snake…'; }
+}, 'ghost');
+pauseBtn.classList.add('beckon'); // nothing plays until the learner presses ▶ Play
 const fastBtn = button('⏩ Faster', () => { fast = !fast; fastBtn.classList.toggle('active', fast); fastBtn.setAttribute('aria-pressed', String(fast)); }, 'ghost');
 fastBtn.setAttribute('aria-pressed', 'false');
 T.main.append(el('section', { class: 'panel' },
@@ -67,7 +71,7 @@ T.main.append(el('section', { class: 'panel' },
         el('div', { class: 'wire dead', role: 'listitem' }, el('span', {}, 'Nothing'), el('span', {}, '→'), el('span', {}, 'turn ', el('b', {}, 'left / right')))),
       pongCap, el('div', { class: 'controls' }, pauseBtn, fastBtn)))));
 
-let snakeOn = true, fast = false, sg = null, sT = 0, sWait = 0, games = 0, foodAll = 0, movesAll = 0, curMoves = 0, seed = 1;
+let snakeOn = false, snakeStarted = false, fast = false, sg = null, sT = 0, sWait = 0, games = 0, foodAll = 0, movesAll = 0, curMoves = 0, seed = 1;
 function newSnake() { sg = S.makeGame(1, 100 + seed++); curMoves = 0; sWait = 0; boardOv.textContent = ''; }
 function stepSnake(dt) {
   if (!snakeOn) return;
@@ -87,6 +91,9 @@ function stepSnake(dt) {
       checkMission1();
     }
   }
+  paintSay();
+}
+function paintSay() {
   const down = G.pongWantsDown(pw, sg);
   arrow.textContent = down ? '↓' : '↑'; sayTxt.textContent = `The neuron says: ${down ? 'down' : 'up'}`;
   const h = sg.snakes[0].body[0], f = sg.food || h;
@@ -118,7 +125,7 @@ function drawBoard() {
     g.fill();
   }
 }
-newSnake();
+newSnake(); paintSay(); boardOv.textContent = 'Press ▶ Play to start';
 
 /* =====================================================================
    Panel 2: the doodle network looks at photographs
@@ -216,12 +223,12 @@ function checkMission1() {
    Panel 3: the grid of models × tasks
    ===================================================================== */
 const TK = G.TASKS, MD = G.MODELS;
-const tested = new Set(); let youTested = false, howMode = false, gluedOn = false, selRow = null, selCol = null;
+const tested = new Set(); let nameBeckon = false, youTested = false, howMode = false, gluedOn = false, selRow = null, selCol = null;
 const mtx = el('div', { class: 'mtx', role: 'table', 'aria-label': 'Models against tasks' });
 const detail = el('p', { class: 'detail', 'aria-live': 'polite' }, 'Tap a model’s name to test it on all eight tasks. Tap a task icon (or its column) to read what it measures.');
-const modeSeg = T.gate(2, seg(['Can it?', 'How well?'], i => { howMode = i === 1; render(); explainMode(); checkMission3(); }, 0));
+const modeSeg = T.gate(2, seg(['Can it?', 'How well?'], i => { howMode = i === 1; render(); explainMode(); checkMission3(); if (howMode && !gluedOn && !done(2)) beckon(glueTg); }, 0));
 modeSeg.setAttribute('aria-label', 'Grid view');
-const glueTg = T.gate(2, toggle('🧩 Glue all 11 models into one', v => { gluedOn = v; render(); explainGlue(); checkMission3(); }));
+const glueTg = T.gate(2, toggle('🧩 Glue all 11 models into one', v => { gluedOn = v; unbeckon(glueTg); render(); explainGlue(); checkMission3(); }));
 const testAllBtn = button('Test every model', () => { MD.forEach((_, r) => testRow(r, true)); }, 'ghost small');
 const keyRow = el('div', { class: 'keyrow' });
 T.main.append(T.gate(1, el('section', { class: 'panel' },
@@ -279,7 +286,7 @@ function render() {
     const known = tested.has(r) || howMode;
     const cs = rowCells(m.can, known);
     cellsOf[r] = cs;
-    kids.push(rowName(`${m.icon} ${m.short}`, `L${m.n}`, () => testRow(r), tested.has(r) ? 'tested' : '', selRow === r), ...cs, countCell(m.can, known));
+    kids.push(rowName(`${m.icon} ${m.short}`, `L${m.n}`, () => testRow(r), tested.has(r) ? 'tested' : nameBeckon && r === 0 && !tested.size ? 'beckon' : '', selRow === r), ...cs, countCell(m.can, known));
   });
   kids.push(el('div', { class: 'sep', 'aria-hidden': 'true' }));
   if (gluedOn) {
@@ -355,6 +362,11 @@ function checkMission3() {
   if (howMode && gluedOn) { toast('Even glued together: above people in 5 of 8. Superintelligence needs all of them, in one system.', 4200); T.complete(2); }
 }
 render();
+// Missions 2 and 3 start with the learner's tap: a model name pulses, then the How well? switch.
+T.onStage(st => {
+  if (st === 1 && !tested.size) { nameBeckon = true; render(); detail.innerHTML = 'Tap a model’s name, like 🏓 Pong, to test it on all eight tasks.'; }
+  if (st === 2 && !howMode) { beckon(modeSeg); detail.innerHTML = 'Tap <b>How well?</b> above the grid to compare each model with people.'; }
+});
 
 /* ---------- loop ---------- */
 const loop = new Loop(dt => { stepSnake(dt); drawBoard(); });

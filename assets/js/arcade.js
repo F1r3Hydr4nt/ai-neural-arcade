@@ -1,6 +1,9 @@
 // AI: Neural Arcade — shared UI toolkit for every page.
 // Import with: import { ... } from '../../assets/js/arcade.js';
 import { TUTORIALS, PARTS, byN, IO } from './series.js';
+import { play, soundToggle, installSfx } from './sfx.js';
+export { play as sfx, soundToggle } from './sfx.js';
+installSfx(); // button clicks, slider releases and switch flips make a sound on every page (one global on/off)
 
 /* ---------- Paths ---------- */
 // Root of the site, worked out from this module's URL so pages work under /ai-neural-arcade/ on Pages and locally.
@@ -37,16 +40,23 @@ export function markMission(n, i) {
   const tut = byN(n); if (tut && t.missions.length >= tut.concepts.length) t.complete = true;
   p[n] = t; saveProgress(p); return t;
 }
+// Share of all missions in the series that are done, 0..1 (same saved progress as the landing page).
+export function seriesProgress(p = loadProgress()) {
+  let done = 0, total = 0;
+  for (const t of TUTORIALS) { const k = t.concepts.length; total += k; done += Math.min(k, p[t.n]?.missions?.length || 0); }
+  return total ? done / total : 0;
+}
 export function resetProgress() { saveProgress({}); }
 export function resetLevel(n) { const p = loadProgress(); delete p[n]; saveProgress(p); }
 
 // A button that needs two taps (the first arms it), so progress is never wiped by accident.
 export function confirmButton(label, armedLabel, action, cls = 'ghost small') {
   let t; const b = button(label, () => {
-    if (b.dataset.armed) { clearTimeout(t); delete b.dataset.armed; b.textContent = label; action(); return; }
-    b.dataset.armed = '1'; b.textContent = armedLabel; b.classList.add('armed');
-    t = setTimeout(() => { delete b.dataset.armed; b.textContent = label; b.classList.remove('armed'); }, 4000);
+    if (b.dataset.armed) { clearTimeout(t); delete b.dataset.armed; b.textContent = label; b.classList.remove('armed'); b.dataset.sfx = 'armed'; action(); return; }
+    b.dataset.armed = '1'; b.textContent = armedLabel; b.classList.add('armed'); b.dataset.sfx = 'reset';
+    t = setTimeout(() => { delete b.dataset.armed; b.textContent = label; b.classList.remove('armed'); b.dataset.sfx = 'armed'; }, 4000);
   }, cls);
+  b.dataset.sfx = 'armed';
   return b;
 }
 
@@ -56,10 +66,24 @@ export function topbar({ crumb = '' } = {}) {
     el('a', { class: 'brand', href: url('') }, el('span', { class: 'brand-dot', 'aria-hidden': 'true' }), el('span', { class: 'brand-name' }, 'Neural Arcade')),
     crumb ? el('span', { class: 'crumb' }, crumb) : null,
     el('span', { class: 'spacer' }),
-    el('nav', {}, el('a', { class: 'btn small ghost', href: url('hub.html') }, 'All levels')));
+    el('nav', {}, el('a', { class: 'btn small ghost', href: url('hub.html') }, 'All levels'), soundToggle()));
   document.body.prepend(bar);
   return bar;
 }
+
+/* ---------- Beckon ---------- */
+// beckon(el) makes a control pulse gently until the learner first touches it (or until unbeckon(el)).
+// Use it on the control that starts the current mission. Works on buttons, sliders, switches and seg controls.
+export function beckon(e) {
+  if (!e) return e;
+  e.classList.add('beckon');
+  if (!e._beckonOff) {
+    e._beckonOff = () => e.classList.remove('beckon');
+    ['pointerdown', 'keydown', 'change'].forEach(t => e.addEventListener(t, e._beckonOff));
+  }
+  return e;
+}
+export const unbeckon = e => { e?.classList.remove('beckon'); return e; };
 
 /* ---------- Toast ---------- */
 let toastEl, toastT;
@@ -194,7 +218,8 @@ export class Loop {
 // T.onStage(fn) calls fn(stage) now and whenever the stage changes. stage = index of the current
 //   mission (missions.length once all are done).
 // T.stage() returns the current stage. T.show(el) scrolls an element into view (e.g. back to the game).
-// complete(i) for a mission not reached yet is remembered and applied as soon as it is reached.
+// complete(i) for a mission not reached yet is ignored: every mission must be done after it appears,
+//   so the learner always takes the step that starts it (owner rule).
 export function tutorialPage(n, { missions = [], intro = '', setup = null } = {}) {
   const t = byN(n), part = PARTS[t.part - 1];
   document.title = `${t.n}. ${t.title} · AI: Neural Arcade`;
@@ -214,12 +239,15 @@ export function tutorialPage(n, { missions = [], intro = '', setup = null } = {}
 
   const main = el('div', { class: 'lab-main' });
   // Optional "How this level works" card: setup = { why, steps: [[title, text], …], note } (HTML strings).
-  if (setup) main.append(el('section', { class: 'panel setup-card' },
-    el('h3', {}, setup.title || 'How this level works'),
+  // A collapsible card, open on every visit; the learner can fold it away.
+  if (setup) main.append(el('details', { class: 'panel setup-card', open: '' },
+    el('summary', {}, el('h3', {}, setup.title || 'How this level works'), el('span', { class: 'setup-toggle', 'aria-hidden': 'true' })),
     setup.why ? el('p', { class: 'setup-why', html: setup.why }) : null,
     setup.steps ? el('ol', { class: 'setup-steps' }, setup.steps.map(([h, t]) => el('li', {}, el('b', {}, h), el('span', { html: ' ' + t })))) : null,
     setup.note ? el('p', { class: 'note', html: setup.note, style: { margin: '10px 0 0' } }) : null));
   const meterFill = el('span'), meterText = el('span', { class: 'mono' });
+  const seriesFill = el('span'), seriesText = el('span', { class: 'series-pct' });
+  const paintSeries = () => { const v = Math.round(100 * seriesProgress()); seriesFill.style.width = `${v}%`; seriesFill.parentElement?.setAttribute('aria-valuenow', String(v)); seriesText.textContent = `Series ${v}% complete`; };
   const side = el('aside', { class: 'lab-side' },
     el('div', { class: 'mission-head' }, el('h2', {}, 'Missions'), meterText),
     el('div', { class: 'bar', role: 'progressbar', 'aria-label': 'Missions complete' }, meterFill),
@@ -227,7 +255,10 @@ export function tutorialPage(n, { missions = [], intro = '', setup = null } = {}
   const paintMeter = () => { const d = missionEls.filter(m => m.classList.contains('done')).length; meterText.textContent = `${d}/${missionEls.length}`; meterFill.style.width = `${100 * d / Math.max(1, missionEls.length)}%`; };
   const wrap = el('main', { class: 'tut-wrap' },
     el('section', { class: 'tut-hero' },
-      el('div', { class: 'eyebrow' }, `Level ${t.n} · Part ${part.n}: ${part.scope}`),
+      el('div', { class: 'eyebrow' }, `Part ${part.n}: ${part.scope} · Level ${t.n}`),
+      el('div', { class: 'series-meter' },
+        el('div', { class: 'bar thin', role: 'progressbar', 'aria-label': 'Series complete', 'aria-valuemin': '0', 'aria-valuemax': '100' }, seriesFill),
+        seriesText),
       el('h1', {}, `${t.icon} ${t.title}`),
       el('p', { class: 'lead' }, intro || t.tagline),
       el('div', { class: 'hero-row' }, ioChip(t),
@@ -249,7 +280,7 @@ export function tutorialPage(n, { missions = [], intro = '', setup = null } = {}
   function inView(e) { const r = e.getBoundingClientRect(); return r.top >= 60 && r.bottom <= innerHeight - 70; }
   function pulse(e) { e.classList.remove('just-revealed'); void e.offsetWidth; e.classList.add('just-revealed'); }
 
-  let stage = -1; const gates = [], stageFns = [], pending = new Set();
+  let stage = -1; const gates = [], stageFns = [];
   const ADVANCE_DELAY = 4000; let advanceT;
   const firstOpen = () => { const k = missionEls.findIndex(m => !m.classList.contains('done')); return k < 0 ? missions.length : k; };
 
@@ -268,9 +299,8 @@ export function tutorialPage(n, { missions = [], intro = '', setup = null } = {}
     if (!initial) {
       if (revealed.length) { setTimeout(() => { if (!inView(revealed[0])) show(revealed[0], 'center'); }, 450); toast('✨ New controls unlocked'); }
       else if (s < missions.length && window.matchMedia('(min-width: 1080px)').matches) missionEls[s].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-      if (s < missions.length) pulse(missionEls[s]);
+      if (s < missions.length) { pulse(missionEls[s]); play('appear'); }
     }
-    if (pending.has(s)) { pending.delete(s); setTimeout(() => complete(s), 900); }
   }
   function gate(i, ...els) {
     els = els.flat().filter(Boolean);
@@ -281,16 +311,16 @@ export function tutorialPage(n, { missions = [], intro = '', setup = null } = {}
   function onStage(fn) { stageFns.push(fn); if (stage >= 0) fn(stage); }
   function complete(i) {
     const m = missionEls[i]; if (!m || m.classList.contains('done')) return;
-    if (i > stage) { pending.add(i); return; }
-    m.classList.add('done'); const st = markMission(n, i); paintMeter();
+    if (i > stage) return; // not reached yet: it must be done after it appears
+    m.classList.add('done'); const st = markMission(n, i); paintMeter(); paintSeries();
     m.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.03)' }, { transform: 'scale(1)' }], { duration: 400, easing: 'ease-out' });
-    if (st.complete) { toast(`🏆 Level ${n} complete! On to the next one.`, 3500); confetti(); }
-    else toast(`✓ Mission done: ${missions[i].concept}`);
+    if (st.complete) { toast(`🏆 Level ${n} complete! On to the next one.`, 3500); confetti(); play('level'); }
+    else { toast(`✓ Mission done: ${missions[i].concept}`); play('complete'); }
     // Hold for a few seconds so the learner can see the finished state before the next mission
     // reveals new controls and scrolls the page.
     clearTimeout(advanceT); advanceT = setTimeout(() => applyStage(false), ADVANCE_DELAY);
   }
-  paintMeter();
+  paintMeter(); paintSeries();
   applyStage(true);
   return { tut: t, part, main, side, wrap, complete, gate, onStage, show, stage: () => stage, focus: () => {}, missions: missionEls };
 }

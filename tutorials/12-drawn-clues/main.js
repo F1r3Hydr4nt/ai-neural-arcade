@@ -1,6 +1,6 @@
 // Level 12: Drawn clues. Level 4's doodle recogniser reads sketched evidence; each reading becomes a fact
 // for Level 9's rule engine. A misread sketch flows through the rules into a confident, wrong verdict.
-import { tutorialPage, el, button, toggle, seg, stat, makeCanvas, toast } from '../../assets/js/arcade.js';
+import { tutorialPage, el, button, toggle, seg, stat, makeCanvas, toast, beckon, unbeckon } from '../../assets/js/arcade.js';
 import { drawDoodle, drawingPad } from '../../assets/js/doodles.js';
 import * as C from './clues.js';
 
@@ -22,7 +22,7 @@ const T = tutorialPage(12, {
   missions: [
     { concept: 'Neuro-symbolic systems', title: 'From scribble to fact',
       html: '<p>The network is good at pictures but cannot reason. The rules reason but cannot see. Here the network turns a sketch into a word, and that word becomes a fact the rules can use.</p>',
-      try: 'Pick a clue, draw it on the pad, and get the case solved from your sketch.' },
+      try: 'Draw on the ✏️ Draw a clue pad (pick a Clue first if you like), and get the case solved from your sketch.' },
     { concept: 'Error propagation', title: 'One smudge, wrong pet',
       html: '<p>The rules treat every fact as 100% true. If the network misreads one sketch, every step built on it inherits the mistake, and the verdict comes out confident and wrong.</p>',
       try: 'Tap 🌀 Smudged sketch, or draw a sloppy clue, until the wrong pet is blamed.' },
@@ -228,6 +228,7 @@ function paintCase() {
     verdict.innerHTML = `Case closed: the <b>${E[thief]} ${thief}</b> stole the sausages.` +
       (wrong ? ` <span class="wr">✗ Wrong pet!</span> The sketches really showed the ${E[real]} ${real} did it.` : real === thief ? ' ✓ That matches what the sketches really show.' : '');
     verdict.className = 'verdict ' + (wrong ? 'wrong' : 'good');
+    if (!wrong && T.stage() === 1 && !done(1)) verdict.innerHTML += ' Now tap <b>🌀 Smudged sketch</b> below.';
   } else if (cs.status === 'contradiction') {
     const [a, b] = cs.contradiction;
     verdict.innerHTML = `The rules hit a contradiction: <b>${L.factText(a)}</b> clashes with <b>${L.factText(b)}</b> The clues can’t all be true.`;
@@ -294,7 +295,14 @@ witnessAll();
 buildMeant();
 solve('all');
 paintPad();
-T.onStage(s => { if (s === 1) checkMissions(null); }); // a misread left over from mission 1 counts right away
+beckon(pad.canvas);   // mission 1 starts with the learner's first stroke
+// Mission 2 starts with the learner's own press: a wrong verdict left over from mission 1 is put back first.
+T.onStage(s => {
+  if (s !== 1) return;
+  unbeckon(pad.canvas);
+  if (C.SLOTS.some(q => misread(q.id))) { witnessAll(); pad.clear(); padHasInk = false; solve('all'); paintPad(); }
+  beckon(smudgeBtn); paintCase();
+});
 
 window.__drawn = {
   get S() { return S; }, get status() { return result.cs.status; }, get thief() { return result.thief; }, get truth() { return truth.thief; },

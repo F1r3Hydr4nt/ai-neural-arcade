@@ -1,6 +1,6 @@
 // Level 6: Doodles with 100 labels. A classifier trained on 100 labelled doodles, with and without
 // features borrowed from an encoder that studied the 6,000 doodles without labels; then a label-cost curve.
-import { tutorialPage, el, button, slider, stat, toggle, makeCanvas, LineChart, Loop, toast } from '../../assets/js/arcade.js';
+import { tutorialPage, el, button, slider, stat, toggle, makeCanvas, LineChart, Loop, toast, beckon } from '../../assets/js/arcade.js';
 import { loadDoodles, CATEGORIES, EMOJI, drawDoodle } from '../../assets/js/doodles.js';
 import { rng, argmax } from '../../assets/js/nn.js';
 import { pool } from '../04-doodles/recog.js';
@@ -26,10 +26,10 @@ const T = tutorialPage(6, {
   missions: [
     { concept: 'Semi-supervised learning', title: 'Borrow from the pile',
       html: '<p><b>Semi-supervised learning</b> uses both piles: a few labelled doodles and many unlabelled ones.</p><p>An encoder learned useful features from the 5,900 unlabelled doodles. The classifier borrows them and trains on the 100 labels.</p>',
-      try: 'Let “Labels alone” finish training, then flip the “Borrow features…” switch and let it train again.' },
+      try: 'Press ▶ Train and let “Labels alone” finish, then flip the “Borrow features…” switch and let it train again.' },
     { concept: 'Label cost', title: 'What labels cost',
       html: '<p>Each label costs a person about 5 seconds. The <b>label cost</b> curve shows how much accuracy each extra hour of labelling buys, with and without borrowed features.</p>',
-      try: 'In What labels cost, drag the Labels slider to 4 sizes, from 100 or fewer up to 2,000 or more.' },
+      try: 'Drag the Labels slider in What labels cost to 4 sizes, from 100 or fewer up to 2,000 or more.' },
   ],
 });
 
@@ -66,7 +66,7 @@ const pipe = el('div', { class: 'pipe', 'aria-hidden': 'true' });
 const sPass = stat('Passes', '0'), sTrain = stat('Train acc', '–'), sTest = stat('Test acc', '–');
 const trainBtn = button('▶ Train', () => (training ? stopTrain() : startTrain()));
 const stepBtn = button('Step', () => { stopTrain(); if (run.epoch >= run.epochs) newRun(false); S.trainSome(run, Infinity); afterEpoch(); }, 'ghost');
-const resetBtn = button('Reset', () => { stopTrain(); newRun(false); }, 'ghost');
+const resetBtn = button('Reset', () => { stopTrain(); newRun(false); trainBtn.classList.add('beckon'); drawPreds(); }, 'ghost');
 [trainBtn, stepBtn, resetBtn].forEach(b => { b.disabled = true; });
 const barA = compBar('Labels alone', SKY), barB = compBar('+ borrowed features', accent);
 const chartBox = el('div');
@@ -140,6 +140,7 @@ function afterEpoch() {
     if (best[i] == null || acc > best[i]) best[i] = acc;
     (i ? barB : barA).set(best[i]);
     if (i === 0 && !borrow) toast(done(0) ? `Labels alone: ${pct1(acc)}.` : `Labels alone: ${pct1(acc)}. Now flip “Borrow features”!`, 3200);
+    if (i === 0 && !done(0) && !finished[1]) beckon(borrowT);
     checkM1();
   }
   paintRun(); drawPreds();
@@ -174,9 +175,9 @@ function drawPreds() {
     g.fillStyle = ok ? '#5EE6C9' : '#FF6F91'; g.font = '800 13px "Nunito Sans", sans-serif';
     g.fillText(ok ? '✓' : '✗', x + s / 2, s + 34);
   });
-  predNote.textContent = run.epoch === 0 ? 'Untrained: the guesses are random.' : `${right} of ${n} right on this row.`;
+  predNote.textContent = run.epoch === 0 ? (training ? 'Untrained: the guesses are random.' : 'Untrained: the guesses are random. Press ▶ Train to start.') : `${right} of ${n} right on this row.`;
 }
-function startTrain() { if (!D || (borrow && !featReady)) return; if (run.epoch >= run.epochs) newRun(false); training = true; trainBtn.textContent = '⏸ Pause'; trainBtn.classList.add('active'); }
+function startTrain() { if (!D || (borrow && !featReady)) return; trainBtn.classList.remove('beckon'); if (run.epoch >= run.epochs) newRun(false); training = true; trainBtn.textContent = '⏸ Pause'; trainBtn.classList.add('active'); }
 function stopTrain() { training = false; trainBtn.textContent = '▶ Train'; trainBtn.classList.remove('active'); }
 
 /* =====================================================================
@@ -209,7 +210,7 @@ function drawWobbles() {
 const CW = 372, CH = 230;
 const costCv = makeCanvas(CW, CH, { role: 'img', 'aria-label': 'Accuracy on 1,200 new doodles against the number of labels, on a log scale. Blue: labels alone. Accent colour: with borrowed features.' });
 const costIdx = S.LABEL_STEPS.indexOf(N0);
-const labSlider = slider({ label: 'Labels', min: 0, max: S.LABEL_STEPS.length - 1, step: 1, value: costIdx, format: i => `${S.LABEL_STEPS[i].toLocaleString('en')} · ≈ ${S.effort(S.LABEL_STEPS[i])}`, oninput: i => requestMeasure(S.LABEL_STEPS[i]) });
+const labSlider = slider({ label: 'Labels', min: 0, max: S.LABEL_STEPS.length - 1, step: 1, value: costIdx, format: i => `${S.LABEL_STEPS[i].toLocaleString('en')} · ≈ ${S.effort(S.LABEL_STEPS[i])}`, oninput: i => { if (!measured.has(N0) && job?.n !== N0 && !queue.includes(N0)) queue.push(N0); requestMeasure(S.LABEL_STEPS[i]); } });
 labSlider.input.disabled = true;
 const sCostA = stat('Alone', '–'), sCostB = stat('Borrowed', '–'), sEffort = stat('Time', S.effort(N0));
 const costNote = el('p', { class: 'map-note', 'aria-live': 'polite' }, 'Each dot trains two fresh classifiers on that many labels.');
@@ -291,9 +292,10 @@ function paintCost() {
     ns.forEach(n => { const x = px(n), y = py(measured.get(n)[i]); g.fillStyle = col; g.beginPath(); if (i) g.arc(x, y, 4.5, 0, 7); else g.rect(x - 4, y - 4, 8, 8); g.fill(); });
   });
   if (job || queue.length) { g.fillStyle = 'rgba(246,241,231,.8)'; g.textAlign = 'left'; g.textBaseline = 'top'; g.font = '700 12px "Nunito Sans", sans-serif'; g.fillText(`Training on ${(job?.n ?? queue[0]).toLocaleString('en')} labels…`, pad.l + 6, pad.t + 4); }
-  const m = measured.get(cur);
-  sCostA.set(m ? pct(m[0]) : '…'); sCostB.set(m ? pct(m[1]) : '…');
-  costNote.textContent = !featReady ? 'Loading…' : m ? `${cur.toLocaleString('en')} labels ≈ ${S.effort(cur)} of naming doodles. Borrowed features add ${Math.round((m[1] - m[0]) * 100)} points.` : `Training two fresh classifiers on ${cur.toLocaleString('en')} labels…`;
+  const m = measured.get(cur), idle = !measured.size && !job && !queue.length;
+  if (idle && featReady) { g.fillStyle = 'rgba(246,241,231,.8)'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 14px "Nunito Sans", sans-serif'; g.fillText('Drag the Labels slider to start', pad.l + W / 2, pad.t + H / 2); }
+  sCostA.set(m ? pct(m[0]) : idle ? '–' : '…'); sCostB.set(m ? pct(m[1]) : idle ? '–' : '…');
+  costNote.textContent = !featReady ? 'Loading…' : idle ? 'Drag the Labels slider to start. Each size trains two fresh classifiers on that many labels.' : m ? `${cur.toLocaleString('en')} labels ≈ ${S.effort(cur)} of naming doodles. Borrowed features add ${Math.round((m[1] - m[0]) * 100)} points.` : `Training two fresh classifiers on ${cur.toLocaleString('en')} labels…`;
 }
 
 /* ---------- Loop ---------- */
@@ -318,7 +320,7 @@ function featChunk(deadline) {
     const st = S.standardiser(H, D.train); F = H.map(st); H = null; featReady = true;
     borrowT.input.disabled = false; labSlider.input.disabled = false;
     featNote.textContent = 'Ready: 128 features per doodle, learned without labels.';
-    requestMeasure(N0);
+    paintCost(); // the cost curve waits for the learner to drag the Labels slider
   }
 }
 
@@ -334,10 +336,12 @@ loadDoodles().then(d => {
   galOverlay.replaceChildren();
   [trainBtn, stepBtn, resetBtn].forEach(b => { b.disabled = false; });
   drawGallery(); drawWobbles();
-  newRun(true); // instant hook: the labels-alone classifier starts training right away
+  newRun(false); trainBtn.classList.add('beckon'); drawPreds(); // nothing trains until ▶ Train is pressed
   encP.then(j => { encoder = S.loadEncoder(j); }).catch(e => { featNote.textContent = 'Could not load the encoder. Please reload.'; console.warn(e); });
 }).catch(e => { galOverlay.replaceChildren('Could not load the doodles. Please reload.'); console.warn(e); });
 
+// Mission 2 waits for the learner (owner rule): nothing measures until the Labels slider moves, and it pulses.
+T.onStage(st => { if (st === 1) { stopTrain(); beckon(labSlider); } });
 window.__fewlabels = {
   get ready() { return !!D && featReady; }, get best() { return best.slice(); }, get finished() { return finished.slice(); },
   get measured() { return Object.fromEntries(measured); }, get training() { return training; },

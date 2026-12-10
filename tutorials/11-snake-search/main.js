@@ -2,7 +2,7 @@
 // draws them on the board as a branching tree, and takes the first move of the best one.
 // A depth slider trades foresight for thinking time, traps show why foresight matters,
 // and a race pits the planner against Level 8's learned snake.
-import { tutorialPage, el, button, slider, stat, seg, makeCanvas, LineChart, Loop, toast } from '../../assets/js/arcade.js';
+import { tutorialPage, el, button, slider, stat, seg, makeCanvas, LineChart, Loop, toast, beckon as pulse, unbeckon as unpulse } from '../../assets/js/arcade.js';
 import * as S from '../08-snake-rl/snake.js';
 import { plan, outcome } from './plan.js';
 
@@ -40,7 +40,7 @@ const T = tutorialPage(11, {
       try: 'Tap a trap (🪤 1, 2 or 3). Set Look ahead to 1 or 2 and watch it crash, then raise Look ahead until it escapes.' },
     { concept: 'Planning versus learning', title: 'The big race',
       html: '<p>The planner needs no training but thinks before every move. Level 8’s learned snake must practise first, then answers instantly from its habit table.</p>',
-      try: 'Press “Race!” while the learned snake is untrained. Then press “Train learned snake +300” and race again.' },
+      try: 'Press 🏁 Race! while the learned snake is untrained. Then press 🧠 Train learned snake +300 and race again.' },
   ],
 });
 
@@ -133,11 +133,15 @@ const overlay = el('div', { class: 'overlay', 'aria-live': 'polite' });
 const sFood = stat('Food', '0'), sBest = stat('Best', '0'), sPos = stat('Paths', '–'), sTime = stat('Think time', '–');
 sPos.title = 'Moves the planner imagined before this move (every branch of the tree).';
 sTime.title = 'Real time this device took to search before this move.';
-let playing = true, speed = 0, depth = 3, game, pending, edges = [], acc = 0, pauseT = 0, steps = 0, games = 0, best = 0, seed = 1;
+let playing = false, speed = 0, depth = 3, game, pending, edges = [], acc = 0, pauseT = 0, steps = 0, games = 0, best = 0, seed = 1;
 let trap = -1, trapMoves = 0, trapLog = TRAPS.map(() => ({ crash: false, escape: false })), thinkMs = 0;
-const playBtn = button('⏸ Pause', () => (playing ? stop() : play()));
-const stepBtn = button('Step', () => { stop(); stepOnce(true); }, 'ghost');
-const newBtn = button('New game', () => { trap = -1; trapSeg.set(-1); newGame(); toast('Fresh board. Same planner, no training needed.'); }, 'ghost');
+const playBtn = button('▶ Play', () => (playing ? stop() : play()));
+const stepBtn = button('Step', () => { stop(); unbeckon(); stepOnce(true); }, 'ghost');
+const newBtn = button('New game', () => { stop(); trap = -1; trapSeg.set(-1); newGame(); beckon(); toast('Fresh board. Same planner, no training needed.'); }, 'ghost');
+// Nothing moves until the learner presses: Step in mission 1, ▶ Play after that.
+const START_HINT = () => (T.stage() < 1 ? 'Press Step to start' : 'Press ▶ Play to start');
+function beckon() { (T.stage() < 1 ? stepBtn : playBtn).classList.add('beckon'); overlay.textContent = START_HINT(); }
+function unbeckon() { stepBtn.classList.remove('beckon'); playBtn.classList.remove('beckon'); if (overlay.textContent.startsWith('Press')) overlay.textContent = ''; }
 const speedSeg = seg(['×1', '×3', '×12'], i => { speed = i; acc = 0; }, speed); speedSeg.setAttribute('aria-label', 'Speed');
 const depthS = slider({ label: 'Look ahead', min: 1, max: 9, step: 1, value: depth,
   format: v => `${v} move${v > 1 ? 's' : ''} · up to ${fmtN(3 ** v)} paths`, oninput: v => { depth = v; rethink(); paintTrapNote(); } });
@@ -164,14 +168,19 @@ T.main.append(el('section', { class: 'panel' },
 const DMAX = 9, BENCH_GAMES = 20;
 const bench = Array.from({ length: DMAX }, () => ({ games: 0, food: 0, moves: 0, nodes: 0, ms: 0 }));
 const benchRows = el('div', { class: 'bench' });
-const benchNote = el('p', { class: 'note', style: { margin: '8px 0 0' } }, 'Measuring each depth on 20 practice games…');
+const benchNote = el('p', { class: 'note', style: { margin: '8px 0 0' } }, 'Press ▶ Measure to time each depth on 20 practice games.');
+const measureBtn = button('▶ Measure', () => startBench());
 T.main.append(T.gate(1, el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'What depth costs'), el('span', { class: 'pill' }, 'foresight vs effort')),
   el('div', { class: 'bench-head' }, el('span', {}, 'Depth'), el('span', {}, 'Paths per move'), el('span', {}, 'Food per game')),
-  benchRows, benchNote,
+  benchRows, el('div', { class: 'controls', style: { marginTop: '10px' } }, measureBtn), benchNote,
   el('p', { class: 'hint' }, 'Pink: paths checked for each move (longer = slower). Amber: average food per game, over 20 practice games (higher is better). “…” means still measuring.'))));
 let benchJob = null;
-function startBench() { if (benchJob) return; benchJob = { d: 0, k: 0, g: null }; }
+function startBench() {
+  if (benchJob) return; benchJob = { d: 0, k: 0, g: null };
+  measureBtn.disabled = true; measureBtn.textContent = 'Measuring…';
+  benchNote.textContent = 'Measuring each depth on 20 practice games…';
+}
 function benchSome(deadline) {
   const j = benchJob; if (!j || j.d >= DMAX) return;
   while (performance.now() < deadline && j.d < DMAX) {
@@ -185,6 +194,7 @@ function benchSome(deadline) {
   paintBench();
   if (j.d >= DMAX) {
     const f1 = bench[0].food / bench[0].games, f9 = bench[DMAX - 1].food / bench[DMAX - 1].games;
+    measureBtn.textContent = '✓ Measured';
     benchNote.replaceChildren(`Looking 9 moves ahead eats ${(f9 / f1).toFixed(1)}× more food than looking 1 ahead, but checks ${fmtN(bench[DMAX - 1].nodes / bench[DMAX - 1].moves)} paths per move instead of 3.`, el('span', { class: 'wide' }, ' Real time on this device is in grey.'));
     chartDirty = true;
   }
@@ -214,8 +224,8 @@ const racers = [mkRacer('plan'), mkRacer('learn')];
 let raceDepth = 5, race = null, raceLog = { untrained: false, trained: false }, raceSeed = 9000;
 const agent = S.makeAgent();
 const train = { games: 0, todo: 0, scores: [], curve: [0], seed: 20000 };
-const raceBtn = button('🏁 Race!', () => startRace());
-const trainBtn = button(`🧠 Train learned snake +${TRAIN_CHUNK}`, () => { train.todo += TRAIN_CHUNK; trainBtn.disabled = true; }, 'ghost');
+const raceBtn = button('🏁 Race!', () => { startBench(); startRace(); });   // the chart's planner line needs the depth measurements
+const trainBtn = button(`🧠 Train learned snake +${TRAIN_CHUNK}`, () => { startBench(); train.todo += TRAIN_CHUNK; trainBtn.disabled = true; }, 'ghost');
 const forgetBtn = button('Forget training', () => { agent.Q.fill(0); agent.seen.fill(0); train.games = 0; train.scores = []; train.curve = [0]; chartDirty = true; paintRacers(); toast('The learned snake forgot everything. Its table is empty.'); }, 'ghost small');
 const rdSeg = seg(RACE_DEPTHS.map(d => `depth ${d}`), i => { raceDepth = RACE_DEPTHS[i]; paintRacers(); chartDirty = true; }, 1); rdSeg.setAttribute('aria-label', 'Planner depth in the race');
 const clock = el('div', { class: 'clock', 'aria-live': 'off' }, `${RACE_S}.0 s`);
@@ -322,7 +332,7 @@ function endOf() {
 }
 function play() {
   if (!game.snakes[0].alive || (trap >= 0 && trapMoves >= ESCAPE_MOVES)) endOf();
-  playing = true; playBtn.textContent = '⏸ Pause'; playBtn.classList.add('active');
+  unbeckon(); playing = true; playBtn.textContent = '⏸ Pause'; playBtn.classList.add('active');
 }
 function stop() { playing = false; playBtn.textContent = '▶ Play'; playBtn.classList.remove('active'); }
 function draw() {
@@ -469,9 +479,15 @@ const loop = new Loop(dt => {
 
 /* ---------- Go ---------- */
 newGame(); paintTrapNote(); paintRaceNote(); paintRacers(); draw(); drawRacers();
-play(); loop.start();      // instant hook: the planner starts moving, tree and all
+beckon(); loop.start();      // no auto-start: the first frame shows the tree; the learner presses Step to move
+// Each later mission starts with the learner's own press: the planner board pauses when it appears.
+T.onStage(st => {
+  if (st < 1 || st > 2) return;
+  stop(); unbeckon();
+  if (st === 1) { pulse(trapSeg); overlay.textContent = 'Tap a trap 🪤 to start'; }
+  if (st === 2) { unpulse(trapSeg); pulse(raceBtn); overlay.textContent = ''; paintRaceNote('Press 🏁 Race! to start the first race.'); }
+});
 document.addEventListener('visibilitychange', () => { if (document.hidden) loop.stop(); else loop.start(); });
-new IntersectionObserver((es, ob) => { if (es.some(e => e.isIntersecting)) { startBench(); ob.disconnect(); } }, { rootMargin: '200px' }).observe(benchRows);
 
 window.__look = {
   get steps() { return steps; }, get depth() { return depth; }, get best() { return best; }, get trapLog() { return trapLog; },

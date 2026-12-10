@@ -2,7 +2,7 @@
 // (2) A tiny neural controller learns throttle AMOUNTS from rewards (policy gradient), with sliders for
 //     what the rewards value: fuel and soft touchdowns. (3) Change gravity and wind after training: the
 //     controller tuned for one world struggles in another, until it retrains there.
-import { tutorialPage, el, button, slider, stat, seg, makeCanvas, LineChart, Loop, toast } from '../../assets/js/arcade.js';
+import { tutorialPage, el, button, slider, stat, seg, makeCanvas, LineChart, Loop, toast, beckon, unbeckon } from '../../assets/js/arcade.js';
 import * as L from './lander.js';
 
 const GOAL = 0.8;                      // mission 2: test landings
@@ -24,13 +24,13 @@ const T = tutorialPage(20, {
   missions: [
     { concept: 'Control', title: 'You have the stick',
       html: '<p>Fly by hand: burn the engine to slow down, nudge sideways to reach the pad. Then hand over. The autopilot reads height and speed ten times a second and corrects the throttle. That loop is called <b>control</b>.</p>',
-      try: 'Fly by hand for a moment, then press Hand over and let it land.' },
+      try: 'Press ▶ Launch (or hold ▲ Burn) and fly by hand for a moment. Then press Hand over and let it land.' },
     { concept: 'Learning continuous actions', title: 'Throttle by trial and error',
       html: '<p>Snake picked one of three moves. This controller picks <b>amounts</b>: how hard to burn, and which way to push. It wobbles each amount a little and keeps the wobbles that earned more points.</p><p>The Fuel cost and Soft-landing bonus sliders set the points. Change one any time and keep training to see its habits change.</p>',
-      try: `In Teach a controller, press Train (×5 speeds it up) until Landed reaches ${GOAL * 100}%.` },
+      try: `Press ▶ Train in Teach a controller and let it run (×5 speeds it up) until Landed reaches ${GOAL * 100}%.` },
     { concept: 'The gap between simulation and reality', title: 'A different moon',
       html: '<p>The controller only ever practised in one world. Real places differ: stronger gravity, gusty wind. A controller tuned for one world can fail badly in another.</p>',
-      try: 'In the last panel, raise Gravity or add Wind and watch Here collapse.' },
+      try: 'Drag the Gravity slider up (or the Wind slider) in the last panel and watch Here collapse.' },
   ],
 });
 const done = i => T.missions[i].classList.contains('done');
@@ -159,14 +159,20 @@ function holdBtn(label, big, k) {
 const bL = holdBtn('Left', '◀', 'left'), bU = holdBtn('Burn', '▲', 'up'), bR = holdBtn('Right', '▶', 'right');
 const HB = { left: bL, up: bU, right: bR };
 function press(k, on) {
+  if (on && !launched) launch();
   if (on && pilot !== 'hand' && !flight.done) setPilot('hand', true);
   keys[k] = on; HB[k].classList.toggle('on', on);
 }
 const PILOTS = ['hand', 'auto', 'learned'];
 const pilotSeg = seg(['🧑 You', '📐 Autopilot', '🧠 Learner'], i => setPilot(PILOTS[i], true), 0);
 pilotSeg.setAttribute('aria-label', 'Who is flying');
-const handBtn = button('🤝 Hand over', () => setPilot('auto', true));
+const handBtn = button('🤝 Hand over', () => { launch(); setPilot('auto', true); });
 const newBtn = button('New flight', () => newFlight(), 'ghost small');
+// Nothing flies until the learner presses Launch (or a stick control): the first frame waits at the top.
+let launched = false;
+const launchBtn = button('▶ Launch', () => launch());
+launchBtn.classList.add('beckon'); newBtn.hidden = true;
+function launch() { if (launched) return; launched = true; launchBtn.hidden = true; newBtn.hidden = false; }
 
 T.main.append(el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'Mission control'), el('span', { class: 'pill', id: 'worldPill' }, worldName(real))),
@@ -176,7 +182,7 @@ T.main.append(el('section', { class: 'panel' },
       el('div', { class: 'stat-row four' }, sH, sVy, sVx, sPad),
       gauges,
       el('div', { class: 'pilot-row' }, pilotSeg),
-      el('div', { class: 'controls' }, handBtn, newBtn),
+      el('div', { class: 'controls' }, launchBtn, handBtn, newBtn),
       who,
       el('p', { class: 'note', style: { margin: 0 } }, `Keys: ↑ or W burns, ← → or A D push sideways. Touch down on the pad slower than ${L.SAFE_VY} m/s.`)))));
 
@@ -208,6 +214,7 @@ function control(f) {
   return L.act(learner.net, f).a;
 }
 function tickFlight(dt) {
+  if (!launched) return;
   if (flight.done) {
     endT -= dt;
     if (endT <= 0) newFlight();
@@ -248,8 +255,8 @@ function drawFlight() {
   if (!(f.done && f.result !== 'landed' && f.result !== 'missed' && boom.length)) drawLander(g, f);
   for (const b of boom) { g.fillStyle = Math.random() < 0.5 ? AMBER : PINK; g.globalAlpha = Math.min(1, b.t * 1.5); g.fillRect(b.x - 2, b.y - 2, 4, 4); }
   g.globalAlpha = 1;
-  if (!f.done && f.t < 2.5 && pilot === 'hand' && handTime === 0) {
-    g.font = `600 ${Math.round(20 * Math.min(1.5, kOf(cv)))}px "Fredoka", sans-serif`; g.textAlign = 'center'; g.fillStyle = INK; g.fillText('Hold ▲ Burn to slow down', CW / 2, 150); g.textAlign = 'left';
+  if (!launched || (!f.done && f.t < 2.5 && pilot === 'hand' && handTime === 0)) {
+    g.font = `600 ${Math.round(20 * Math.min(1.5, kOf(cv)))}px "Fredoka", sans-serif`; g.textAlign = 'center'; g.fillStyle = INK; g.fillText(launched ? 'Hold ▲ Burn to slow down' : 'Press ▶ Launch to start', CW / 2, 150); g.textAlign = 'left';
   }
   if (f.done) {
     const txt = { landed: `Touchdown! ${(-f.vy).toFixed(1)} m/s ✓`, missed: 'Soft, but off the pad', crashed: `Crashed at ${f.impact.toFixed(1)} m/s`, lost: 'Lost in space', timeout: 'Out of time' }[f.result];
@@ -280,12 +287,12 @@ const sFl = stat('Flights', '0'), sLand = stat('Landed', '–'), sTouch = stat('
 sLand.title = '20 test flights with no wobble.'; sTouch.title = 'Average falling speed at touchdown (m/s).'; sFuel.title = 'Average fuel used per test flight (seconds of full burn).';
 const trainBtn = button('▶ Train', () => (training ? stopTrain() : startTrain()));
 const stepBtn = button('Step', () => { stopTrain(); batch(); }, 'ghost');
-const resetBtn = button('Reset', () => { resetLearner(); toast('A fresh controller: it knows nothing again.'); }, 'ghost');
+const resetBtn = button('Reset', () => { resetLearner(); trainBtn.classList.add('beckon'); toast('A fresh controller: it knows nothing again. Press ▶ Train'); }, 'ghost');
 const speedSeg = seg(['×1', '×5', 'Max'], i => { speed = i; acc = 0; }, 0);
 speedSeg.setAttribute('aria-label', 'Training speed');
 const fuelS = slider({ label: 'Fuel cost (per second of burn)', min: 0, max: 40, step: 1, value: rw.fuelCost, format: v => `${v}${v >= 25 ? ' · pricey!' : v === 0 ? ' · free' : ''}`, oninput: v => { rw.fuelCost = v; markReward('fuel'); } });
 const softS = slider({ label: 'Soft-landing bonus (points)', min: 0, max: 200, step: 5, value: rw.softBonus, format: v => `+${v}${v === 0 ? ' · any landing will do' : v >= 150 ? ' · feather-light' : ''}`, oninput: v => { rw.softBonus = v; markReward('soft'); } });
-const trainCap = el('p', { class: 'cap', 'aria-live': 'polite' }, 'Press Train. Each practice flight wobbles the throttle a little.');
+const trainCap = el('p', { class: 'cap', 'aria-live': 'polite' }, 'Press ▶ Train. Each practice flight wobbles the throttle a little.');
 const trainPill = el('span', { class: 'pill' }, `practises on: ${worldName(trainWorld)}`);
 const chartBox = el('div');
 T.main.append(T.gate(1, el('section', { class: 'panel' },
@@ -307,7 +314,7 @@ T.gate(1, pilotSeg.children[2]);   // the 🧠 Learner pilot only means somethin
 const chart = new LineChart(chartBox, { xLabel: 'practice →', series: [{ name: 'landed %', color: MINT }, { name: 'crashed %', color: PINK }, { name: `goal ${GOAL * 100}%`, color: GREY }], yMin: 0, yMax: 100, height: 130, maxPoints: 400 });
 let hist = [[0], [100], [GOAL * 100]], trails = [], lastEval = null, rwMark = null, fuelAha = false, tipShown = false, trainT = 0;
 
-function startTrain() { training = true; trainBtn.textContent = '⏸ Pause'; trainBtn.classList.add('active'); }
+function startTrain() { trainBtn.classList.remove('beckon'); training = true; trainBtn.textContent = '⏸ Pause'; trainBtn.classList.add('active'); }
 function stopTrain() { training = false; trainBtn.textContent = learner.batches ? '▶ Keep training' : '▶ Train'; trainBtn.classList.remove('active'); }
 function batch() {
   const eps = L.trainBatch(learner, trainWorld, rw);
@@ -338,7 +345,7 @@ function resetLearner() {
   hist = [[0], [100], [GOAL * 100]]; chart.set(0, hist[0]); chart.set(1, hist[1]); chart.set(2, hist[2]);
   trails = []; lastEval = null; rwMark = null;
   sFl.set('0'); sLand.set('–'); sTouch.set('–'); sFuel.set('–'); sLand.classList.remove('hot');
-  trainCap.textContent = 'Press Train. Each practice flight wobbles the throttle a little.';
+  trainCap.textContent = 'Press ▶ Train. Each practice flight wobbles the throttle a little.';
   stopTrain(); paintWho(); scheduleReal(false);
 }
 // Reward sliders: remember the behaviour before the change, report the difference once it has re-learned.
@@ -364,7 +371,7 @@ function drawTrain() {
   const g = tv.ctx;
   drawBack(g, trainWorld, null);
   drawTrails(g, trails);
-  drawHud(g, learner.batches ? `Practice round ${learner.batches} · ${trails.length} wobbly flights` : 'Press Train: practice flights appear here', '');
+  drawHud(g, learner.batches ? `Practice round ${learner.batches} · ${trails.length} wobbly flights` : 'Press ▶ Train: practice flights appear here', '');
 }
 
 /* =====================================================================
@@ -410,7 +417,7 @@ function runReal() {
   if (realAnimate) { realProg = 0; realAnimate = false; }
   const crashes = realPaths.filter(p => p.result === 'crashed').length, missed = realPaths.filter(p => p.result === 'missed' || p.result === 'lost').length;
   if (trainEval.landed < 0.5) realCap.innerHTML = 'The controller can’t land well even at home yet. <b>Train it in the panel above</b>, then come back.';
-  else if (sameWorld(real, trainWorld)) realCap.innerHTML = `This is the world it practised in: <b>${pct(realEval.landed)}</b> land. Now move a slider.`;
+  else if (sameWorld(real, trainWorld)) realCap.innerHTML = `This is the world it practised in: <b>${pct(realEval.landed)}</b> land. Now drag the Gravity or Wind slider.`;
   else if (gap >= 0.3) realCap.innerHTML = `Practice world <b>${pct(trainEval.landed)}</b>, this world <b>${pct(realEval.landed)}</b>. ${crashes >= missed ? 'It brakes as if gravity were weaker, and hits too hard.' : 'It never learned to fight the wind, so it drifts off the pad.'}`;
   else realCap.innerHTML = `Still landing <b>${pct(realEval.landed)}</b> here. Push the sliders further from where it practised.`;
   if (!done(2) && trainEval.landed >= 0.7 && !sameWorld(real, trainWorld) && gap >= 0.5) {
@@ -453,6 +460,17 @@ const loop = new Loop(dt => {
 });
 
 newFlight(); paintWho(); runReal(); drawTrain();
+trainBtn.classList.add('beckon'); // panel 2 waits for ▶ Train too
+// Mission 3 begins with the learner's own slider move: practice pauses when it appears, so nothing changes
+// until they drag Gravity or Wind.
+T.onStage(st => {
+  if (st === 1 && !training) beckon(trainBtn);
+  if (st === 2) {
+    if (training) { stopTrain(); toast('Practice paused. Read mission 3, then drag the Gravity slider.', 3200); }
+    beckon(gS);
+  }
+});
+for (const sl of [gS, wS]) sl.addEventListener('input', () => { unbeckon(gS); unbeckon(wS); });
 loop.start();
 document.addEventListener('visibilitychange', () => { if (document.hidden) { loop.stop(); for (const k in keys) press(k, false); } else loop.start(); });
 

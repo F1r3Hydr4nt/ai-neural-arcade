@@ -1,7 +1,7 @@
 // Level 13: Language. Three small language machines: a review reader that learns in the browser,
 // a map of word meanings (GloVe vectors) for analogies, and a tiny character-level transformer
 // (trained offline on simple children's stories) that writes, shows its attention, and fails at common sense.
-import { tutorialPage, el, button, seg, stat, LineChart, Loop, toast } from '../../assets/js/arcade.js';
+import { tutorialPage, el, button, seg, stat, LineChart, Loop, toast, beckon, unbeckon } from '../../assets/js/arcade.js';
 import { rng } from '../../assets/js/nn.js';
 import { REVIEWS } from './reviews.js';
 import { WORDS, VEC } from './words.js';
@@ -22,19 +22,19 @@ const T = tutorialPage(13, {
   missions: [
     { concept: 'Language comprehension', title: 'Read the mood',
       html: '<p>The review reader studied 2,700 real one-line reviews. Every word got a push: mint words push towards happy, pink words towards grumpy.</p><p>It adds up the pushes and swings the meter.</p>',
-      try: 'Type a review that scores 85%+ positive, then one that scores 15% or less.' },
+      try: 'Press ▶ Train, then type a review that scores 85%+ positive, then one that scores 15% or less.' },
     { concept: 'Word embeddings and analogical reasoning', title: 'Meaning has a direction',
       html: '<p>Each word is a list of 50 numbers, learned from how words are used in billions of sentences. Similar words sit close together.</p><p>The step from <i>man</i> to <i>king</i> is a direction. Take the same step from <i>woman</i> and you land near <i>queen</i>.</p>',
-      try: 'Pick A, B and C on the word map. Get 2 analogies right.' },
+      try: 'Tap words on the Word map for A, B and C (or tap a starter pair). Get 2 analogies right.' },
     { concept: 'Transformers and attention', title: 'Who is it looking at?',
       html: '<p>A transformer looks back at every earlier letter at once. <b>Attention</b> decides how much each one matters right now.</p><p>Lines show which earlier words a word draws on. Different layers and heads look for different things.</p>',
       try: 'Tap 3 different words in the Tiny transformer’s story to see what they look back at.' },
     { concept: 'Language generation', title: 'One letter at a time',
       html: '<p>To write, the transformer scores every possible next letter, picks one, then feeds it back in and goes again.</p><p>Nobody wrote its stories. It learned from 20,000 simple stories which letters tend to come next.</p>',
-      try: 'Type your own story opening in the box above the story, then press Write.' },
+      try: 'Type your own story opening in the box above the story, then press ✍️ Write.' },
     { concept: 'Commonsense reasoning', title: 'Text is not the world',
       html: '<p>The model only knows which letters follow which in stories. It has never felt the sun or dropped a glass.</p><p>So questions any child gets right can trip it up.</p>',
-      try: 'Answer the Common sense check questions. Find 3 the model gets wrong.' },
+      try: 'Tap an answer in the Common sense check. Find 3 questions the model gets wrong.' },
   ],
 });
 
@@ -84,7 +84,7 @@ const typedGoal = el('p', { class: 'goal-line' });
 const sStudied = stat('Reviews studied', '0'), sAcc = stat('Test score', '–'), sWords = stat('Words it knows', VOCAB.length.toLocaleString('en'));
 sAcc.title = 'How many of 300 reviews it never trained on it labels right (happy or grumpy).';
 const revTrainBtn = button('▶ Train', () => (revTraining ? stopRev() : startRev()));
-const revResetBtn = button('Reset', () => { stopRev(); resetRev(); toast('Fresh reader: every word pushes 0.'); }, 'ghost');
+const revResetBtn = button('Reset', () => { stopRev(); resetRev(); revTrainBtn.classList.add('beckon'); toast('Fresh reader: every word pushes 0. Press ▶ Train.'); }, 'ghost');
 const revChart = el('div');
 const SAMPLES = ['Loved it, the staff were so friendly!', 'Total waste of money. It broke in a day.', 'The movie was not good.', 'Not bad at all.'];
 const sampleChips = el('div', { class: 'chips' }, el('span', { class: 'muted small' }, 'Or try:'), SAMPLES.map(s => el('button', { class: 'chip', type: 'button', onclick: () => { reviewBox.value = s; userTyped = false; readReview(); } }, s)));
@@ -107,7 +107,7 @@ accChart.push(50);
 
 let userTyped = false, typedPos = false, typedNeg = false;
 function resetRev() { W = new Float32Array(VOCAB.length); B = 0; epoch = 0; acc = null; accPts = [50]; accChart.set(0, accPts); sStudied.set('0'); sAcc.set('–'); readReview(); }
-function startRev() { if (epoch >= EPOCHS) resetRev(); revTraining = true; revTrainBtn.textContent = '⏸ Pause'; revTrainBtn.classList.add('active'); }
+function startRev() { revTrainBtn.classList.remove('beckon'); if (epoch >= EPOCHS) resetRev(); revTraining = true; revTrainBtn.textContent = '⏸ Pause'; revTrainBtn.classList.add('active'); }
 function stopRev() { revTraining = false; revTrainBtn.textContent = '▶ Train'; revTrainBtn.classList.remove('active'); }
 function tickRev(dt) {
   if (!revTraining) return;
@@ -131,7 +131,7 @@ function readReview() {
     return el('span', { class: 'w', title: `push ${w >= 0 ? '+' : ''}${w.toFixed(2)}`, style: { background: `rgba(${w >= 0 ? '94,230,201' : '255,111,145'},${(0.08 + a * 0.62).toFixed(2)})` } }, s);
   }));
   const ranked = [...new Set(tokenize(text))].filter(w => VI.has(w)).map(w => [w, W[VI.get(w)]]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 3);
-  pushes.replaceChildren(...(ranked.length && epoch ? ['Strongest pushes: ', ...ranked.flatMap(([w, v], k) => [k ? ' · ' : '', el('b', { class: v >= 0 ? 'up' : 'down' }, `${w} ${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1)}`)])] : [epoch ? '' : 'Untrained: every word pushes 0, so the meter sits in the middle.']));
+  pushes.replaceChildren(...(ranked.length && epoch ? ['Strongest pushes: ', ...ranked.flatMap(([w, v], k) => [k ? ' · ' : '', el('b', { class: v >= 0 ? 'up' : 'down' }, `${w} ${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1)}`)])] : [epoch ? '' : 'Untrained: every word pushes 0, so the meter sits in the middle. Press ▶ Train to start.']));
   return { p, n: ids.length };
 }
 let notWarned = false;
@@ -401,11 +401,12 @@ T.main.append(T.gate(2, el('section', { class: 'panel' },
 let model = null, sess = null, ids = [], promptLen = 0, writing = false, writeT = 0, logits = null, selWord = -1, attLayer = 2, attHead = -1;
 let promptTyped = false, wroteOwn = false, tapped = new Set();
 const genR = rng((Date.now() % 1e9) + 1);
-promptIn.addEventListener('input', () => { promptTyped = true; });
+promptIn.addEventListener('input', () => { promptTyped = true; if (T.stage() === 3 && !done(3)) beckon(writeBtn); });
 promptIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); startWrite(); } });
 
 function startWrite() {
   if (!model) return;
+  writeBtn.classList.remove('beckon');
   const p = LM.encode(model, promptIn.value.trim());
   if (!p.length) { toast('Type a few words first.'); return; }
   ids = p.slice(0, 70); promptLen = ids.length;
@@ -579,12 +580,22 @@ function reveal(k, choice) {
 /* ---------- Loop ---------- */
 const loop = new Loop(dt => { tickRev(dt); tickMap(dt); tickWrite(dt); });
 resetRev(); paintTyped(); paintSlots();
-loop.start(); startRev(); // instant hook: the reader starts learning (and the meter swinging) on arrival
+loop.start(); revTrainBtn.classList.add('beckon'); // no auto-start: the learner presses ▶ Train to begin mission 1
 document.addEventListener('visibilitychange', () => { if (document.hidden) loop.stop(); else loop.start(); });
 
 LM.fetchModel(new URL('model.json', import.meta.url)).then(m => {
-  model = m; writeBtn.disabled = false; paintQuiz(); startWrite();
+  model = m; writeBtn.disabled = false; paintQuiz();
+  // A finished story to read in mission 3, written in one go (no live writing on arrival); watching it write waits for ✍️ Write.
+  startWrite(); while (writing) writeLetter(); unbeckon(writeBtn); // mission 4 beckons the opening box first, then ✍️ Write
 }).catch(() => { storyText.textContent = 'Could not load the transformer. Check your connection and reload.'; });
+
+// Each mission waits for the learner's own first move: beckon the control it starts with.
+T.onStage(s => {
+  if (s === 1) beckon(mapWrap);
+  if (s === 2) beckon(storyBox);
+  if (s === 3) { if (writing) stopWrite(); beckon(promptIn); }
+  if (s === 4) { if (writing) stopWrite(); beckon(qOpts); }
+});
 
 window.__lang = {
   get acc() { return acc; }, get epoch() { return epoch; }, get model() { return !!model; }, get writing() { return writing; },

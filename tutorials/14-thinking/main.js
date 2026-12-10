@@ -1,7 +1,7 @@
 // Level 14: Thinking before answering. A tiny transformer (Level 13's design, trained offline on sums)
 // adds two numbers either straight away or by writing one column step at a time (chain-of-thought).
 // A budget slider cuts the working short and forces an answer, plotting accuracy against time taken.
-import { tutorialPage, el, button, seg, stat, slider, toggle, toast, Loop } from '../../assets/js/arcade.js';
+import { tutorialPage, el, button, seg, stat, slider, toggle, toast, Loop, beckon } from '../../assets/js/arcade.js';
 import { rng } from '../../assets/js/nn.js';
 import * as K from './think.js';
 
@@ -20,10 +20,10 @@ const T = tutorialPage(14, {
   missions: [
     { concept: 'Chain-of-thought', title: 'Show your working',
       html: '<p>This tiny transformer learned to add from examples. Answering at once, it must juggle every carry in its head in one go.</p><p>With working on, it writes one column at a time, then reads its own notes.</p>',
-      try: 'Press Test 40 sums, flip the Write the working switch, then test again. Compare the two bars.' },
+      try: 'Press ▶ Test 40 sums, flip the Write the working switch, then test again. Compare the two bars.' },
     { concept: 'Reasoning models', title: 'Buy thinking time',
       html: '<p>Reasoning models write before they answer. Here a budget caps the steps. When it runs out, the model must answer on the spot.</p><p>Every step costs time. Does it buy accuracy?</p>',
-      try: 'Set Steps allowed before answering to 4 different values for one Digits size: include 0, and one big enough to finish the sum.' },
+      try: 'Press ▶ Test this budget. Then test 4 values of Steps allowed for one Digits size: include 0, and one big enough to finish.' },
   ],
 });
 
@@ -112,7 +112,7 @@ const sumsFor = (D, seed) => { const r = rng(seed * 7919 + D * 104729); return A
 /* =====================================================================
    Panel 1: the adding machine + head-to-head bars (chain-of-thought)
    ===================================================================== */
-let D1 = 5, work = true, demo = null, demoAcc = 0, demoR = rng(42);
+let D1 = 5, work = true, demo = null, demoAcc = 0, demoR = rng(42), demoArmed = false; // demoArmed: the learner has pressed something, so the paper may write
 const H2H = {}; // H2H[D] = [direct result, working result]
 const paper = el('div', { class: 'paper', 'aria-live': 'off' }, el('span', { class: 'think-tag' }, 'Working'), el('span', { class: 'skeleton' }, 'Loading the adding machine…'));
 const pad = el('p', { class: 'pad' }, el('span', { class: 'skeleton' }, 'Loading…'));
@@ -147,9 +147,11 @@ function paintBars() {
 }
 
 function newSum() { if (!M) return; const { a, b } = K.makeSum(D1, demoR); startDemo(a, b); }
-function startDemo(a, b) {
+function startDemo(a, b, play = true) {
   demo = K.solver(M, a, b, work ? FULL : 0); demoAcc = 0; lastKeys = new Set();
   verdict.textContent = ''; verdict.className = 'verdict';
+  if (!play) { renderSum(paper, a, b, '', false); pad.replaceChildren(el('span', { class: 'muted' }, 'Press ▶ Test 40 sums to start.')); return; }
+  demoArmed = true;
   if (reduced) { demo.run(); }
   drawDemo(); demoLoop.start();
 }
@@ -172,6 +174,8 @@ const demoLoop = new Loop(dt => {
 
 function testMode() {
   if (!M || testing) return;
+  testBtn.classList.remove('beckon');
+  if (!demoArmed && demo) startDemo(demo.a, demo.b); // the waiting sum on the paper writes its working while the test runs
   const mode = work ? 1 : 0, D = D1, job = runJob({
     sums: sumsFor(D, 1), budget: mode ? FULL : 0,
     onStep: () => paintBars(),
@@ -215,7 +219,7 @@ const sAcc = stat('Sums right', '–'), sTime = stat('Letters per sum', '–'), 
 sTime.title = 'Time taken: letters the model wrote per sum. Each letter is one full run of the transformer.';
 const prog = el('div', { class: 'prog', 'aria-hidden': 'true' }, el('span'));
 const plot = el('canvas', { class: 'plot', role: 'img', 'aria-label': 'Accuracy against time taken, one dot per step budget' });
-const insight = el('p', { class: 'insight', 'aria-live': 'polite' }, 'Move the slider: each budget is tested on the same 40 sums.');
+const insight = el('p', { class: 'insight', 'aria-live': 'polite' }, 'Press ▶ Test this budget, or move the slider: each budget is tested on the same 40 sums.');
 const pad2 = el('p', { class: 'pad' }, el('span', { class: 'skeleton' }, 'Loading…'));
 const runBtn = button('▶ Test this budget', () => runBudget(true));
 runBtn.disabled = true;
@@ -223,6 +227,7 @@ runBtn.disabled = true;
 function queueRun() { clearTimeout(debounce); debounce = setTimeout(() => runBudget(false), 250); }
 function runBudget(force) {
   if (!M) return;
+  runBtn.classList.remove('beckon');
   const D = D2, k = budget, have = POINTS[D]?.get(k);
   if (have && !force) { paintStats(); showInsight(D, k); return; }
   if (running2) { running2.job.cancelled = true; running2 = null; }
@@ -240,14 +245,14 @@ function runBudget(force) {
       checkMission2();
     },
   });
-  running2 = { job, D, k }; sAcc.set('…');
+  running2 = { job, D, k }; sAcc.set('…'); drawPlot(); pad2.replaceChildren(el('span', { class: 'muted' }, 'Testing…'));
 }
 let toastedFree = false;
 
 function paintStats() {
   const r = POINTS[D2]?.get(budget);
   sAcc.set(r ? pct(r.acc) : '–'); sTime.set(r ? r.letters.toFixed(0) : '–'); sMs.set(r ? `${r.ms.toFixed(1)} ms` : '–');
-  if (r) renderPad(pad2, r.sample, false); else pad2.replaceChildren(el('span', { class: 'muted' }, 'Testing…'));
+  if (r) renderPad(pad2, r.sample, false); else pad2.replaceChildren(el('span', { class: 'muted' }, running2 ? 'Testing…' : 'Press ▶ Test this budget to start.'));
 }
 function showInsight(D, k) {
   const r = POINTS[D]?.get(k); if (!r) return;
@@ -277,7 +282,7 @@ function drawPlot() {
   const xl = 'Time taken (letters written per sum) →'; g.fillText(xl, Math.max(P.l, W - P.r - g.measureText(xl).width), H - 6);
   g.fillText('Accuracy ↑', P.l + 4, P.t + 16);
   const pts = [...(POINTS[D2] || new Map())].sort((a, b) => a[0] - b[0]);
-  if (!pts.length) { g.fillStyle = '#8D90B8'; g.font = '600 13px "Nunito Sans", sans-serif'; const s = 'Testing…'; g.fillText(s, (W - g.measureText(s).width) / 2, H / 2); return; }
+  if (!pts.length) { g.fillStyle = '#8D90B8'; g.font = '600 13px "Nunito Sans", sans-serif'; const s = running2 ? 'Testing…' : 'Press ▶ Test this budget to start'; g.fillText(s, (W - g.measureText(s).width) / 2, H / 2); return; }
   g.strokeStyle = ACCENT; g.lineWidth = 2.5; g.lineJoin = 'round'; g.beginPath();
   pts.forEach(([, r], i) => (i ? g.lineTo(X(r.letters), Y(r.acc)) : g.moveTo(X(r.letters), Y(r.acc)))); g.stroke();
   g.font = '700 11px "Nunito Sans", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -302,18 +307,19 @@ T.main.append(T.gate(1, el('section', { class: 'panel' },
 T.main.append(el('p', { class: 'credit' }, 'The transformer has the same design as Level 13’s (3 layers, 4 attention heads). It was trained offline for about 20 minutes on random sums of 1 to 6 digits, some with working and some without; your browser only runs it.'));
 
 /* =====================================================================
-   Load the model, then start writing straight away (the hook)
+   Load the model, then wait: nothing writes or tests until the learner presses a button
    ===================================================================== */
 (async () => {
   try {
     const r = await fetch('model.json'); M = K.loadModel(await r.json());
   } catch (e) { pad.textContent = 'Could not load the model. Check your connection and reload.'; return; }
   newBtn.disabled = testBtn.disabled = runBtn.disabled = false;
-  newSum();
-  if (T.stage() >= 1) runBudget(false);
+  testBtn.classList.add('beckon'); runBtn.classList.add('beckon');
+  const { a, b } = K.makeSum(D1, demoR); startDemo(a, b, false); // a static sum waits for ▶ Test 40 sums
+  drawPlot(); paintStats();
 })();
-// The budget panel starts testing when mission 2 begins, so it doesn't compete with the adding machine before then.
-T.onStage(s => { if (s >= 1 && M && !POINTS[D2]?.size && !running2) runBudget(false); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { demoLoop.stop(); } else if (demo && !demo.done) demoLoop.start(); });
+// The budget panel waits for ▶ Test this budget (or the slider) when mission 2 begins; nothing tests on its own.
+T.onStage(s => { if (s === 1) beckon(runBtn); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { demoLoop.stop(); } else if (demo && !demo.done && demoArmed) demoLoop.start(); });
 
 window.__think = { get M() { return M; }, K, H2H, POINTS, get demo() { return demo; }, get jobs() { return jobs.length; }, set budget(v) { budgetSlider.value = v; budget = v; drawPlot(); queueRun(); } };

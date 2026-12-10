@@ -3,7 +3,7 @@
 //     ten films, is placed on the map, and gets predicted stars for films they have not rated.
 // (2) A tiny forecaster learns from the visible part of a real chart, predicts the hidden end with a band
 //     that widens with distance, then the truth is revealed.
-import { tutorialPage, el, button, stat, slider, seg, makeCanvas, pointerPos, LineChart, Loop, toast } from '../../assets/js/arcade.js';
+import { tutorialPage, el, button, stat, slider, seg, makeCanvas, pointerPos, LineChart, Loop, toast, beckon, unbeckon } from '../../assets/js/arcade.js';
 import * as R from './rec.js';
 import * as F from './forecast.js';
 import { DATA } from './data.js';
@@ -24,10 +24,10 @@ const T = tutorialPage(19, {
   missions: [
     { concept: 'Recommendation', title: 'Film night',
       html: '<p>400 pretend viewers each rated a few films. The model gives every viewer and every film two numbers, which make a taste map.</p><p>Rate films and you land near viewers who agree with you. Their ratings fill in the films you haven’t seen.</p>',
-      try: 'In Rate ten films, tap the stars for all ten, then look at your Top picks for you.' },
+      try: 'Press ▶ Train on the taste map. Then in Rate ten films, tap the stars for all ten and look at your Top picks.' },
     { concept: 'Forecasting', title: 'Peek past the curtain',
       html: '<p>The model learns only from the visible past, then guesses the hidden end. The shaded band shows how unsure it is, and it widens the further ahead it looks.</p>',
-      try: 'Set Hide the last (or drag the ⇔ curtain), press Forecast, then Reveal the truth.' },
+      try: 'Drag the Hide the last slider (or the ⇔ curtain), press 🔮 Forecast, then 👀 Reveal the truth.' },
   ],
 });
 const done = i => T.missions[i].classList.contains('done');
@@ -64,9 +64,9 @@ let bestShown = false;
 
 /* ---------- Panel 1: the taste map ---------- */
 const mapCv = makeCanvas(560, 400, { role: 'img', 'aria-label': 'Taste map: dots are viewers, emoji are films, the star is you' });
-const recBtn = button('▶ Train', () => { if (model.epochs >= MAX_EPOCHS) { resetRec(); } trainingRec = !trainingRec; paintRecBtn(); });
+const recBtn = button('▶ Train', () => { recBtn.classList.remove('beckon'); if (model.epochs >= MAX_EPOCHS) { resetRec(); } trainingRec = !trainingRec; paintRecBtn(); });
 const stepBtn = button('Step', () => { trainingRec = false; paintRecBtn(); recEpoch(); }, 'ghost');
-const resetBtn = button('↺ Reset', () => { trainingRec = false; resetRec(); paintRecBtn(); }, 'ghost');
+const resetBtn = button('↺ Reset', () => { trainingRec = false; resetRec(); paintRecBtn(); recBtn.classList.add('beckon'); toast('Fresh taste map. Press ▶ Train to start.'); }, 'ghost');
 function paintRecBtn() { recBtn.textContent = trainingRec ? '❚❚ Pause' : model.epochs >= MAX_EPOCHS ? '↺ Train again' : model.epochs ? '▶ Keep training' : '▶ Train'; recBtn.classList.toggle('active', trainingRec); }
 const sPass = stat('Passes'), sMiss = stat('Miss'), sBase = stat('Avg only');
 function paintRecStats() {
@@ -196,6 +196,11 @@ function drawMap(cv, { zoomMe = false } = {}) {
   } else if (zoomMe) {
     g.fillStyle = '#C9CBE0'; g.font = '600 15px "Nunito Sans", sans-serif'; g.fillText('Rate a film to appear here ★', W / 2, H - 22);
   }
+  if (!zoomMe && !model.epochs && !trainingRec) { // nothing has trained yet: say how to begin
+    g.font = '800 17px "Nunito Sans", sans-serif'; const txt = 'Press ▶ Train to start', w = g.measureText(txt).width + 28;
+    g.fillStyle = 'rgba(10,12,28,.85)'; g.beginPath(); g.roundRect ? g.roundRect(W / 2 - w / 2, H - 52, w, 34, 17) : g.rect(W / 2 - w / 2, H - 52, w, 34); g.fill();
+    g.fillStyle = '#F6F1E7'; g.fillText(txt, W / 2, H - 34);
+  }
 }
 
 /* =====================================================================
@@ -207,7 +212,7 @@ const FW = innerWidth < 600 ? 380 : 640, FH = innerWidth < 600 ? 250 : 300;
 const fcCv = makeCanvas(FW, FH, { role: 'img', 'aria-label': 'Chart with the end hidden, the forecast and its uncertainty band' });
 const fcStage = el('div', { class: 'stage fc-stage' }, fcCv);
 const blurb = el('p', { class: 'note small' });
-const hideSl = slider({ label: 'Hide the last', min: 5, max: 100, step: 1, value: hide, format: v => unitText(v), oninput: v => { hide = v; clearFc(); } });
+const hideSl = slider({ label: 'Hide the last', min: 5, max: 100, step: 1, value: hide, format: v => unitText(v), oninput: v => { hide = v; clearFc(); nextBeckon(); } });
 const pickSeg = seg(['🌍 CO₂', '✈️ Flyers', '🌡️ Temperature'], i => { key = KEYS[i]; setSeries(); });
 const fcBtn = button('🔮 Forecast', startFc);
 const revBtn = button('👀 Reveal the truth', reveal, 'mint');
@@ -236,16 +241,19 @@ function paintFc() {
       + (naive > sc.mae ? `“Stays the same” would have missed by ${naive.toFixed(spec.dec)}${u}.` : '');
   } else {
     sIn.set('?'); sMae.set('?'); sIn.classList.remove('hot', 'cold'); verdict.className = 'verdict';
-    verdict.textContent = fcState === 'training' ? 'Learning patterns from the visible past…' : fc ? 'The band covers the middle 80% of 200 imagined futures.' : 'Drag the curtain or the slider, then press Forecast.';
+    verdict.textContent = fcState === 'training' ? 'Learning patterns from the visible past…' : fc ? 'The band covers the middle 80% of 200 imagined futures.' : 'Drag the Hide the last slider or the ⇔ curtain, then press 🔮 Forecast.';
   }
 }
 function startFc() {
   const all = DATA[key].v; fit = F.makeFit(all.slice(0, all.length - hide), F.SERIES[key]);
   fc = null; revealed = false; fcState = 'training'; steps = 0; fcT = 0; paintFc();
+  unbeckon(hideSl); unbeckon(fcBtn);
 }
+// Mission 2 starts with the learner choosing how much to hide: the slider pulses, then Forecast, then Reveal.
+function nextBeckon() { if (T.stage() === 1 && !done(1) && fcState === 'idle') { unbeckon(hideSl); beckon(fcBtn); } }
 function reveal() {
   if (fcState !== 'ready' || revealed) return;
-  revealed = true; revealT = 0; paintFc();
+  revealed = true; revealT = 0; paintFc(); unbeckon(revBtn);
   const sc = F.score(fc, DATA[key].v.slice(-hide));
   if (!done(1)) T.complete(1);
   else if (sc.inside >= 0.75) toast(`Nice: ${Math.round(sc.inside * 100)}% of the truth landed in the band.`);
@@ -256,7 +264,7 @@ function dragTo(e) {
   const n = DATA[key].v.length, p = pointerPos(fcCv, e), L = fcLayout();
   const idx = Math.round((p.x - L.l) / L.w * (n - 1));
   const h = Math.max(+hideSl.input.min, Math.min(+hideSl.input.max, n - idx));
-  if (h !== hide) { hide = h; hideSl.value = h; clearFc(); }
+  if (h !== hide) { hide = h; hideSl.value = h; clearFc(); nextBeckon(); }
 }
 fcCv.addEventListener('pointerdown', e => { dragging = true; dragTo(e); });
 fcCv.addEventListener('pointermove', e => { if (dragging) dragTo(e); });
@@ -346,6 +354,7 @@ const loop = new Loop(dt => {
     fc = F.forecast(fit, hide, { paths: 1 }); // mean path only while it learns (cheap)
     if (steps >= 150 || performance.now() - t0 > 30) {
       fc = F.forecast(fit, hide, { paths: 200, seed: 7 }); fcState = 'ready'; fcT = 0; paintFc();
+      if (!done(1) && T.stage() === 1) beckon(revBtn);
     }
   } else if (fcState === 'ready') fcT += reduced ? 1 : dt;
   if (revealed) revealT += dt;
@@ -353,9 +362,10 @@ const loop = new Loop(dt => {
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) loop.stop(); else loop.start(); });
 
-// Start: the map begins unfolding right away; the forecaster shows CO₂ with the last 3 years hidden.
-const recChartReady = () => { resetRec(); trainingRec = true; paintRecBtn(); };
-recChartReady(); setSeries(); loop.start();
+// Start: nothing trains until the learner presses ▶ Train; the forecaster shows CO₂ with the last 3 years hidden.
+const recChartReady = () => { resetRec(); trainingRec = false; paintRecBtn(); recBtn.classList.add('beckon'); };
+recChartReady(); updateView(10); setSeries(); loop.start();
+T.onStage(st => { if (st === 1 && fcState === 'idle') beckon(hideSl); }); // updateView(10): the first frame starts already framed, so nothing moves until ▶ Train
 
 // Harmless test hook for automated checks.
 window.__rec = {

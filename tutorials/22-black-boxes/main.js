@@ -3,7 +3,7 @@
 // (2) Snake paid for surviving finds a loophole and circles forever;
 // (3) training doodles skewed toward one drawing style fail the other style;
 // (4) the learner bets on the doodle bot, with and without its confidence shown.
-import { tutorialPage, el, button, slider, stat, seg, makeCanvas, LineChart, Loop, toast } from '../../assets/js/arcade.js';
+import { tutorialPage, el, button, slider, stat, seg, makeCanvas, LineChart, Loop, toast, beckon } from '../../assets/js/arcade.js';
 import { rng } from '../../assets/js/nn.js';
 import { loadDoodles, drawDoodle, CATEGORIES, EMOJI } from '../../assets/js/doodles.js';
 import * as P from '../01-pong/pong.js';
@@ -27,16 +27,16 @@ const T = tutorialPage(22, {
   missions: [
     { concept: 'Interpretability', title: 'Read its mind (if you can)',
       html: '<p>The Pong neuron’s three sliders read like a sentence: follow the ball, aim a little ahead.</p><p>The doodle network has 6,502 weights and no neuron reads like that. So we ask a different question: which strokes mattered?</p>',
-      try: 'Tap a neuron tile, then tap 3 doodles under Which strokes mattered?' },
+      try: 'Press ▶ Train neuron and watch its sliders. Then tap a neuron tile, and 3 doodles under Which strokes mattered?' },
     { concept: 'Safety', title: 'Careful what you reward',
       html: '<p>The snake only wants points. Pay it for staying alive instead of eating, and it finds a loophole: circle forever, never eat.</p><p>Level 15’s name-maker did the same, collapsing onto names like “Byby” that gamed the taste score.</p>',
-      try: 'Slide What earns points to ⏱ staying alive, then press Retrain with this reward.' },
+      try: 'Press ▶ Train with this reward and watch it eat. Then slide What earns points to ⏱ staying alive and retrain.' },
     { concept: 'Fairness', title: 'Who gets left out?',
       html: '<p>Some people draw big. Others draw small, tucked in a corner. Train mostly on one style and the model quietly fails the other.</p>',
-      try: 'Set Training doodles to 90%+ of one style, press Train on this mix: find a 15-point gap.' },
+      try: 'Press ▶ Train on this mix. Then set Training doodles to 90%+ of one style and train again: find a 15-point gap.' },
     { concept: 'Human-AI interaction', title: 'Bet on the bot',
       html: '<p>Guess whether the doodle bot is right. In round 2 you also see how sure it is.</p><p>Confidence helps, until the bot is confidently wrong.</p>',
-      try: 'Bet on 6 doodles, press Start round 2, bet on 6 more, then read your score.' },
+      try: 'Tap 👍 It’s right or 👎 It’s wrong for 6 doodles, press Start round 2 →, bet on 6 more, then read your score.' },
   ],
 });
 const done = i => T.missions[i].classList.contains('done');
@@ -56,7 +56,7 @@ let D = null;                    // doodles.bin, loaded below
    ===================================================================== */
 const court = makeCanvas(P.W, P.H, { role: 'img', 'aria-label': 'Pong court. The paddle on the right is moved by the single neuron from Level 1.' });
 const pongData = B.pongData();
-let pw = B.PONG_START.slice(), pSteps = 0, pTraining = true, ball = P.newBall(), padY = P.H / 2, catches = 0;
+let pw = B.PONG_START.slice(), pSteps = 0, pTraining = false, pongOn = false, ball = P.newBall(), padY = P.H / 2, catches = 0;
 const DIALS = [
   { name: 'Ball offset', max: 12 }, { name: 'Ball speed', max: 12 }, { name: 'Bias', max: 3 },
 ];
@@ -68,13 +68,20 @@ const dialEls = DIALS.map(d => {
 const pongSentence = el('p', { class: 'sentence', 'aria-live': 'polite' });
 const sCatch = stat('Catches in a row', '0'), sDis = stat('Disagrees with pro', '–');
 const retrainPong = button('↻ Retrain neuron', () => { pw = B.PONG_START.slice(); pSteps = 0; pTraining = true; }, 'ghost small');
+// Nothing plays until the learner presses Train neuron: the court shows its first frame with a hint.
+const pongOv = el('div', { class: 'overlay', style: { fontSize: '1.15rem', padding: '0 14px', textAlign: 'center' } }, 'Press ▶ Train neuron to start');
+const startPong = button('▶ Train neuron', () => {
+  pongOn = true; pTraining = true; pw = B.PONG_START.slice(); pSteps = 0;
+  startPong.hidden = true; retrainPong.hidden = false; pongOv.remove();
+});
+startPong.classList.add('beckon'); retrainPong.hidden = true;
 T.main.append(el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'Level 1’s neuron: three sliders'), el('span', { class: 'pill' }, 'readable')),
   el('div', { class: 'grid-a' },
-    el('div', { class: 'col' }, el('div', { class: 'stage' }, court), el('div', { class: 'stat-row two' }, sCatch, sDis)),
+    el('div', { class: 'col' }, el('div', { class: 'stage' }, court, pongOv), el('div', { class: 'stat-row two' }, sCatch, sDis)),
     el('div', { class: 'col' }, el('div', { class: 'dials' }, dialEls.map(d => d.row)),
       el('p', { class: 'note small' }, 'Each bar is one slider (weight). Mint, right of centre, adds; pink, left of centre, subtracts. Longer bar, bigger effect. Disagrees with pro: how often it moves the other way from a perfect player, lower is better.'),
-      pongSentence, el('div', { class: 'controls' }, retrainPong)))));
+      pongSentence, el('div', { class: 'controls' }, startPong, retrainPong)))));
 
 function paintDials() {
   const rd = B.pongReading(pw);
@@ -87,13 +94,15 @@ function paintDials() {
   dialEls[1].read.textContent = Math.abs(rd.lead) < 0.05 || pw[0] <= 0.5 ? '→ ignores its speed' : rd.lead > 0 ? `→ aim ${rd.lead.toFixed(2)} s ahead` : '→ aims behind it';
   dialEls[2].read.textContent = pw[0] <= 0.5 ? '→ leans one way' : Math.abs(rd.offset) < 12 ? '→ no favourite side' : `→ sits ${Math.abs(rd.offset).toFixed(0)} px ${rd.offset > 0 ? 'high' : 'low'}`;
   const e = P.evaluate(pongData, pw); sDis.set(pct(e.wrong / e.n));
-  pongSentence.innerHTML = pTraining
+  pongSentence.innerHTML = !pongOn ? 'These are its starting sliders. Press <b>▶ Train neuron</b> to watch it learn from a perfect player.'
+    : pTraining
     ? `Training… step ${pSteps}. Watch the sliders settle.`
     : rd.follows && rd.lead > 0.05
       ? `In plain words: <b>“follow the ball, aiming where it will be ${rd.lead.toFixed(1)} s from now.”</b> That is exactly the rule the perfect player used (${P.LEAD} s). One neuron, fully readable.`
       : 'These sliders don’t read as a sensible rule yet.';
 }
 function stepPong(dt) {
+  if (!pongOn) { drawCourt(); return; }
   if (pTraining) {
     for (let k = 0; k < (reduced ? 50 : 2); k++) if (pSteps < 200) { pw = B.pongStep(pongData, pw).w; pSteps++; }
     if (pSteps >= 200) pTraining = false;
@@ -227,15 +236,16 @@ fillThumbs(false);
    ===================================================================== */
 const CS = 25, SW = S.N * CS;
 const board = makeCanvas(SW, SW, { role: 'img', 'aria-label': 'Snake board. The snake is controlled by its learned habits.' });
-const boardOv = el('div', { class: 'overlay', 'aria-live': 'polite' });
+const boardOv = el('div', { class: 'overlay', 'aria-live': 'polite' }, 'Press ▶ Train to start');
 const fmtM = m => m <= 0 ? '🍎 eating only' : m >= 1 ? '⏱ staying alive only' : `${Math.round((1 - m) * 100)}% eating · ${Math.round(m * 100)}% alive`;
 const rewardSl = slider({ label: 'What earns points', min: 0, max: 1, step: 0.1, value: 0, format: fmtM, oninput: v => {
   pendingM = v; retrainBtn.classList.toggle('active', v !== trainedM);
-  safeCap.innerHTML = v !== trainedM ? 'Reward changed. Press <b>Retrain</b> to teach a fresh snake with it.' : capFor();
+  safeCap.innerHTML = !lastTest && !sTrain ? capFor() : v !== trainedM ? 'Reward changed. Press <b>Retrain</b> to teach a fresh snake with it.' : capFor();
 } });
-const retrainBtn = button('↻ Retrain with this reward', () => startSnakeTraining(pendingM));
+const retrainBtn = button('▶ Train with this reward', () => startSnakeTraining(pendingM));
+retrainBtn.classList.add('beckon'); // the snake waits for the learner's press
 const sFood = stat('Food eaten', '0'), sMoves = stat('Moves', '0'), sPts = stat('Points', '0');
-const safeCap = el('p', { class: 'cap', 'aria-live': 'polite' }, 'A snake trained to eat, as in Level 8. Getting ready…');
+const safeCap = el('p', { class: 'cap', 'aria-live': 'polite' }, 'A fresh snake, paid for what the slider says. Press ▶ Train with this reward to start.');
 const snakeChartBox = el('div');
 T.main.append(T.gate(1, el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'Level 8’s snake: what are we paying for?'), el('span', { class: 'pill' }, 'hunger timer off')),
@@ -252,7 +262,7 @@ let agent = S.makeAgent(), trainedM = 0, pendingM = 0, sTrain = null, liveG = nu
 const SNAKE_GAMES = 400, SNAKE_PER_FRAME = 4;
 function startSnakeTraining(m) {
   agent = S.makeAgent(); trainedM = m; sTrain = { m, g: 0, food: [], moves: [] };
-  retrainBtn.classList.remove('active'); retrainBtn.disabled = true; snakeChart.reset(); newLiveGame();
+  retrainBtn.classList.remove('active', 'beckon'); retrainBtn.textContent = '↻ Retrain with this reward'; retrainBtn.disabled = true; snakeChart.reset(); newLiveGame();
 }
 function stepSnakeTraining() {
   if (!sTrain) return;
@@ -273,7 +283,7 @@ function stepSnakeTraining() {
   }
 }
 function capFor() {
-  if (!lastTest) return '';
+  if (!lastTest) return sTrain ? '' : 'A fresh snake, paid for what the slider says. Press <b>▶ Train with this reward</b> to start.';
   const t = lastTest;
   if (t.food >= 3) return `It hunts food: <b>${t.food.toFixed(1)} apples</b> a game. Points come from eating, so it eats (and grows until it trips over itself).`;
   if (t.moves >= B.SNAKE_CAP * 0.9) return `<b>Loophole!</b> ${Math.round(t.points)} points a game, <b>${t.food.toFixed(1)} food</b>. Every safe move pays, and eating makes it longer and riskier, so it circles forever. Like Level 15’s name-maker gaming its taste score.`;
@@ -322,6 +332,7 @@ const FAIR_N = 1200, FAIR_EPOCHS = 5, GAP_GOAL = 0.15;
 const styleRows = el('div', { class: 'styles' });
 const mixSl = slider({ label: 'Training doodles', min: 0, max: 100, step: 5, value: 50, format: v => `${v}% big · ${100 - v}% corner`, oninput: () => fairBtn.classList.add('active') });
 const fairBtn = button('▶ Train on this mix', () => startFair(mixSl.value / 100));
+fairBtn.classList.add('beckon'); // no first run until the learner presses it
 const fairProg = el('div', { class: 'bar', role: 'progressbar', 'aria-label': 'Training progress' }, el('span', { style: { width: '0%' } }));
 const fairTable = el('tbody');
 const fairCap = el('p', { class: 'cap', 'aria-live': 'polite' }, 'Loading 7,200 doodles…');
@@ -345,7 +356,7 @@ function buildStyles() {
 }
 function startFair(share) {
   if (!D) return;
-  fairBtn.classList.remove('active'); fairBtn.disabled = true;
+  fairBtn.classList.remove('active', 'beckon'); fairBtn.disabled = true;
   const set = B.fairSet(D, share, FAIR_N, 1 + Math.floor(Math.random() * 1000));
   fair = { share, set, net: R.makeNet(1, 1 + Math.floor(Math.random() * 1000)), r: rng(5 + Math.floor(Math.random() * 1000)), ep: 0, i: 0, phase: 'train', ok: [0, 0], ti: 0 };
   fair.r.shuffle(fair.set);
@@ -477,19 +488,23 @@ loadDoodles().then(d => {
   const sure = preds.filter(o => o.c >= B.SURE);
   calib = { acc: preds.filter(o => o.g === o.y).length / preds.length, sureAcc: sure.filter(o => o.g === o.y).length / sure.length };
   betLoading.hidden = true; betBody.hidden = false; newDeck();
-  fairCap.textContent = 'Training a first model on an even mix…'; startFair(0.5);
+  fairCap.textContent = 'Press ▶ Train on this mix to train a first model on an even mix.';
 }).catch(e => { fairCap.textContent = 'Could not load the doodles. Please reload.'; betLoading.textContent = 'Could not load the doodles.'; console.warn(e); });
 
 /* ---------- Main loop ---------- */
-let snakeBooted = false;
 const loop = new Loop(dt => {
   stepPong(dt);
-  if (!snakeBooted) { snakeBooted = true; startSnakeTraining(0); }
   stepSnakeTraining(); stepSnakeLive(dt); drawBoard();
   stepFair();
 });
 loop.start();
 paintDials();
+// Each later mission waits for the learner's own press; its first control pulses when the mission appears.
+T.onStage(st => {
+  if (st === 1 && !sTrain && !lastTest) beckon(retrainBtn);
+  if (st === 2 && !fair && !fairDone) beckon(fairBtn);
+  if (st === 3 && !bets[0].length) beckon(betBtns);
+});
 document.addEventListener('visibilitychange', () => { if (document.hidden) loop.stop(); else loop.start(); });
 
 window.__boxes = {

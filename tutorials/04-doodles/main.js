@@ -1,5 +1,5 @@
 // Level 4: Doodle recogniser. A small deep network learns to name doodles from six categories.
-import { tutorialPage, el, button, slider, stat, seg, makeCanvas, LineChart, Loop, toast } from '../../assets/js/arcade.js';
+import { tutorialPage, el, button, slider, stat, seg, makeCanvas, LineChart, Loop, toast, beckon, unbeckon } from '../../assets/js/arcade.js';
 import { loadDoodles, drawDoodle, drawingPad, CATEGORIES, EMOJI } from '../../assets/js/doodles.js';
 import { rng } from '../../assets/js/nn.js';
 import * as R from './recog.js';
@@ -14,16 +14,16 @@ const T = tutorialPage(4, {
   missions: [
     { concept: 'Supervised learning at scale', title: 'Six thousand examples',
       html: '<p>In Pong, the neuron learned from a few recordings. Here it gets <b>6,000 labelled doodles</b>: each picture comes with the right answer.</p><p>Naming a drawing is <b>comprehension</b>: the model takes an input and works out what it means. Level 2 went the other way, with <b>generation</b>.</p>',
-      try: 'Let it Train until Test accuracy hits 70%, then draw anything on the Draw your own pad below.' },
+      try: 'Press ▶ Train until Test accuracy hits 70%, then draw anything on the Draw your own pad below.' },
     { concept: 'Deep networks', title: 'Stack the layers',
       html: '<p>A <b>deep network</b> stacks hidden layers. Each layer builds new features from the one before, like strokes into ears into cats.</p>',
-      try: 'Set the Hidden layers slider to 0 and Train, then to 2 or more. Beat the 0-layer score by 4 points.' },
+      try: 'Drag the Hidden layers slider to 0 and press ▶ Train, then try 2 or more. Beat the 0-layer score by 4 points.' },
     { concept: 'Overfitting and test sets', title: 'Memorise or learn?',
       html: '<p>The <b>test set</b> is 1,200 doodles the network never trains on. With too few examples it <b>memorises</b> them: training accuracy soars while test accuracy stalls.</p>',
-      try: 'Set the Training doodles slider to 200 and Train until the Gap passes 25 points.' },
+      try: 'The network has been reset. Set the Training doodles slider to 200, then press ▶ Train and watch until the Gap passes 25 points.' },
     { concept: 'Inductive reasoning', title: 'One it has never seen',
       html: '<p>Your drawing is not in the training data. Recognising it anyway is <b>generalising</b>: inferring a rule from examples. That is inductive reasoning.</p>',
-      try: 'Set Training doodles to 6,000, pick an animal under “I’m drawing a:”, then draw it.' },
+      try: 'Drag Training doodles to 6,000 and press ▶ Train, then pick an animal under “I’m drawing a:” and draw it.' },
   ],
 });
 
@@ -131,7 +131,7 @@ function trainBatch() {
   const k = order[(cursor + order.length - 1) % order.length];
   feed.push({ k, g: R.guess(net, X[k]) }); if (feed.length > 12) feed.shift();
 }
-function startTrain() { if (!D) return; training = true; trainBtn.textContent = '⏸ Pause'; trainBtn.classList.add('active'); }
+function startTrain() { if (!D) return; trainBtn.classList.remove('beckon'); clearTimeout(flashT); overlay.replaceChildren(); training = true; trainBtn.textContent = '⏸ Pause'; trainBtn.classList.add('active'); }
 function stopTrain() { training = false; trainBtn.textContent = '▶ Train'; trainBtn.classList.remove('active'); }
 function resetNet(newSeed) {
   if (newSeed) seed++;
@@ -142,10 +142,21 @@ function resetNet(newSeed) {
   boardRows.forEach((r, d) => r.classList.toggle('cur', d === depth));
   paintStats(); drawFeed(); predictDrawing(false);
 }
-function setDepth(v) { if (v === depth) return; depth = v; resetNet(false); flash(v ? `${v} hidden layer${v > 1 ? 's' : ''}: fresh network` : 'No hidden layers: fresh network'); }
+function setDepth(v) {
+  if (v === depth) return; depth = v; resetNet(false); unbeckon(depthSlider);
+  const cue = T.stage() === 1 && !training ? '. Press ▶ Train' : '';
+  if (cue) beckon(trainBtn);
+  flash((v ? `${v} hidden layer${v > 1 ? 's' : ''}: fresh network` : 'No hidden layers: fresh network') + cue, cue ? 2200 : 1100);
+}
 // Mission 3 only counts after the learner has picked a small training set themselves (which restarts the network).
-let smallChosen = false, smallAt = 0; const WATCH_MS = 6000; // let the two curves visibly split before it counts
-function setSize(v) { if (v === sizeIdx) return; sizeIdx = v; smallChosen = T.stage() >= 2 && R.TRAIN_SIZES[v] <= 200; smallAt = performance.now(); resetNet(false); flash(`${R.TRAIN_SIZES[v].toLocaleString('en')} training doodles`); }
+let smallChosen = false, smallWatch = 0; const WATCH_MS = 6000; // ms of training on the small set, so the two curves visibly split before it counts
+function setSize(v) {
+  if (v === sizeIdx) return; sizeIdx = v; smallChosen = T.stage() >= 2 && R.TRAIN_SIZES[v] <= 200; smallWatch = 0; resetNet(false); unbeckon(sizeSlider);
+  const cue = T.stage() === 3 && fullSet() && !training ? '. Press ▶ Train' : '';
+  if (cue) beckon(trainBtn);
+  flash(`${R.TRAIN_SIZES[v].toLocaleString('en')} training doodles${cue}`, cue ? 2200 : 1100);
+}
+const fullSet = () => sizeIdx === R.TRAIN_SIZES.length - 1;
 
 /* ---------- Evaluation (spread over frames) ---------- */
 // Measures accuracy on the 1,200 test doodles and on up to 600 of the training doodles in use.
@@ -191,7 +202,7 @@ function checkMissions() {
   else if (testAcc >= M1_ACC && !done(0) && lastBestToast < M1_ACC) { lastBestToast = M1_ACC; toast(`${pct(testAcc)} test accuracy! Now draw something below.`, 3000); }
   const deep = Math.max(...[2, 3].map(d => best[d] ?? 0));
   if (best[0] != null && seenAt[0] >= 3000 && deep >= best[0] + DEPTH_WIN && !done(1)) { toast(`Deep beats shallow: ${pct(deep)} vs ${pct(best[0])}.`, 3000); T.complete(1); }
-  if (smallChosen && performance.now() - smallAt >= WATCH_MS && T.stage() >= 2 && trainAcc != null && trainAcc >= 0.9 && trainAcc - testAcc >= GAP && !done(2)) { toast(`Memorised! ${pct(trainAcc)} on training, only ${pct(testAcc)} on new doodles.`, 3500); T.complete(2); }
+  if (smallChosen && smallWatch >= WATCH_MS && T.stage() >= 2 && trainAcc != null && trainAcc >= 0.9 && trainAcc - testAcc >= GAP && !done(2)) { toast(`Memorised! ${pct(trainAcc)} on training, only ${pct(testAcc)} on new doodles.`, 3500); T.complete(2); }
 }
 
 /* ---------- Drawing ---------- */
@@ -239,7 +250,7 @@ function predictDrawing(fromStroke) {
   }
   if (top === target) {
     verdict.innerHTML = `It says <b>${EMOJI[name]} ${name}</b> (${pct(p[top])}). It never saw your drawing, yet it got it.`; verdict.className = 'verdict good';
-    if (fromStroke && seen >= 3000 && !done(3)) { toast(`It recognised your ${name}: a rule learned from examples.`, 3200); T.complete(3); }
+    if (fromStroke && seen >= 3000 && fullSet() && !done(3)) { toast(`It recognised your ${name}: a rule learned from examples.`, 3200); T.complete(3); }
   } else {
     verdict.innerHTML = `It says <b>${EMOJI[name]} ${name}</b>, not ${CATEGORIES[target]}. ${testAcc != null && testAcc < M1_ACC ? 'Train longer,' : 'Try bolder, simpler strokes,'} then draw again.`; verdict.className = 'verdict';
   }
@@ -255,6 +266,7 @@ const loop = new Loop(dt => {
   if (!D) return;
   const t0 = performance.now();
   if (training) {
+    if (smallChosen) smallWatch += dt * 1000;
     do trainBatch(); while (performance.now() - t0 < 8);
     if (!evalList.length) evalDirty = true;
   }
@@ -273,15 +285,33 @@ loadDoodles().then(d => {
   D = d; X = D.images.map(R.pool);
   [trainBtn, stepBtn, resetBtn].forEach(b => { b.disabled = false; });
   resetNet(false); overlay.replaceChildren();
-  startTrain(); flash('Training…', 900); // instant hook
+  // Nothing trains on arrival (owner rule): the learner reads, then presses ▶ Train (or the control their mission names).
+  waitForTrain();
+  const hint = ['Press ▶ Train to start', 'Drag Hidden layers to 0, then press ▶ Train', null, fullSet() ? 'Press ▶ Train to start' : 'Drag Training doodles to 6,000'][T.stage()];
+  if (hint) overlay.replaceChildren(hint);
 }).catch(e => { overlay.replaceChildren('Could not load the doodles. Please reload.'); console.warn(e); });
 
 window.__doodles = {
   get seen() { return seen; }, get trainAcc() { return trainAcc; }, get testAcc() { return testAcc; }, get best() { return best; }, get depth() { return depth; },
-  get ready() { return !!D; },
+  get ready() { return !!D; }, get training() { return training; }, get size() { return R.TRAIN_SIZES[sizeIdx]; },
   // test helper: paint a test-set doodle onto the pad (as if drawn)
   drawTest(k) { const g = pad.canvas.getContext('2d'); pad.clear(); const img = D.images[k]; g.fillStyle = '#F6F1E7'; for (let p = 0; p < 784; p++) if (img[p] > 0.3) g.fillRect((p % 28) * 10, Math.floor(p / 28) * 10, 10, 10); hasDrawing = true; predictDrawing(true); },
 };
 
 // When the overfitting mission starts, begin from the full 6,000 doodles so the learner makes the cut themselves.
-T.onStage(st => { if (st === 2 && R.TRAIN_SIZES[sizeIdx] <= 200) { sizeSlider.value = R.TRAIN_SIZES.length - 1; setSize(R.TRAIN_SIZES.length - 1); } });
+// Training stops and the network resets, so the learner reads the mission and presses Train themselves.
+function waitForTrain() { stopTrain(); trainBtn.classList.add('beckon'); }
+// Missions 2 and 4 also start with the learner's move: training pauses and the slider the mission names pulses.
+T.onStage(st => {
+  if (st === 1) { stopTrain(); beckon(depthSlider); if (D) flash('Paused. Drag Hidden layers to 0', 2600); return; }
+  if (st === 3) {
+    stopTrain();
+    if (fullSet()) { if (D) { resetNet(true); flash('Network reset. Press ▶ Train', 2600); } beckon(trainBtn); } // a network already trained on 6,000 would skip the step
+    else { beckon(sizeSlider); if (D) flash('Paused. Drag Training doodles to 6,000', 2600); }
+    return;
+  }
+  if (st !== 2) return;
+  if (R.TRAIN_SIZES[sizeIdx] <= 200) { sizeSlider.value = R.TRAIN_SIZES.length - 1; setSize(R.TRAIN_SIZES.length - 1); }
+  waitForTrain();
+  if (D) { resetNet(true); flash('Network reset. Read mission 3, then press ▶ Train', 2600); }
+});
