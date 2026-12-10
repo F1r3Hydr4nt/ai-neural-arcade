@@ -24,7 +24,7 @@ const T = tutorialPage(20, {
   missions: [
     { concept: 'Control', title: 'You have the stick',
       html: '<p>Fly by hand: burn the engine to slow down, nudge sideways to reach the pad. Then hand over. The autopilot reads height and speed ten times a second and corrects the throttle. That loop is called <b>control</b>.</p>',
-      try: 'Press ▶ Launch (or hold ▲ Burn) and fly by hand for a moment. Then press Hand over and let it land.' },
+      try: 'Press ▶ Launch, then hold ▲ Burn (or ◀ ▶) for a second or two. Before you land, press 🤝 Hand over and let the autopilot land it.' },
     { concept: 'Learning continuous actions', title: 'Throttle by trial and error',
       html: '<p>Snake picked one of three moves. This controller picks <b>amounts</b>: how hard to burn, and which way to push. It wobbles each amount a little and keeps the wobbles that earned more points.</p><p>The Fuel cost and Soft-landing bonus sliders set the points. Change one any time and keep training to see its habits change.</p>',
       try: `Press ▶ Train in Teach a controller and let it run (×5 speeds it up) until Landed reaches ${GOAL * 100}%.` },
