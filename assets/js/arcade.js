@@ -234,6 +234,7 @@ export function tutorialPage(n, { missions = [], intro = '', setup = null } = {}
   topbar({ crumb: `Part ${part.n} · ${part.name}` });
   markVisited(n);
   const prog = loadProgress()[n] || { missions: [] };
+  const teachEls = [];
   const doneSet = new Set(prog.missions || []);
 
   const missionEls = missions.map((m, i) => el('article', { class: 'mission' + (doneSet.has(i) ? ' done' : '') },
@@ -268,6 +269,8 @@ export function tutorialPage(n, { missions = [], intro = '', setup = null } = {}
         seriesText),
       el('h1', {}, `${t.icon} ${t.title}`),
       el('p', { class: 'lead' }, intro || t.tagline),
+      // Everything this level teaches, up front (missions reveal one at a time); ticked as each mission is done.
+      el('p', { class: 'teaches' }, el('span', { class: 'teaches-k' }, 'Teaches:'), missions.map((m, i) => { const c = el('span', { class: 'teach' + (doneSet.has(i) ? ' done' : '') }, m.concept); teachEls.push(c); return c; })),
       el('div', { class: 'hero-row' }, ioChip(t),
         confirmButton('↺ Reset this level', 'Tap again to reset', () => { resetLevel(n); location.reload(); }))),
     el('section', { class: 'lab' }, main, side),
@@ -319,7 +322,7 @@ export function tutorialPage(n, { missions = [], intro = '', setup = null } = {}
   function complete(i) {
     const m = missionEls[i]; if (!m || m.classList.contains('done')) return;
     if (i > stage) return; // not reached yet: it must be done after it appears
-    m.classList.add('done'); const st = markMission(n, i); paintMeter(); paintSeries();
+    m.classList.add('done'); const st = markMission(n, i); paintMeter(); paintSeries(); teachEls[i]?.classList.add('done');
     completeFns.forEach(fn => { try { fn(i); } catch (e) { console.warn(e); } });   // e.g. pause training so the result stays on screen
     m.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.03)' }, { transform: 'scale(1)' }], { duration: 400, easing: 'ease-out' });
     if (st.complete) { toast(`🏆 Level ${n} complete! On to the next one.`, 3500); confetti(); play('level'); }

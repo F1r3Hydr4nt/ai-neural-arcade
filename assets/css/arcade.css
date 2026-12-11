@@ -226,6 +226,12 @@ input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 
 .hero-row .io-chip { margin: 0; }
 .btn.armed { --c: var(--pink); background: var(--pink); color: #1a1030; box-shadow: 0 4px 0 color-mix(in srgb, var(--pink) 55%, #000); }
 
+/* "Teaches:" line under the level intro */
+.teaches { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 12px; }
+.teaches-k { font-size: .8rem; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--ink-3); margin-right: 2px; }
+.teach { font-size: .85rem; padding: 3px 10px; border-radius: 99px; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); color: var(--ink-2); }
+.teach.done { background: color-mix(in srgb, var(--mint) 18%, transparent); border-color: var(--mint); color: var(--ink); }
+.teach.done::before { content: '✓ '; color: var(--mint); }
 .setup-card { border-left: 4px solid var(--accent); }
 .setup-card > summary { display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; min-height: var(--tap); margin: -6px 0; }
 .setup-card > summary::-webkit-details-marker { display: none; }
