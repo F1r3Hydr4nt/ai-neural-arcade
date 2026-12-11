@@ -7,7 +7,8 @@ import * as R from './recog.js';
 const SKY = '#6FB7FF', MINT = '#5EE6C9', PINK = '#FF6F91';
 const M1_ACC = 0.70;  // test accuracy needed before a drawing counts for mission 1
 const GAP = 0.25;     // train minus test accuracy that counts as overfitting (mission 3)
-const DEPTH_WIN = 0.04; // a 2+ layer network must beat the 0-layer score by this much (mission 2)
+const DEPTH_WIN = 0.03; // a 2+ layer network must beat the 0-layer score by this much (mission 2)
+const D0_BUDGET = 20000; // mission 2: the 0-layer run pauses here, where it has nearly levelled off, so a long run cannot raise the bar
 
 const T = tutorialPage(4, {
   intro: 'Thousands of labelled doodles stream past a network. It learns to name each one. Then you draw, and it guesses.',
@@ -17,7 +18,7 @@ const T = tutorialPage(4, {
       try: 'Press ▶ Train until Test accuracy hits 70%, then draw anything on the Draw your own pad below.' },
     { concept: 'Deep networks', title: 'Stack the layers',
       html: '<p>A <b>deep network</b> stacks hidden layers. Each layer builds new features from the one before, like strokes into ears into cats.</p>',
-      try: 'Drag the Hidden layers slider to 0 and press ▶ Train, then try 2 or more. Beat the 0-layer score by 4 points.' },
+      try: 'Drag the Hidden layers slider to 0 and press ▶ Train. It pauses after 20,000 doodles. Then try 2 or more layers and beat the 0-layer score by 3 points.' },
     { concept: 'Overfitting and test sets', title: 'Memorise or learn?',
       html: '<p>The <b>test set</b> is 1,200 doodles the network never trains on. With too few examples it <b>memorises</b> them: training accuracy soars while test accuracy stalls.</p>',
       try: 'The network has been reset. Set the Training doodles slider to 200, then press ▶ Train and watch until the Gap passes 25 points.' },
@@ -37,8 +38,8 @@ let D = null, X = null;             // dataset and pooled 14×14 inputs
 let depth = 1, sizeIdx = R.TRAIN_SIZES.length - 1, seed = 1;
 let net = R.makeNet(depth, seed), trainIds = [], order = [], cursor = 0;
 let seen = 0, training = false, trainAcc = null, testAcc = null;
-const best = [null, null, null, null];  // best test accuracy per depth (0–3)
-const seenAt = [0, 0, 0, 0];             // most doodles seen by a network of that depth
+const best = [null, null, null, null];  // best test accuracy per depth (0–3), from the latest run at that depth
+const seenAt = [0, 0, 0, 0];             // doodles seen by the latest run at that depth
 const feed = [];                        // recent {k, g} doodles from the stream
 let hasDrawing = false;
 
@@ -49,7 +50,7 @@ const overlay = el('div', { class: 'overlay', 'aria-live': 'polite' }, el('span'
 const sSeen = stat('Seen', '0'), sTrain = stat('Train', '–'), sTest = stat('Test', '–'), sGap = stat('Gap', '–');
 const trainBtn = button('▶ Train', () => (training ? stopTrain() : startTrain()));
 const stepBtn = button('Step', () => { stopTrain(); trainBatch(); evalDirty = true; drawFeed(); }, 'ghost');
-const resetBtn = button('Reset', () => resetNet(true), 'ghost');
+const resetBtn = button('Reset', () => { clearBests(); resetNet(true); }, 'ghost');
 [trainBtn, stepBtn, resetBtn].forEach(b => { b.disabled = true; });
 const depthSlider = slider({ label: 'Hidden layers', min: 0, max: 3, step: 1, value: depth, format: v => (v ? `${v} × ${R.WIDTH} neurons` : '0 (straight to answers)'), oninput: v => setDepth(v) });
 const sizeSlider = slider({ label: 'Training doodles', min: 0, max: R.TRAIN_SIZES.length - 1, step: 1, value: sizeIdx, format: v => R.TRAIN_SIZES[v].toLocaleString('en'), oninput: v => setSize(v) });
@@ -132,11 +133,19 @@ function trainBatch() {
   feed.push({ k, g: R.guess(net, X[k]) }); if (feed.length > 12) feed.shift();
 }
 let pausedNote = false; // set when a mission completes and pauses training; cleared by the next ▶ Train
-function startTrain() { if (!D) return; pausedNote = false; trainBtn.classList.remove('beckon'); clearTimeout(flashT); overlay.replaceChildren(); training = true; trainBtn.textContent = '⏸ Pause'; trainBtn.classList.add('active'); }
+function startTrain() {
+  if (!D) return;
+  if (T.stage() === 1 && depth === 0 && !done(1) && seen >= D0_BUDGET) { beckon(depthSlider); flash('0 layers has had its 20,000 doodles. Drag Hidden layers to 2 or more', 2600); return; }
+  pausedNote = false; trainBtn.classList.remove('beckon'); clearTimeout(flashT); overlay.replaceChildren(); training = true; trainBtn.textContent = '⏸ Pause'; trainBtn.classList.add('active'); }
 function stopTrain() { training = false; trainBtn.textContent = '▶ Train'; trainBtn.classList.remove('active'); }
+// The board keeps each depth's best from its latest run: a fresh network at a depth clears that depth's row,
+// and Reset clears every row.
+function clearBest(d) { best[d] = null; seenAt[d] = 0; boardRows[d].set(null); }
+function clearBests() { [0, 1, 2, 3].forEach(clearBest); }
 function resetNet(newSeed) {
   if (newSeed) seed++;
   net = R.makeNet(depth, seed); seen = 0; trainAcc = testAcc = null; feed.length = 0;
+  clearBest(depth);
   if (D) setupTrainIds();
   chart.reset(); evalStart(); evalDirty = true;
   archEl.textContent = `196 pixels → ${Array(depth).fill(R.WIDTH).join(' → ')}${depth ? ' → ' : ''}6 answers`;
@@ -268,7 +277,12 @@ const loop = new Loop(dt => {
   const t0 = performance.now();
   if (training) {
     if (smallChosen) smallWatch += dt * 1000;
-    do trainBatch(); while (performance.now() - t0 < 8);
+    const capped = T.stage() === 1 && depth === 0 && !done(1);
+    do trainBatch(); while (performance.now() - t0 < 8 && !(capped && seen >= D0_BUDGET));
+    if (capped && seen >= D0_BUDGET) {
+      stopTrain(); beckon(depthSlider);
+      flash(`20,000 doodles: 0 layers has nearly levelled off${best[0] != null ? ` at ${pct(best[0])}` : ''}. Now drag Hidden layers to 2 or more`, 4200);
+    }
     if (!evalList.length) evalDirty = true;
   }
   if (!evalList.length && evalDirty && seen !== evalSeen) evalStart();

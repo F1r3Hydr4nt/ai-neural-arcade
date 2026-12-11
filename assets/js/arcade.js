@@ -261,6 +261,7 @@ export function tutorialPage(n, { missions = [], intro = '', setup = null } = {}
     el('div', { class: 'bar', role: 'progressbar', 'aria-label': 'Missions complete' }, meterFill),
     el('div', { class: 'missions' }, missionEls, lockedEl));
   const paintMeter = () => { const d = missionEls.filter(m => m.classList.contains('done')).length; meterText.textContent = `${d}/${missionEls.length}`; meterFill.style.width = `${100 * d / Math.max(1, missionEls.length)}%`; };
+  const nextBtn = next ? el('a', { class: 'btn', href: tutorialUrl(next) }, `${next.n}. ${next.title} →`) : el('a', { class: 'btn', href: url('hub.html') }, 'Back to the arcade →');
   const wrap = el('main', { class: 'tut-wrap' },
     el('section', { class: 'tut-hero' },
       el('div', { class: 'eyebrow' }, `Part ${part.n}: ${part.scope} · Level ${t.n}`),
@@ -277,7 +278,7 @@ export function tutorialPage(n, { missions = [], intro = '', setup = null } = {}
     el('footer', { class: 'tut-footer' },
       prev ? el('a', { class: 'btn ghost', href: tutorialUrl(prev) }, `← ${prev.n}. ${prev.title}`) : el('span'),
       el('a', { class: 'btn ghost small', href: url('hub.html') }, 'All levels'),
-      next ? el('a', { class: 'btn', href: tutorialUrl(next) }, `${next.n}. ${next.title} →`) : el('a', { class: 'btn', href: url('hub.html') }, 'Back to the arcade →')));
+      nextBtn));
   document.body.append(wrap);
 
   // Phone/tablet: a docked bar keeps the current mission in view while the learner plays.
@@ -306,12 +307,36 @@ export function tutorialPage(n, { missions = [], intro = '', setup = null } = {}
     for (const g of gates) if (!g.open && s >= g.i) { g.open = true; g.els.forEach(e => { e.hidden = false; if (!initial) { pulse(e); revealed.push(e); } }); }
     if (!changed) return;
     stageFns.forEach(fn => fn(s));
+    lastRevealed = revealed;
+    // Every open mission gets a Focus button: read the instructions, then Focus scrolls to (and focuses) the control to use.
+    missionEls.forEach((m, j) => { m.querySelector('.mission-ok')?.remove(); if (j === s) m.append(okButton()); });
     if (!initial) {
-      if (revealed.length) { setTimeout(() => { if (!inView(revealed[0])) show(revealed[0], 'center'); }, 450); toast('✨ New controls unlocked'); }
-      else if (s < missions.length && window.matchMedia('(min-width: 1080px)').matches) missionEls[s].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      if (wide()) {
+        // Desktop: the mission list sits beside the controls, so both are visible; bring new controls into view.
+        if (revealed.length) setTimeout(() => { if (!inView(revealed[0])) show(revealed[0], 'center'); }, 450);
+        else if (s < missions.length) missionEls[s].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      } else if (s < missions.length) {
+        // Phone/tablet: show the new mission's instructions first; its Focus button then takes the learner to the controls.
+        setTimeout(() => show(missionEls[s], 'center'), 300);
+      }
+      if (revealed.length) toast('✨ New controls unlocked');
       if (s < missions.length) { pulse(missionEls[s]); play('appear'); }
     }
   }
+  const wide = () => window.matchMedia('(min-width: 1080px)').matches;
+  let lastRevealed = [];
+  // The control the current mission starts with: whatever pulses (beckon), else newly unlocked controls, else the first panel.
+  function missionTarget() {
+    const vis = e => e && !e.hidden && e.offsetParent !== null;
+    return [...main.querySelectorAll('.beckon')].find(vis) || lastRevealed.find(vis) || [...main.querySelectorAll('.panel:not(.setup-card)')].find(vis);
+  }
+  function goToControls() {
+    const t = missionTarget(); if (!t) return;
+    show(t, 'center'); pulse(t);
+    const f = t.matches('button, input, select, textarea, [tabindex]') ? t : t.querySelector('button:not([disabled]), input, select, textarea, [tabindex]');
+    setTimeout(() => f?.focus({ preventScroll: true }), reduce() ? 0 : 450);
+  }
+  function okButton() { return el('button', { type: 'button', class: 'btn small mission-ok', onclick: goToControls }, '🎯 Focus'); }
   function gate(i, ...els) {
     els = els.flat().filter(Boolean);
     const g = { i, els, open: stage >= i };
@@ -325,7 +350,7 @@ export function tutorialPage(n, { missions = [], intro = '', setup = null } = {}
     m.classList.add('done'); const st = markMission(n, i); paintMeter(); paintSeries(); teachEls[i]?.classList.add('done');
     completeFns.forEach(fn => { try { fn(i); } catch (e) { console.warn(e); } });   // e.g. pause training so the result stays on screen
     m.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.03)' }, { transform: 'scale(1)' }], { duration: 400, easing: 'ease-out' });
-    if (st.complete) { toast(`🏆 Level ${n} complete! On to the next one.`, 3500); confetti(); play('level'); }
+    if (st.complete) { toast(`🏆 Level ${n} complete! On to the next one.`, 3500); confetti(); play('level'); setTimeout(() => { show(nextBtn, 'center'); beckon(nextBtn); }, 2000); }   // then bring the next-level button into view
     else { toast(`✓ Mission done: ${missions[i].concept}`); play('complete'); }
     // Hold for a few seconds so the learner can see the finished state before the next mission
     // reveals new controls and scrolls the page.

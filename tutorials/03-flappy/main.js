@@ -18,7 +18,7 @@ const T = tutorialPage(3, {
       html: '<p>A <b>swarm</b> works differently. Nobody is copied. Each bird drifts toward its own best settings and toward the best settings any bird has found: the ★ on the map.</p>',
       try: `Flip the Swarm mode switch on, then watch until a bird gets past ${GOAL_1} pipes.` },
     { concept: 'Optimisation as separate from learning', title: 'No teacher, just a score',
-      html: '<p>These brains are Level 2’s network with backprop switched off. There are no right answers to copy, only a score. Trying settings and keeping the best still works.</p>',
+      html: '<p>These brains are Level 2’s network. Switch backprop on and nothing changes: it needs right answers to measure an error, and here there is only a score. Trying settings and keeping the best still works.</p>',
       try: `Flip the Backpropagation switch under The leader’s brain, then breed a champion that clears ${GOAL_3} pipes.` },
   ],
 });
@@ -79,7 +79,8 @@ const MW = 340, MH = 230;
 const map = makeCanvas(MW, MH, { role: 'img', 'aria-label': 'Settings map. Each dot is one bird’s 25 weights squashed onto a flat map. Brighter dots flew further. The star marks the best settings so far.' });
 const BW = 340, BH = 230;
 const brain = makeCanvas(BW, BH, { role: 'img', 'aria-label': 'The leading bird’s brain: two inputs (how far the gap is above or below, and its speed), six hidden neurons, and one output that decides whether to flap.' });
-const bpSwitch = toggle('Backpropagation', on => { if (on) bpBounce(); });
+const bpSwitch = toggle('Backpropagation', on => { paintBp(on); if (on) bpBounce(); });
+const bpPill = el('span', { class: 'pill' }, 'Same network as Level 2');
 const sGrad = stat('Gradient steps', '0'), sTuned = stat('Weights set by', 'score');
 T.main.append(T.gate(1, el('section', { class: 'panel' },
   el('div', { class: 'grid-2' },
@@ -97,7 +98,7 @@ T.main.append(T.gate(1, el('section', { class: 'panel' },
         el('span', {}, el('i', { style: { color: MINT } }, '╱'), ' weight that adds'),
         el('span', {}, el('i', { style: { color: PINK } }, '╱'), ' weight that subtracts'),
         el('span', {}, el('i', { style: { color: INK } }, '●'), ' brighter = more active')),
-      el('div', { class: 'bp-row' }, bpSwitch, el('span', { class: 'pill' }, 'Same network as Level 2')),
+      el('div', { class: 'bp-row' }, bpSwitch, bpPill),
       el('div', { class: 'stat-row' }, sGrad, sTuned)))))));
 T.main.append(el('p', { class: 'credit' }, `Each brain: 2 inputs, ${HIDDEN} tanh hidden neurons and a sigmoid output (flap if over 50%), built with Level 2’s code. All birds in a generation fly the same course. Evolution keeps the top 4 and mutates copies of the top 10; the swarm is particle swarm optimisation. Everything runs in your browser.`));
 
@@ -166,11 +167,14 @@ function bpBounce() {
   if (T.stage() >= 2) bpTried = true;
   // Start the climb to 30 from a visible point, so the learner watches the score alone do the work.
   if (bpTried && !done(2) && bestEver > 20) { bestEver = 15; climbArmed = false; sBest.set('15'); setTimeout(() => toast('Best reset to 15. Watch the score alone take it back to 30.', 3000), 3500); }
-  toast('No right answers here, just a score. Backprop has nothing to compare against.', 3400);
+  toast('Backprop is on, but it has nothing to compare against: no right answers here, just a score. Gradient steps stay at 0.', 4200);
   if (T.stage() === 2 && !done(2) && !running) { clearTimeout(flashT); overlay.textContent = ''; play(); } // the flip starts mission 3's climb
-  clearTimeout(bpT); bpT = setTimeout(() => {
-    bpSwitch.checked = false;
-  }, 700);
+}
+// The switch stays where the learner puts it (it used to flip itself back off, which read as a bug).
+// On, it does nothing: there is no right answer to measure an error against, so Gradient steps stays 0.
+function paintBp(on) {
+  bpPill.textContent = on ? 'On, but idle: no right answers to learn from' : 'Same network as Level 2';
+  bpPill.classList.toggle('warn', on);
 }
 
 /* ---------- Play / pause ---------- */
