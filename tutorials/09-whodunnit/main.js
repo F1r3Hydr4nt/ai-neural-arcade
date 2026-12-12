@@ -6,7 +6,7 @@ import * as L from './logic.js';
 const T = tutorialPage(9, {
   intro: 'Someone stole the cake. The cat, the dog or the bird? This detective has no neural network, just clues and if-then rules. Watch it reason.',
   setup: {
-    why: '<b>In short:</b> Nothing is trained. The detective follows rules a person wrote, one step at a time, so you can trace every conclusion back to the clues.',
+    why: 'Nothing is trained. The detective follows rules a person wrote, one step at a time, so you can trace every conclusion back to the clues.',
   },
   missions: [
     { concept: 'Symbolic reasoning', title: 'Rules, not training',

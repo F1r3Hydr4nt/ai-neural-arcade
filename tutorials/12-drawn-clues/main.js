@@ -10,7 +10,7 @@ const GUARD = 0.8;   // "double-check" threshold: readings less sure than this a
 const T = tutorialPage(12, {
   intro: 'Four witnesses sketched what they saw. A neural network reads each sketch, and the rule engine from Level 9 solves the case from what it reads.',
   setup: {
-    why: '<b>In short:</b> Level 4’s network reads each sketch as a word, and Level 9’s rules turn those words into a verdict. One misread sketch can send the whole case wrong.',
+    why: 'Level 4’s network reads each sketch as a word, and Level 9’s rules turn those words into a verdict. One misread sketch can send the whole case wrong.',
   },
   missions: [
     { concept: 'Neuro-symbolic systems', title: 'From scribble to fact',

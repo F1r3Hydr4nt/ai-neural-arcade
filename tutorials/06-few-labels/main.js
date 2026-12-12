@@ -14,7 +14,7 @@ const N0 = 100;
 const T = tutorialPage(6, {
   intro: 'Labels are expensive: a person has to label every doodle by hand. Here you have 6,000 doodles but only 100 of them have labels. Can the 5,900 unlabelled ones still help?',
   setup: {
-    why: '<b>In short:</b> You have only 100 labelled doodles and a pile of 5,900 without labels. Unlabelled data teaches what things look like, and a few labels teach what they are called.',
+    why: 'You have only 100 labelled doodles and a pile of 5,900 without labels. Unlabelled data teaches what things look like, and a few labels teach what they are called.',
   },
   missions: [
     { concept: 'Semi-supervised learning', title: 'Borrow from the pile',

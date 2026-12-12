@@ -14,7 +14,7 @@ const TS = 0.8;              // sky time units per real second
 const T = tutorialPage(21, {
   intro: 'Four planets circle a star. The AI only gets dots: where each planet was, ten times a second. Can it predict the sky, and can it find the law behind it?',
   setup: {
-    why: '<b>In short:</b> A network learns to predict the planets without understanding them. Then a formula search turns the dots into a law a person can read, if the data is clean enough.',
+    why: 'A network learns to predict the planets without understanding them. Then a formula search turns the dots into a law a person can read, if the data is clean enough.',
   },
   missions: [
     { concept: 'AI for science', title: 'Learn the sky from dots',

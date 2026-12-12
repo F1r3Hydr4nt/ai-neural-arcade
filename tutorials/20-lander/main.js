@@ -12,7 +12,7 @@ const SEEDS = [1, 4, 5, 3, 6];
 const T = tutorialPage(20, {
   intro: 'Bring a lander down gently on the pad. First by hand, then with a rule-based autopilot, then with a controller that learns from points alone.',
   setup: {
-    why: '<b>In short:</b> The lander must choose how much to burn, not just which way. You fly it, hand over to a written autopilot, then train a learner and see if it copes when gravity and wind change.',
+    why: 'The lander must choose how much to burn, not just which way. You fly it, hand over to a written autopilot, then train a learner and see if it copes when gravity and wind change.',
   },
   missions: [
     { concept: 'Control', title: 'You have the stick',

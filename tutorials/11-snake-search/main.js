@@ -22,7 +22,7 @@ const TRAPS = [
 const T = tutorialPage(11, {
   intro: 'This snake has never been trained. Before every move it imagines the moves ahead, draws them as a branching tree, and picks the branch that ends best.',
   setup: {
-    why: '<b>In short:</b> This snake never practises. It knows the rules, so it imagines every path a few moves ahead, takes the first step of the best one, and plans again.',
+    why: 'This snake never practises. It knows the rules, so it imagines every path a few moves ahead, takes the first step of the best one, and plans again.',
   },
   missions: [
     { concept: 'Search', title: 'Think before you slither',

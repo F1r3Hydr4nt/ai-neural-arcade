@@ -10,7 +10,7 @@ import * as LM from './lm.js';
 const T = tutorialPage(13, {
   intro: 'Three language machines in one level: a review reader that learns in your browser, a map of word meanings, and a tiny transformer that writes stories.',
   setup: {
-    why: '<b>In short:</b> Before a machine can read, words must become numbers. You try three ways, from word scores to a word map to a tiny transformer, then test what it really knows.',
+    why: 'Before a machine can read, words must become numbers. You try three ways, from word scores to a word map to a tiny transformer, then test what it really knows.',
   },
   missions: [
     { concept: 'Language comprehension', title: 'Read the mood',

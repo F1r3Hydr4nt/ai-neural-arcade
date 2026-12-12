@@ -15,7 +15,7 @@ const M3_ERR = 0.45;   // the autoencoder must be at least this good before morp
 const T = tutorialPage(5, {
   intro: 'Most data in the world has no labels: nobody has time to label millions of pictures. Can a machine still find patterns on its own? Here it gets 1,200 doodles with their labels hidden.',
   setup: {
-    why: '<b>In short:</b> There are no labels here at all, only mixed-up doodles. A sorting method groups them into piles by itself, and a network learns to squeeze each doodle into a few numbers and redraw it. Most of the world’s data has no labels, so this is how AI learns from all of it.',
+    why: 'There are no labels here at all, only mixed-up doodles. A sorting method groups them into piles by itself, and a network learns to squeeze each doodle into a few numbers and redraw it. Most of the world’s data has no labels, so this is how AI learns from all of it.',
   },
   missions: [
     { concept: 'Unsupervised learning', title: 'Sort without names',

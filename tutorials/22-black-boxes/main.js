@@ -20,7 +20,7 @@ const L15_NOTE = L15_SEEN
 const T = tutorialPage(22, {
   intro: 'Time to look inside the models from earlier levels. What did they actually learn, and who or what do they fail?',
   setup: {
-    why: '<b>In short:</b> A high score can hide a model that looked at the wrong thing, chased the wrong goal, or left people out. Here you check all three, and then yourself.',
+    why: 'A high score can hide a model that looked at the wrong thing, chased the wrong goal, or left people out. Here you check all three, and then yourself.',
   },
   missions: [
     { concept: 'Interpretability', title: 'Read its mind (if you can)',

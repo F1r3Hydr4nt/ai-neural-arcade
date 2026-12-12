@@ -12,7 +12,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const T = tutorialPage(19, {
   intro: 'Two prediction jobs you meet every day: which film will you enjoy, and what will a chart do next? Both models train in your browser in a few seconds.',
   setup: {
-    why: '<b>In short:</b> Both models fill in what hasn’t happened yet: a recommender guesses ratings you haven’t given, and a forecaster extends a chart. An honest model also says how sure it is.',
+    why: 'Both models fill in what hasn’t happened yet: a recommender guesses ratings you haven’t given, and a forecaster extends a chart. An honest model also says how sure it is.',
   },
   missions: [
     { concept: 'Recommendation', title: 'Film night',

@@ -14,7 +14,7 @@ const N = S.N;
 const T = tutorialPage(8, {
   intro: 'Nobody shows this snake how to play. It only gets points: +10 for food, −10 for crashing. Watch it go from hopeless to hungry over hundreds of attempts.',
   setup: {
-    why: '<b>In short:</b> No examples here. The snake learns by trial and error, from +10 for food and −10 for a crash, and passes the credit back to the moves that led there. This is <b>reinforcement learning</b>.',
+    why: 'No examples here. The snake learns by trial and error, from +10 for food and −10 for a crash, and passes the credit back to the moves that led there. This is <b>reinforcement learning</b>.',
   },
   missions: [
     { concept: 'Reinforcement learning', title: 'Points, not lessons',

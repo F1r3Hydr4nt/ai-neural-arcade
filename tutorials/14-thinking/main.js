@@ -8,7 +8,7 @@ import * as K from './think.js';
 const T = tutorialPage(14, {
   intro: 'A tiny transformer adds big numbers. Make it blurt out the answer, or let it write its working first, and see which wins.',
   setup: {
-    why: '<b>In short:</b> The same kind of model answers sums either at once or by writing out its working first. You measure how much that extra thinking helps.',
+    why: 'The same kind of model answers sums either at once or by writing out its working first. You measure how much that extra thinking helps.',
   },
   missions: [
     { concept: 'Chain-of-thought', title: 'Show your working',
