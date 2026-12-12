@@ -12,14 +12,7 @@ const SEEDS = [1, 4, 5, 3, 6];
 const T = tutorialPage(20, {
   intro: 'Bring a lander down gently on the pad. First by hand, then with a rule-based autopilot, then with a controller that learns from points alone.',
   setup: {
-    why: 'Snake chose between three moves. Real machines, like drones, cars and robot arms, must choose <b>how much</b>: how hard to brake, how far to steer. And they must still work outside the world they practised in.',
-    steps: [
-      ['Fly it yourself.', 'Hold Burn to slow the fall and push sideways to reach the pad. It is harder than it looks.'],
-      ['Hand over to rules.', 'An autopilot written by a person checks height and speed ten times a second and corrects the throttle.'],
-      ['Teach a learner.', 'A small network starts knowing nothing. It flies many practice flights, wobbling the throttle, and keeps the wobbles that scored more points. You set what earns points.'],
-      ['Change the world.', 'Then you change gravity and wind. A controller that only practised on the Moon may fail somewhere new.'],
-    ],
-    note: 'In short: learning from points works for amounts too, but it only learns the world it practised in.',
+    why: '<b>In short:</b> The lander must choose how much to burn, not just which way. You fly it, hand over to a written autopilot, then train a learner and see if it copes when gravity and wind change.',
   },
   missions: [
     { concept: 'Control', title: 'You have the stick',

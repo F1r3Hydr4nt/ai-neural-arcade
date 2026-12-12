@@ -20,14 +20,7 @@ const L15_NOTE = L15_SEEN
 const T = tutorialPage(22, {
   intro: 'Time to look inside the models from earlier levels. What did they actually learn, and who or what do they fail?',
   setup: {
-    why: 'So far you judged models by their score. A good score is not enough: we also need to know <b>why</b> a model answers as it does, and <b>where it goes wrong</b>. A model you can’t see inside is called a <b>black box</b>.',
-    steps: [
-      ['Read its mind.', 'Level 1’s single neuron can be read like a sentence. Level 4’s doodle network can’t, so a heatmap shows which strokes it leaned on.'],
-      ['Check the reward.', 'Level 8’s snake does exactly what it is paid for. Pay for the wrong thing and it finds a loophole.'],
-      ['Check the data.', 'Train a doodle network mostly on one drawing style and see who it quietly fails.'],
-      ['Check yourself.', 'Bet on whether the bot is right. Does seeing its confidence help you, or fool you?'],
-    ],
-    note: 'In short: a high score can hide a model that looked at the wrong thing, chased the wrong goal, or left people out.',
+    why: '<b>In short:</b> A high score can hide a model that looked at the wrong thing, chased the wrong goal, or left people out. Here you check all three, and then yourself.',
   },
   missions: [
     { concept: 'Interpretability', title: 'Read its mind (if you can)',

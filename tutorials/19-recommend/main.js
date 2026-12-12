@@ -12,14 +12,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const T = tutorialPage(19, {
   intro: 'Two prediction jobs you meet every day: which film will you enjoy, and what will a chart do next? Both models train in your browser in a few seconds.',
   setup: {
-    why: 'Earlier levels labelled what a picture or sound <b>is</b>. Here the models guess what <b>hasn’t happened yet</b>: a rating you haven’t given and a chart value nobody has measured. These are two of the most used kinds of AI: film and shop suggestions, and weather or sales forecasts.',
-    steps: [
-      ['Find the tastes.', 'A recommender sees only star ratings from 400 pretend viewers. It places viewers and films on a map, so people who agree end up close together.'],
-      ['Add yourself.', 'You rate ten films and land on the map. Viewers near you fill in the films you haven’t rated.'],
-      ['Hide the future.', 'A forecaster sees a real chart with its end covered. It learns the patterns of the visible past and extends them.'],
-      ['Check the guess.', 'It draws a band showing how unsure it is. Then you reveal the truth and see if it stayed inside.'],
-    ],
-    note: 'In short: both models learn patterns from the past to fill in what is missing, and an honest model also says how sure it is.',
+    why: '<b>In short:</b> Both models fill in what hasn’t happened yet: a recommender guesses ratings you haven’t given, and a forecaster extends a chart. An honest model also says how sure it is.',
   },
   missions: [
     { concept: 'Recommendation', title: 'Film night',

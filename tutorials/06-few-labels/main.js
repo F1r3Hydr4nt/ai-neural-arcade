@@ -14,14 +14,7 @@ const N0 = 100;
 const T = tutorialPage(6, {
   intro: 'Labels are expensive: a person has to label every doodle by hand. Here you have 6,000 doodles but only 100 of them have labels. Can the 5,900 unlabelled ones still help?',
   setup: {
-    why: 'This is the usual situation in real projects: <b>a few labelled examples and a big pile without labels</b>. Level 4 had 6,000 labels. This level has 100, about 17 per category.',
-    steps: [
-      ['Labels alone.', 'A classifier learns from just the 100 labelled doodles, looking at raw pixels. With so few examples it does poorly on new doodles.'],
-      ['Learn from the unlabelled pile.', 'Before you arrived, an encoder studied all 6,000 doodles without any labels. It was shown wobbled copies of the same doodle and learned to give them matching codes, so it learned what makes doodles look alike.'],
-      ['Borrow the features.', 'Flip the switch and the classifier trains on the same 100 labels again, but it now looks at the encoder’s codes instead of raw pixels. Compare the two accuracies.'],
-      ['Count the cost.', 'Labels take human time. The cost chart shows how many labels you would have to pay for to match what the borrowed features give you for free.'],
-    ],
-    note: 'In short: unlabelled data teaches what things look like, and a few labels teach what they are called.',
+    why: '<b>In short:</b> You have only 100 labelled doodles and a pile of 5,900 without labels. Unlabelled data teaches what things look like, and a few labels teach what they are called.',
   },
   missions: [
     { concept: 'Semi-supervised learning', title: 'Borrow from the pile',

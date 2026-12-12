@@ -10,14 +10,7 @@ import { NAMES } from './names.js';
 const T = tutorialPage(15, {
   intro: 'Level 13’s story-writing transformer becomes a pet-name generator, live in your browser. Then you teach it your taste, and see what happens if you push too hard.',
   setup: {
-    why: 'Chatbots are not trained in one go. They go through <b>three stages</b>: read a huge pile of text, practise on a small focused set, then learn from people’s thumbs up and down. You run all three here, on a tiny scale.',
-    steps: [
-      ['Pretraining: a head start.', 'Level 13’s transformer already read thousands of stories. You race it against a blank copy to see what that earlier reading is worth.'],
-      ['Fine-tuning: a new job.', 'Both keep training on 4,378 real pet names, 8 at a time, until their samples turn from story scraps into names.'],
-      ['Feedback: your taste.', 'You rate names 👍 or 👎. A small taste model learns what you like, and the name machine practises pleasing it.'],
-      ['Push too hard.', 'Keep rewarding the taste model without asking you again, and watch the names collapse onto one trick.'],
-    ],
-    note: 'Why it matters: this pretrain, fine-tune, feedback recipe is how assistants like ChatGPT and Claude are made.',
+    why: '<b>In short:</b> Chatbots are made in three stages: read lots of text, practise on a focused set, then learn from people’s thumbs up and down. You run all three on pet names.',
   },
   missions: [
     { concept: 'Pretraining', title: 'A head start',

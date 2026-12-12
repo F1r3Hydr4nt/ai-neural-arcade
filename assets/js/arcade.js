@@ -77,10 +77,10 @@ export function topbar({ crumb = '' } = {}) {
 // Use it on the control that starts the current mission. Works on buttons, sliders, switches and seg controls.
 // .beckon's animation hides any .just-revealed one on the same element. Dropping .beckon would restart the
 // reveal (fade in from 12px lower) under the learner's finger mid-drag, so both classes go together.
-const dropBeckon = e => e.classList.remove('beckon', 'just-revealed');
+const dropBeckon = e => { e.classList.remove('beckon', 'just-revealed'); e._cueOff?.(); };
 export function beckon(e) {
   if (!e) return e;
-  e.classList.add('beckon');
+  e.classList.add('beckon'); scheduleCue();
   if (!e._beckonOff) {
     e._beckonOff = () => dropBeckon(e);
     ['pointerdown', 'keydown', 'change'].forEach(t => e.addEventListener(t, e._beckonOff));
@@ -88,6 +88,29 @@ export function beckon(e) {
   return e;
 }
 export const unbeckon = e => { if (e) dropBeckon(e); return e; };
+
+// Start cue: when a level opens, the first pulsing control also gets a stronger glow and a "Tap to start" bubble,
+// so nobody is left wondering what to press. Shown once per page load; it goes as soon as the control is used.
+let cueArmed = false, cueT;
+function scheduleCue() { if (!cueArmed) return; clearTimeout(cueT); cueT = setTimeout(placeCue, 500); }
+function placeCue() {
+  if (!cueArmed) return;
+  const t = [...document.querySelectorAll('main .beckon')].find(e => !e.hidden && e.offsetParent !== null);
+  if (!t) return;
+  cueArmed = false;
+  const touch = window.matchMedia('(pointer: coarse)').matches;
+  const draw = t.tagName === 'CANVAS';
+  // canvas and input elements can't hold children, so their wrapper carries the bubble
+  const host = t.matches('canvas, input') ? t.parentElement : t;
+  // a real element, hidden from screen readers, so the control's accessible name stays "▶ Play" and not "▶ Play Tap here…"
+  const tip = el('span', { class: 'cue-tip' + (draw || t.closest('.stage') ? ' in' : ''), 'aria-hidden': 'true' }, draw ? '✏️ Draw here to start' : `👆 ${touch ? 'Tap' : 'Click'} here to start`);
+  const rel = getComputedStyle(host).position === 'static';
+  t.classList.add('start-cue'); if (rel) host.classList.add('cue-rel'); host.append(tip);
+  const off = () => { t.classList.remove('start-cue'); if (rel) host.classList.remove('cue-rel'); tip.remove(); };
+  t._cueOff = off;
+  // some levels add .beckon by class rather than beckon(), so the cue clears itself on first use too
+  ['pointerdown', 'keydown', 'change'].forEach(ev => t.addEventListener(ev, off, { once: true }));
+}
 
 /* ---------- Toast ---------- */
 let toastEl, toastT;
@@ -366,6 +389,7 @@ export function tutorialPage(n, { missions = [], intro = '', setup = null } = {}
   }
   paintMeter(); paintSeries();
   applyStage(true);
+  cueArmed = true; scheduleCue();
   return { tut: t, part, main, side, wrap, complete, gate, onStage, onComplete: fn => completeFns.push(fn), show, stage: () => stage, focus: () => {}, missions: missionEls };
 }
 

@@ -13,14 +13,7 @@ const SAFE_T = 0.5, WILD_T = 1.5;
 const T = tutorialPage(7, {
   intro: 'Nobody labels anything here. A tiny network reads 1,500 real dinosaur names, plays “guess the next letter” with itself, then makes up new names.',
   setup: {
-    why: 'Levels 5 and 6 found patterns in data that had no labels. This level goes one step further: the model <b>makes something new</b>. It is the same trick big chatbots use, shrunk down to single letters.',
-    steps: [
-      ['Turn names into quizzes.', 'Every real name hides its own answers. After “T R I C” comes “E”. So each letter becomes a question, and nobody has to write the answers.'],
-      ['Guess, check, adjust.', 'The model sees the last 4 letters and guesses the next one. Each wrong guess nudges its weights. Watch the hit rate climb on names it never studied.'],
-      ['Roll the dice.', 'To invent a name, it scores every letter, picks one at random (likely letters more often), adds it, and repeats until it picks “end”.'],
-      ['Turn the heat dial.', 'Temperature changes how bold those dice rolls are, from safe and samey to wild and unsayable.'],
-    ],
-    note: 'Why it matters: “predict the next piece, then sample” is how text generators work. Chatbots do the same thing with whole words instead of letters.',
+    why: '<b>In short:</b> The model learns to guess the next letter of real dinosaur names, then invents new names by rolling dice over its guesses. Chatbots do the same thing with words instead of letters.',
   },
   missions: [
     { concept: 'Self-supervised learning', title: 'The data marks its own homework',

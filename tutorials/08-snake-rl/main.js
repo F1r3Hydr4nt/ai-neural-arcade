@@ -14,14 +14,7 @@ const N = S.N;
 const T = tutorialPage(8, {
   intro: 'Nobody shows this snake how to play. It only gets points: +10 for food, −10 for crashing. Watch it go from hopeless to hungry over hundreds of attempts.',
   setup: {
-    why: 'Up to now, a model learned from examples: recordings, labelled doodles, dinosaur names. Here there are <b>no examples at all</b>. The snake learns by doing, from points it earns or loses. This is <b>reinforcement learning</b>, the way game-playing and robot AIs learn.',
-    steps: [
-      ['It tries things.', 'At first every move is a guess, so it crashes a lot. Each crash costs −10 and each food earns +10.'],
-      ['It keeps a habit table.', 'For every situation it meets (where the danger is, where the food is), it scores each move: turn left, straight, turn right. It picks the best score.'],
-      ['Points flow backwards.', 'Food only pays on the last move, but earlier moves helped. The replay shows how each earlier move gets a smaller share.'],
-      ['Dice and a rival.', 'Then you set how often it tries a random move, and add a second snake that learns at the same time.'],
-    ],
-    note: 'Why it matters: when nobody knows the right answer, an AI can still learn from results. This is how AIs learned to beat people at Go and at video games.',
+    why: '<b>In short:</b> No examples here. The snake learns by trial and error, from +10 for food and −10 for a crash, and passes the credit back to the moves that led there. This is <b>reinforcement learning</b>.',
   },
   missions: [
     { concept: 'Reinforcement learning', title: 'Points, not lessons',

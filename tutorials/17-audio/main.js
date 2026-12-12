@@ -17,14 +17,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const T = tutorialPage(17, {
   intro: 'Sound is just wiggles in the air. Turn it into a picture and Level 16’s vision network can learn to hear six words. Then Level 7’s next-letter trick writes folk tunes.',
   setup: {
-    why: 'Sound is a fast wiggle in the air, thousands of numbers a second, and no network so far could take that in. The trick is to <b>turn sound into a picture</b>, so tools you already know can work on it.',
-    steps: [
-      ['Sound becomes a picture.', 'A spectrogram shows which pitches are loud at each moment. Every word paints its own shape.'],
-      ['A vision network learns to hear.', 'Level 16’s CNN (convolutional neural network: it slides small filters across a picture) trains on 1,200 of these word pictures, said by different people, and learns to name six words. You can talk to it.'],
-      ['Guess the next note.', 'A small network learns folk jigs the way Level 7 learned names: it sees the last few notes and guesses the next.'],
-      ['Write a new tune.', 'Feed its guesses back in, one note at a time, and it plays a jig nobody wrote. Temperature makes it safer or wilder.'],
-    ],
-    note: 'Why it matters: voice assistants and music generators start with these same two moves.',
+    why: '<b>In short:</b> Turn sound into a picture, a spectrogram, and a vision network can learn to hear. Then a small network learns folk tunes note by note and writes its own.',
   },
   missions: [
     { concept: 'Spectrograms', title: 'See your voice',

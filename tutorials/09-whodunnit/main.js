@@ -6,14 +6,7 @@ import * as L from './logic.js';
 const T = tutorialPage(9, {
   intro: 'Someone stole the cake. The cat, the dog or the bird? This detective has no neural network, just clues and if-then rules. Watch it reason.',
   setup: {
-    why: 'Levels 1 to 8 all <b>learned</b> from data or points. This level starts Part 3 with the oldest kind of AI: <b>nothing is trained</b>. It follows rules a person wrote, so you can read every step and check why it is right.',
-    steps: [
-      ['Start from facts.', 'Four case facts are always true, like “each place had exactly one pet”. Four clues are what was found, like “Feathers were found in the tree”.'],
-      ['Fire one rule at a time.', 'Each Step finds a rule whose “if” part matches the facts and writes its “then” part in the notebook as a new fact.'],
-      ['Ask why.', 'Every fact remembers which rule and which facts made it, so you can trace any answer back to the clues.'],
-      ['Change a clue.', 'Swap or switch off a clue and the conclusions update at once.'],
-    ],
-    note: 'Why it matters: rule-based AI is exact and explainable, but only as good as its rules, and real-world facts are rarely certain.',
+    why: '<b>In short:</b> Nothing is trained. The detective follows rules a person wrote, one step at a time, so you can trace every conclusion back to the clues.',
   },
   missions: [
     { concept: 'Symbolic reasoning', title: 'Rules, not training',

@@ -8,14 +8,7 @@ import * as K from './think.js';
 const T = tutorialPage(14, {
   intro: 'A tiny transformer adds big numbers. Make it blurt out the answer, or let it write its working first, and see which wins.',
   setup: {
-    why: 'Level 13’s transformer wrote one letter at a time and never looked back to check. Here the same kind of model can <b>write notes for itself before it answers</b>, and you measure whether that makes it smarter.',
-    steps: [
-      ['It learned sums from examples.', 'Nobody taught it the rules of adding. It saw thousands of sums, some with the working written out and some without.'],
-      ['Answer at once, or show working.', 'Without working, it must do every column and carry in its head in one go. With working, it writes one column per step, like you would on paper.'],
-      ['Race the two ways.', 'Test 40 sums each way and compare how many it gets right.'],
-      ['Set a thinking budget.', 'Then cap how many steps it may write before it must answer, and see what extra thinking time buys.'],
-    ],
-    note: 'Why it matters: today’s “reasoning” chatbots do exactly this, writing hidden working before they reply.',
+    why: '<b>In short:</b> The same kind of model answers sums either at once or by writing out its working first. You measure how much that extra thinking helps.',
   },
   missions: [
     { concept: 'Chain-of-thought', title: 'Show your working',

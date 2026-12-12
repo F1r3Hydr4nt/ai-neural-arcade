@@ -14,14 +14,7 @@ const TS = 0.8;              // sky time units per real second
 const T = tutorialPage(21, {
   intro: 'Four planets circle a star. The AI only gets dots: where each planet was, ten times a second. Can it predict the sky, and can it find the law behind it?',
   setup: {
-    why: 'Until now the goal was a good answer. Scientists want more: a <b>law</b>, a short formula a person can read, check and reuse. This level does what Newton did, but from data: predict first, then find the formula.',
-    steps: [
-      ['Only dots.', 'The AI is shown where each planet was, ten times a second. Nobody tells it about gravity.'],
-      ['Learn to predict.', 'A small network learns how sharply paths bend at each spot. Ghost planets, flown by the network, show how well it predicts.'],
-      ['Search for a law.', 'A network can predict but can’t state a rule. So a search tries simple formulas, like k / r², and scores how well each fits the dots.'],
-      ['Add noise.', 'Real telescopes wobble. You will see how noisy measurements let wrong formulas fit just as well.'],
-    ],
-    note: 'In short: a network can predict without understanding; a formula search turns data into a law, if the data is clean enough.',
+    why: '<b>In short:</b> A network learns to predict the planets without understanding them. Then a formula search turns the dots into a law a person can read, if the data is clean enough.',
   },
   missions: [
     { concept: 'AI for science', title: 'Learn the sky from dots',

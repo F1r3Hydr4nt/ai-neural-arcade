@@ -22,14 +22,7 @@ const TRAPS = [
 const T = tutorialPage(11, {
   intro: 'This snake has never been trained. Before every move it imagines the moves ahead, draws them as a branching tree, and picks the branch that ends best.',
   setup: {
-    why: 'Level 8’s snake needed hundreds of practice games to build habits. This snake gets <b>no practice at all</b>. It knows the rules of the game, so it can <b>plan</b>: imagine what would happen, then choose. Chess engines and route finders work this way.',
-    steps: [
-      ['Imagine every move.', 'From its head it tries turn left, straight and turn right, then all three again from each new square, a few moves deep.'],
-      ['Score each ending.', 'A path that eats food soon scores best, a crash scores worst. The lines on the board show every path it imagined.'],
-      ['Take one step.', 'It makes only the first move of the best path, then plans again from scratch.'],
-      ['Pay for foresight.', 'Looking further avoids traps, but every extra move triples the paths to check. Then you race it against level 8’s learner.'],
-    ],
-    note: 'Why it matters: learning and planning are two different tools. Strong game AIs such as AlphaGo combine both.',
+    why: '<b>In short:</b> This snake never practises. It knows the rules, so it imagines every path a few moves ahead, takes the first step of the best one, and plans again.',
   },
   missions: [
     { concept: 'Search', title: 'Think before you slither',

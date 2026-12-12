@@ -10,14 +10,7 @@ import * as LM from './lm.js';
 const T = tutorialPage(13, {
   intro: 'Three language machines in one level: a review reader that learns in your browser, a map of word meanings, and a tiny transformer that writes stories.',
   setup: {
-    why: 'Every network so far took in numbers: pixels, positions, scores. Words are not numbers, so before a machine can read or write, it must <b>turn language into numbers</b>. This level shows three ways to do that, from simplest to most powerful.',
-    steps: [
-      ['Count the words.', 'The review reader gives every word one number, a push towards happy or grumpy, and adds them up. It learns those pushes from real reviews.'],
-      ['Place the words on a map.', 'Next, each word becomes a list of 50 numbers, a spot in “meaning space”. Words used alike land close together, so you can do sums with meanings.'],
-      ['Read the whole sentence.', 'A tiny transformer reads letters in order and lets each one look back at the earlier ones. That is how it writes a story one letter at a time.'],
-      ['Test what it really knows.', 'Finally you quiz it on everyday facts, and see where patterns in text stop short of understanding the world.'],
-    ],
-    note: 'Why it matters: chatbots and translators are giant versions of these same ideas.',
+    why: '<b>In short:</b> Before a machine can read, words must become numbers. You try three ways, from word scores to a word map to a tiny transformer, then test what it really knows.',
   },
   missions: [
     { concept: 'Language comprehension', title: 'Read the mood',

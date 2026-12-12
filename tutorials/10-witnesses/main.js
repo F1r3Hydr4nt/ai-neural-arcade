@@ -7,14 +7,7 @@ import * as B from './bayes.js';
 const T = tutorialPage(10, {
   intro: 'Same stolen cake, but now the clues come from witnesses who get things wrong. No more proofs: the detective weighs each claim and keeps a probability for every pet.',
   setup: {
-    why: 'Level 9’s clues were always true, so every rule gave a certain answer. Real evidence is <b>shaky</b>: people misremember and lie. Here the detective keeps a <b>chance</b> for every pet instead of ticking and crossing.',
-    steps: [
-      ['Everyone starts equal.', 'Before anyone speaks, each pet has a 1 in 3 chance of being the thief.'],
-      ['Weigh each claim.', 'When a witness speaks, stories that fit the claim gain weight and the rest lose some. Nobody drops to zero, because the witness might be wrong.'],
-      ['Set the trust.', 'Each witness has a slider for how often they are right. A trusted witness moves the bars a lot; a 50% witness is a coin flip and moves nothing.'],
-      ['Pick the best story, then test it.', 'The detective names the story that best explains the evidence and says how sure it is. Then an experiment checks what really made the paw prints.'],
-    ],
-    note: 'Why it matters: real AI almost never knows for sure. Good systems say how sure they are and update when new evidence arrives.',
+    why: '<b>In short:</b> Witnesses can be wrong, so the detective keeps a chance for each pet and updates it with every claim. Then a test settles what the claims alone can’t.',
   },
   missions: [
     { concept: 'Probabilistic reasoning', title: 'Bars, not verdicts',

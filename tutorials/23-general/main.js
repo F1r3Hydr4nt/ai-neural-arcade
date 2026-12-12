@@ -12,13 +12,7 @@ import * as G from './general.js';
 const T = tutorialPage(23, {
   intro: 'Every model so far is brilliant at one thing. What happens when we hand it something else?',
   setup: {
-    why: 'You often hear about <b>AGI</b> (artificial general intelligence) and <b>superintelligence</b>. This level gives those words a clear meaning, using the models you built. Each one was trained for one task, which makes it <b>narrow</b>.',
-    steps: [
-      ['Wrong job.', 'Level 1’s Pong neuron tries to play Snake, and Level 4’s doodle network looks at real photos. Neither was trained for this.'],
-      ['Fill in the grid.', 'Each row is one model, each column a task. You test which model can do which task. A general AI would fill a whole row.'],
-      ['Compare with people.', 'A dashed line in each column marks roughly how well people do. Superintelligence would mean one system above that line in every column.'],
-    ],
-    note: 'In short: all of today’s models are narrow. General means one system that learns any task; super means beating people at all of them.',
+    why: '<b>In short:</b> Every model you built is narrow: trained for one task. General would mean one system that learns any task; super would mean beating people at all of them.',
   },
   missions: [
     { concept: 'Narrow AI', title: 'Out of its depth',

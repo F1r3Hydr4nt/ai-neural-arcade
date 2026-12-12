@@ -10,14 +10,7 @@ const GUARD = 0.8;   // "double-check" threshold: readings less sure than this a
 const T = tutorialPage(12, {
   intro: 'Four witnesses sketched what they saw. A neural network reads each sketch, and the rule engine from Level 9 solves the case from what it reads.',
   setup: {
-    why: 'Level 4’s network could <b>see</b> doodles but not reason. Level 9’s rules could <b>reason</b> but not see. Here they work as a team, and you watch what happens when the eyes make a mistake.',
-    steps: [
-      ['The network reads.', 'Each witness sketch goes into the doodle network, which picks a word for it, like “tree” or “bed”, and says how sure it is.'],
-      ['The words become facts.', 'Each word fills a blank in a clue, such as “Feathers were found in the ___”. The rules treat that fact as 100% true.'],
-      ['The rules solve the case.', 'The rule engine chains the facts, step by step, until one pet is left as the thief.'],
-      ['You change a sketch.', 'Draw your own clue, or load a smudged one, and follow how one misread word spreads through every step that rests on it.'],
-    ],
-    note: 'Why it matters: real systems often join a learned model to hand-written logic, and the logic can only be as right as what the model tells it.',
+    why: '<b>In short:</b> Level 4’s network reads each sketch as a word, and Level 9’s rules turn those words into a verdict. One misread sketch can send the whole case wrong.',
   },
   missions: [
     { concept: 'Neuro-symbolic systems', title: 'From scribble to fact',

@@ -16,14 +16,7 @@ const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const T = tutorialPage(16, {
   intro: 'Three vision models. One slides tiny filters over doodles to label them. One invents new doodles on request. One finishes your sketch, stroke by stroke.',
   setup: {
-    why: 'Level 4’s network looked at every pixel separately, so a cat in the corner and a cat in the middle looked like different things. Vision models instead <b>hunt for small shapes, like edges and corners, anywhere in the picture</b>. Here you meet that idea, then two models that draw.',
-    steps: [
-      ['Slide a filter.', 'A 3×3 grid of weights slides over a doodle and lights up wherever the pixels match its pattern. You can change its weights by tapping them.'],
-      ['Race two networks.', 'A network built from these filters is called a CNN (convolutional neural network: layers of small filters slid across the whole picture). It races Level 4’s network on the same doodles. Watch how few weights the CNN needs.'],
-      ['Draw on demand.', 'A generator turns a category plus 8 random numbers into a brand-new doodle, and can morph between two of them.'],
-      ['Finish a sketch.', 'A small transformer, like Level 13’s, treats pen moves like words. Draw a start and it predicts the rest, stroke by stroke.'],
-    ],
-    note: 'Why it matters: filters like these power face unlock, photo search and self-driving cars.',
+    why: '<b>In short:</b> Vision models hunt for small shapes, like edges, anywhere in a picture. You slide one filter, race a CNN (convolutional neural network: layers of these filters) against Level 4’s network, then meet two models that draw.',
   },
   missions: [
     { concept: 'Convolution', title: 'Slide a tiny filter',

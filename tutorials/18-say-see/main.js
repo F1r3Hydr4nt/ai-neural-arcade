@@ -19,14 +19,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const T = tutorialPage(18, {
   intro: 'One model that both hears and sees. A listening network and a looking network learn to put the word “cat” and drawings of cats in the same spot on one map. Then you can talk to pictures.',
   setup: {
-    why: 'Level 17’s network only heard and level 4’s only looked. They could not talk to each other. Here two networks learn <b>one shared map</b>, so a sound and a picture of the same thing end up as neighbours. This is how apps find photos from a typed or spoken phrase.',
-    steps: [
-      ['Two networks, one map.', 'A listening network turns a spoken word into a point. A looking network turns a drawing into a point on the same map.'],
-      ['Pull pairs together.', 'Training shows six word–drawing pairs at a time. It pulls each word toward its own drawing and pushes it away from the other five. Nobody tells it where “cat” should go.'],
-      ['Use it both ways.', 'Once trained, a word finds the drawings nearest to it, and a drawing finds the nearest spoken word.'],
-      ['Steer a generator.', 'Finally, where your word lands tells level 16’s doodle generator what to draw.'],
-    ],
-    note: 'In short: once two senses share one map, closeness on the map means “same meaning”, whatever the sense.',
+    why: '<b>In short:</b> A listening network and a looking network learn one shared map, so a spoken word lands next to drawings of the same thing. Closeness on the map means the same meaning.',
   },
   missions: [
     { concept: 'Shared embeddings', title: 'One map, two senses',
