@@ -38,7 +38,7 @@ export const TUTORIALS = [
     concepts: ['Symbolic reasoning', 'Deduction', 'Knowledge graphs'] },
   { n: 10, part: 3, slug: '10-witnesses', title: 'Unreliable witnesses', icon: '🕵️', io: 'reasoning', ready: true,
     tagline: "The same mystery, with testimony that can't be fully trusted.",
-    concepts: ['Probabilistic reasoning', 'Bayesian updating', 'Abductive reasoning', 'Causal inference'] },
+    concepts: ['Probabilistic reasoning', 'Bayesian updating', 'Abductive reasoning'] },
   { n: 11, part: 3, slug: '11-snake-search', title: 'Snake by lookahead', icon: '🌳', io: 'action', ready: true,
     tagline: 'A planner that searches paths, raced against the learned snake.',
     concepts: ['Search', 'Planning depth', 'Planning versus learning'] },

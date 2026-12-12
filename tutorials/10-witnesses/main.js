@@ -1,6 +1,6 @@
 // Level 10: Unreliable witnesses. The Level 9 mystery, but the evidence is shaky:
 // every suspect has a probability bar, each witness has a reliability slider, the engine names the
-// most likely explanation (never a proof), and planted paw prints are compared with found ones.
+// most likely explanation (never a proof).
 import { tutorialPage, el, button, toggle, seg, slider, LineChart, toast, beckon, unbeckon } from '../../assets/js/arcade.js';
 import * as B from './bayes.js';
 
@@ -12,7 +12,7 @@ const T = tutorialPage(10, {
       ['Everyone starts equal.', 'Before anyone speaks, each pet has a 1 in 3 chance of being the thief.'],
       ['Weigh each claim.', 'When a witness speaks, stories that fit the claim gain weight and the rest lose some. Nobody drops to zero, because the witness might be wrong.'],
       ['Set the trust.', 'Each witness has a slider for how often they are right. A trusted witness moves the bars a lot; a 50% witness is a coin flip and moves nothing.'],
-      ['Pick the best story, check the cause.', 'The detective names the most likely story, then you test whether evidence you planted yourself should count.'],
+      ['Pick the best story.', 'The detective names the story that best explains all the evidence, and says how sure it is.'],
     ],
     note: 'Why it matters: real AI almost never knows for sure. Good systems say how sure they are and update when new evidence arrives.',
   },
@@ -26,9 +26,6 @@ const T = tutorialPage(10, {
     { concept: 'Abductive reasoning', title: 'Best explanation',
       html: '<p>The witnesses disagree, so someone is wrong. The detective picks the story that best explains all the evidence and says how sure it is. That is a best guess, never a proof.</p>',
       try: 'Press Hear next ▸ until all three witnesses and the paw prints are in, then read “The best explanation”.' },
-    { concept: 'Causal inference', title: 'Found or planted?',
-      html: '<p>Prints found by the cake were caused by whoever was there, so they are evidence. Prints you plant yourself were caused by you, so they say nothing about the thief.</p>',
-      try: 'Tap 🔍 Found in “Found or planted?”, then 🫵 Planted, and compare the thief chances.' },
   ],
 });
 
@@ -44,7 +41,6 @@ const pct1 = v => (v < 0.01 && v > 0 ? '<1%' : pct(v));
 const ev = { heard: { owl: false, mouse: false, frog: false }, r: Object.fromEntries(B.WITNESSES.map(w => [w.id, w.r])), prints: 'none' };
 let probs = B.suspectProbs(B.posterior(ev)), before = { ...probs };
 const seenR = Object.fromEntries(B.WITNESSES.map(w => [w.id, { lo: false, hi: false }]));
-const seenPrints = { found: false, planted: false };
 
 /* =====================================================================
    Panel 1: the suspects' probability bars
@@ -88,7 +84,7 @@ for (const w of B.WITNESSES) {
     T.gate(1, sl), push);
   Object.assign(card, { tg, sl, push }); cards[w.id] = card;
 }
-const printsSeg = seg(['Not checked', '🔍 Found', '🫵 Planted'], i => setPrints(['none', 'found', 'planted'][i], true), 0);
+const printsSeg = seg(['Not checked', '🔍 Found'], i => setPrints(['none', 'found'][i], true), 0);
 printsSeg.setAttribute('aria-label', 'Muddy paw prints by the cake');
 const printsNote = el('div', { class: 'push' });
 const printsCard = el('div', { class: 'card off' },
@@ -113,23 +109,6 @@ T.main.append(T.gate(2, el('section', { class: 'panel' },
     el('div', {}, el('p', { class: 'sub' }, 'Where was everyone? (chance)'), whereTable,
       el('p', { class: 'note', style: { margin: '8px 0 0' } }, 'Level 9 could only tick or cross these cells. With shaky evidence every cell keeps a chance.'))))));
 
-/* =====================================================================
-   Panel 4: found versus planted (causal)
-   ===================================================================== */
-const NS = 'http://www.w3.org/2000/svg';
-const svg = document.createElementNS(NS, 'svg');
-svg.setAttribute('viewBox', '0 0 400 222'); svg.setAttribute('class', 'cause'); svg.setAttribute('role', 'img');
-const cmp = el('table', { class: 'cmp', 'aria-label': 'Thief probabilities with no prints, found prints and planted prints' });
-const causeSeg = seg(['🔍 Found', '🫵 Planted'], i => setPrints(['found', 'planted'][i], true), -1);
-causeSeg.setAttribute('aria-label', 'Muddy paw prints by the cake');
-const causeNote = el('p', { class: 'note', style: { margin: '10px 0 0' }, 'aria-live': 'polite' });
-T.main.append(T.gate(3, el('section', { class: 'panel' },
-  el('div', { class: 'stage-head' }, el('h3', {}, 'Found or planted?'), el('span', { class: 'pill' }, 'cause and effect')),
-  el('div', { class: 'grid-2' },
-    el('div', {}, svg),
-    el('div', {}, el('p', { class: 'sub' }, 'Paw prints by the cake'), causeSeg,
-      el('p', { class: 'sub', style: { marginTop: '14px' } }, 'Thief chances with the witnesses you heard'), el('div', { class: 'table-scroll' }, cmp), causeNote)))));
-T.gate(3, printsSeg.querySelectorAll('button')[2]);   // Planted belongs to the last mission (gated after the panel so the reveal scrolls to the panel)
 T.main.append(el('p', { class: 'credit' }, 'How it works: Bayes’ rule over the 6 ways the pets could have been spread over the bed, the house and the tree. Each story starts at 1 in 6. A witness who is right r of the time multiplies the stories that match their claim by r and the others by 1 − r; the prints multiply each story by how likely the pet in the house is to leave muddy prints. Then everything is rescaled to add up to 100%.'));
 
 /* =====================================================================
@@ -142,7 +121,7 @@ function update(tag, why) {
   else B.PETS.forEach((p, i) => { hist[i][hist[i].length - 1] = next[p] * 100; });
   B.PETS.forEach((p, i) => { if (hist[i].length > 40) hist[i].shift(); chart.set(i, hist[i]); });
   lastTag = tag; probs = next;
-  paintBars(); paintCards(); paintExpl(post); paintCause();
+  paintBars(); paintCards(); paintExpl(post);
   if (why) { bubble.innerHTML = why; bubble.classList.remove('flash'); void bubble.offsetWidth; bubble.classList.add('flash'); }
 }
 
@@ -169,7 +148,6 @@ function paintCards() {
   }
   printsCard.classList.toggle('on', ev.prints !== 'none'); printsCard.classList.toggle('off', ev.prints === 'none');
   printsNote.innerHTML = ev.prints === 'found' ? 'Found by the cake: <b>the pet in the house caused them</b>, so they count as evidence.'
-    : ev.prints === 'planted' ? 'You stamped them there yourself: <b>the thief did not cause them</b>, so they count for nothing.'
     : 'Nobody has looked yet.';
 }
 
@@ -202,43 +180,6 @@ function paintExpl(post) {
       B.PLACES.map(q => el('td', { style: { background: `rgba(177,140,255,${(0.06 + g[p][q] * 0.75).toFixed(2)})` } }, pct1(g[p][q]))))));
 }
 
-const svgEl = (tag, attrs, text) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); if (text != null) e.textContent = text; return e; };
-function arrow(x1, y1, x2, y2, col, dash, w = 3) {
-  const a = Math.atan2(y2 - y1, x2 - x1), h = 11;
-  const g = svgEl('g', {});
-  g.append(svgEl('line', { x1, y1, x2: x2 - Math.cos(a) * 4, y2: y2 - Math.sin(a) * 4, stroke: col, 'stroke-width': w, 'stroke-dasharray': dash || '', 'stroke-linecap': 'round' }));
-  g.append(svgEl('path', { d: `M${x2},${y2} L${x2 - h * Math.cos(a - 0.45)},${y2 - h * Math.sin(a - 0.45)} L${x2 - h * Math.cos(a + 0.45)},${y2 - h * Math.sin(a + 0.45)} Z`, fill: col }));
-  return g;
-}
-function paintCause() {
-  const m = ev.prints, planted = m === 'planted', found = m === 'found';
-  svg.setAttribute('aria-label', planted ? 'Cause diagram: you planted the prints, so the link from the thief to the prints is cut.' : 'Cause diagram: whoever was in the house causes the muddy prints, so finding prints tells you about the thief.');
-  svg.replaceChildren();
-  const thiefCol = found ? ACCENT : INK3;
-  svg.append(arrow(110, 62, 266, 62, planted ? '#4a4f80' : thiefCol, planted ? '6 6' : '', found ? 4 : 3));
-  svg.append(arrow(110, 160, 272, 86, planted ? PINK : '#3A4080', planted ? '' : '5 6', planted ? 4 : 2.5));
-  if (planted) { svg.append(svgEl('text', { x: 188, y: 70, 'text-anchor': 'middle', 'font-size': 22 }, '✂️')); }
-  const lab = (x, y, t, c, fs = 14) => svg.append(svgEl('text', { x, y, 'text-anchor': 'middle', fill: c, 'font-size': fs, 'font-weight': 700, 'paint-order': 'stroke', stroke: '#0a0c1c', 'stroke-width': 4 }, t));
-  lab(188, 50, planted ? 'link cut' : 'causes', planted ? PINK : thiefCol);
-  lab(196, 140, 'causes', planted ? PINK : '#4a4f80');
-  for (const [x, y, ic, t, c, r] of [[70, 62, '🐱🐶🐦', 'who was in the house', found ? ACCENT : INK3, 40], [305, 62, E.prints, 'prints by the cake', m === 'none' ? INK3 : planted ? PINK : ACCENT, 34], [70, 160, '🫵', 'you, planting them', planted ? PINK : '#4a4f80', 30]]) {
-    svg.append(svgEl('circle', { cx: x, cy: y, r, fill: '#171A36', stroke: c, 'stroke-width': 3 }));
-    svg.append(svgEl('text', { x, y: y + (ic.length > 4 ? 6 : 9), 'text-anchor': 'middle', 'font-size': ic.length > 4 ? 15 : 26 }, ic));
-    lab(x === 305 ? 310 : x + 8, y + r + 18, t, INK, 14);
-  }
-  // compare table
-  const rows = [['none', 'No prints'], ['found', '🔍 Found'], ['planted', '🫵 Planted']].map(([k, t]) => [k, t, B.suspectProbs(B.posterior({ ...ev, prints: k }))]);
-  const base = rows[0][2];
-  cmp.replaceChildren(
-    el('tr', {}, el('th', {}, 'Prints'), B.PETS.map(p => el('th', {}, `${E[p]} ${p}`))),
-    ...rows.map(([k, t, s]) => el('tr', { class: k === m ? 'cur' : '' }, el('td', {}, t),
-      B.PETS.map(p => { const d = Math.round((s[p] - base[p]) * 100); return el('td', {}, pct1(s[p]), k !== 'none' ? el('span', { class: 'd' }, d ? `${d > 0 ? '+' : ''}${d}` : '±0') : null); }))));
-  const dDog = Math.round((rows[1][2].dog - base.dog) * 100);
-  causeNote.innerHTML = found ? `Finding them moves the dog’s chance by <b>${dDog > 0 ? '+' : ''}${dDog} percentage points</b> and nearly clears the bird (no paws).`
-    : planted ? 'Planted prints change <b>nothing</b>: you caused them, not the thief. Doing is not the same as seeing.'
-    : 'Tap Found or Planted above to see the difference.';
-}
-
 /* ---------- Actions ---------- */
 function setHeard(id, v, byHand) {
   ev.heard[id] = v; cards[id].tg.checked = v;
@@ -268,17 +209,10 @@ function setR(id, v) {
   }
 }
 function setPrints(mode, byHand) {
-  ev.prints = mode; printsSeg.set(['none', 'found', 'planted'].indexOf(mode)); causeSeg.set(['found', 'planted'].indexOf(mode));
+  ev.prints = mode; printsSeg.set(['none', 'found'].indexOf(mode));
   const msg = mode === 'found' ? `${E.prints} <b>Muddy prints found by the cake.</b> The bird has no paws, and the dog loves mud.`
-    : mode === 'planted' ? `🫵 <b>You stamped muddy prints by the cake yourself.</b> The bars ignore them: the thief didn't make them.`
     : `${E.prints} Paw prints set aside.`;
   update(`prints:${mode}`, msg);
-  if (byHand && mode !== 'none' && T.stage() >= 3) {
-    seenPrints[mode] = true;
-    if (seenPrints.found && seenPrints.planted && !done(3)) { T.complete(3); }
-    else if (mode === 'found' && !done(3)) toast('Prints found: the bird is nearly cleared. Now try Planted.', 2600);
-    else if (mode === 'planted' && !done(3)) toast('Planted: nothing moved. Now try Found.', 2600);
-  }
   checkAll();
 }
 function checkAll() {
@@ -296,7 +230,7 @@ function hearNext(auto = false) {
     if (T.stage() < 2) return toast('All three witnesses have spoken. Try the trust sliders on their cards.', 2600);
     return setPrints('found', true);
   }
-  toast('All the evidence is in. Try the trust sliders or plant the prints.');
+  toast('All the evidence is in. Try the trust sliders.');
 }
 function resetCase() {
   for (const w of B.WITNESSES) { ev.heard[w.id] = false; cards[w.id].tg.checked = false; }
@@ -320,13 +254,6 @@ T.onStage(s => {
   }
   if (s >= 2) Object.values(cards).forEach(c => unbeckon(c.sl));
   if (s === 2) { beckon(hearBtn); bubble.innerHTML = 'Press <b>Hear next ▸</b> to bring in the rest of the evidence.'; }
-  if (s === 3) {
-    unbeckon(hearBtn);
-    seenPrints.found = seenPrints.planted = false;
-    if (ev.prints !== 'none') setPrints('none', false);   // both readings start from “not checked”: the learner taps each one
-    beckon(causeSeg);
-    bubble.innerHTML = 'Prints set aside. Tap <b>🔍 Found</b> in “Found or planted?”, then <b>🫵 Planted</b>.';
-  }
 });
 
 window.__wit = {
