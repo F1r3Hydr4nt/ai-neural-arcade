@@ -18,8 +18,8 @@ const T = tutorialPage(3, {
       html: '<p>A <b>swarm</b> works differently. Nobody is copied. Each bird drifts toward its own best settings and toward the best settings any bird has found: the ★ on the map.</p>',
       try: `Flip the Swarm mode switch on, then watch until a bird gets past ${GOAL_1} pipes.` },
     { concept: 'Optimisation as separate from learning', title: 'No teacher, just a score',
-      html: '<p>These brains are Level 2’s network. Switch backprop on and nothing changes: it needs right answers to measure an error, and here there is only a score. Trying settings and keeping the best still works.</p>',
-      try: `Flip the Backpropagation switch under The leader’s brain, then breed a champion that clears ${GOAL_3} pipes.` },
+      html: '<p>These brains are Level 2’s network. Try backprop and nothing happens: it needs a right answer for every flap to measure an error, and the game only gives a score at the end. Trying settings and keeping the best still works.</p><p>Could backprop copy the best bird instead? Yes: treat its flaps as the right answers, like the Level 1 neuron copying a perfect Pong player. But a copy can only fly as well as its teacher, and that teacher still had to be found by trying and keeping the best.</p>',
+      try: `Press “Try backpropagation” under The leader’s brain, then breed a champion that clears ${GOAL_3} pipes.` },
   ],
 });
 
@@ -79,7 +79,7 @@ const MW = 340, MH = 230;
 const map = makeCanvas(MW, MH, { role: 'img', 'aria-label': 'Settings map. Each dot is one bird’s 25 weights squashed onto a flat map. Brighter dots flew further. The star marks the best settings so far.' });
 const BW = 340, BH = 230;
 const brain = makeCanvas(BW, BH, { role: 'img', 'aria-label': 'The leading bird’s brain: two inputs (how far the gap is above or below, and its speed), six hidden neurons, and one output that decides whether to flap.' });
-const bpSwitch = toggle('Backpropagation', on => { paintBp(on); if (on) bpBounce(); });
+const bpSwitch = button('Try backpropagation', () => { paintBp(true); bpBounce(); }, 'ghost');
 const bpPill = el('span', { class: 'pill' }, 'Same network as Level 2');
 const sGrad = stat('Gradient steps', '0'), sTuned = stat('Weights set by', 'score');
 T.main.append(T.gate(1, el('section', { class: 'panel' },
@@ -166,15 +166,17 @@ let bpT;
 function bpBounce() {
   if (T.stage() >= 2) bpTried = true;
   // Start the climb to 30 from a visible point, so the learner watches the score alone do the work.
-  if (bpTried && !done(2) && bestEver > 20) { bestEver = 15; climbArmed = false; sBest.set('15'); setTimeout(() => toast('Best reset to 15. Watch the score alone take it back to 30.', 3000), 3500); }
-  toast('Backprop is on, but it has nothing to compare against: no right answers here, just a score. Gradient steps stay at 0.', 4200);
+  if (bpTried && !done(2) && bestEver > 20) { bestEver = 15; climbArmed = false; sBest.set('15'); setTimeout(() => toast('Best reset to 15. Watch the score alone take it back to 30.', 3000), 6400); }
+  toast('Backprop needs a right answer for every flap to measure its error. Flappy only gives a score at the end, so it has nothing to learn from: 0 gradient steps. Copying the best bird would only match it, never beat it. Evolution carries on.', 6000);
   if (T.stage() === 2 && !done(2) && !running) { clearTimeout(flashT); overlay.textContent = ''; play(); } // the flip starts mission 3's climb
 }
-// The switch stays where the learner puts it (it used to flip itself back off, which read as a bug).
-// On, it does nothing: there is no right answer to measure an error against, so Gradient steps stays 0.
-function paintBp(on) {
-  bpPill.textContent = on ? 'On, but idle: no right answers to learn from' : 'Same network as Level 2';
-  bpPill.classList.toggle('warn', on);
+// A button, not a switch (owner request: a switch that stays on and does nothing felt dead). Pressing it tries
+// backprop once: there is no right answer to measure an error against, so Gradient steps stays 0, and the
+// mission's climb to 30 starts from there.
+function paintBp(tried) {
+  bpPill.textContent = tried ? 'Nothing to learn from: no right answers, just a score' : 'Same network as Level 2';
+  bpPill.classList.toggle('warn', tried);
+  bpSwitch.textContent = tried ? '↻ Try backpropagation again' : 'Try backpropagation';
 }
 
 /* ---------- Play / pause ---------- */
@@ -345,12 +347,12 @@ hint('Press ▶ Evolve to start'); // nothing flies until the learner presses �
 document.addEventListener('visibilitychange', () => { if (document.hidden) loop.stop(); else loop.start(); });
 // Each later mission waits for the learner (owner rule): the flock pauses when it appears and the
 // switch that starts it pulses. Mission 2 resumes when Swarm mode is switched on, mission 3 when the
-// Backpropagation switch is flipped.
+// “Try backpropagation” button is pressed.
 let arrived = false;
 function waitFor(ctrl, msg) { pause(); beckon(ctrl); if (arrived) { clearTimeout(flashT); overlay.textContent = msg; } }
 T.onStage(st => {
   if (st === 1) waitFor(modeSwitch, 'Paused. Switch on Swarm mode');
-  if (st === 2 && !done(2)) waitFor(bpSwitch, 'Paused. Flip the Backpropagation switch');
+  if (st === 2 && !done(2)) waitFor(bpSwitch, 'Paused. Press “Try backpropagation”');
 });
 arrived = true;
 // When a mission completes, the flock freezes mid-flight so the winning run stays on screen (owner request).

@@ -55,6 +55,7 @@ const sampR = rng(11);
    Panel 1: guess the next letter (training)
    ===================================================================== */
 const tiles = el('div', { class: 'tiles', role: 'img', 'aria-label': 'A real dinosaur name, one tile per letter. The highlighted tiles are what the model sees; the grey tile is the next letter it must guess. Green: guessed right. Pink: guessed wrong.' });
+const realNameEl = el('p', { class: 'real-name' });
 const invTiles = el('div', { class: 'tiles', role: 'img', 'aria-label': 'The model’s own invention, from the same first letter: each new letter is its own guess.' });
 const realHead = el('div', { class: 'row-head' }, el('span', { class: 'k' }, 'Real name'), el('span', { class: 'score' }));
 const invHead = el('div', { class: 'row-head' }, el('span', { class: 'k' }, 'Its turn: same first letter'), el('span', { class: 'score' }));
@@ -78,7 +79,7 @@ T.main.append(el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'Guess the next letter'), el('span', { class: 'pill' }, `${NAMES.length.toLocaleString('en')} real names · no labels`)),
   el('div', { class: 'grid-2' },
     el('div', { class: 'col' },
-      el('div', { class: 'quiz' }, realHead, tiles, invRow,
+      el('div', { class: 'quiz' }, realHead, realNameEl, tiles, invRow,
         el('div', { class: 'qline' }, el('span', { class: 'k' }, 'Sees'), seesLine, el('span', { class: 'k' }, 'Guesses'), guessesBox),
         verdict),
       el('p', { class: 'note', style: { margin: 0 } }, 'Each name becomes a quiz: one question per letter, answer included. Then the model takes its own turn: it starts from the same first letter and keeps adding its own guesses until it guesses “end”. Guessing and inventing are the same skill. It studies 1,372 names; 152 are kept back to test it.')),
@@ -98,7 +99,7 @@ const chart = new LineChart(chartBox, { series: [{ name: 'hit rate %', color: ac
 const QUIZ_NAMES = TRAIN.filter(n => n.length >= 5 && n.length <= 12);
 const quizR = rng(Date.now() % 100000), stripR = rng(17);
 const INV_T = 0.8;  // temperature for the strip's inventions: the "careful" setting, mostly sayable
-let quiz = null, drain = false; // drain: training paused for a finished mission, but the strip plays out its round first
+let quiz = null, drain = false, goalPaused = false; // goalPaused: this model has already stopped once at the hit-rate goal
 const pace = () => { const k = reduced ? 1.5 : 1; return { per: [0.7, 0.3, 0.14][speed] * k, hold: [1.8, 0.9, 0.5][speed] * k }; };
 function nextQuizName() {
   quiz = { mode: 'quiz', name: QUIZ_NAMES[Math.floor(quizR() * QUIZ_NAMES.length)], pos: 0, phase: 0, t: 0, res: [], inv: '', invPos: 1, invPick: -1, p: null };
@@ -127,6 +128,7 @@ function paintRealRow() {
     return tile(ch, '', '');
   }));
   const right = res.filter(Boolean).length;
+  realNameEl.textContent = M.cap(name);
   realHead.lastChild.textContent = res.length ? `${right} of ${res.length} letters guessed` : '';
 }
 function paintInvRow() {
@@ -207,7 +209,7 @@ function resetModel() {
   hit = null; loss = Math.log(M.V); evalPos = 0; evalAcc = { loss: 0, hit: 0 }; evalDirty = true;
   chartPts.length = 0; chart.reset();
   sStudied.set('0'); sHit.set('–'); sChoose.set('27 / 27'); sHit.classList.remove('hot');
-  drain = false; nextQuizName(); paintBars(); paintQuiz();
+  drain = false; goalPaused = false; nextQuizName(); paintBars(); paintQuiz();
 }
 function trainSteps(n) {
   for (let i = 0; i < n; i++) M.trainBatch(trainer);
@@ -234,6 +236,10 @@ function evalChunk(deadline) {
       sHit.classList.add('hot');
       toast(`${pct(hit)} of next letters guessed right, in names it never saw. It learned from the names alone!`, 3600);
       T.complete(0);
+    } else if (hit >= GOAL && training && !goalPaused) { // mission already done (a replay): still stop at the goal
+      goalPaused = true; stopTrain(); sHit.classList.add('hot');
+      verdict.className = 'verdict ok'; verdict.textContent = `Goal reached: ${pct(hit)} of next letters guessed right. Training is paused. Press ▶ Train to teach it more.`;
+      toast(`Goal reached: ${pct(hit)}. Training paused.`, 2400);
     } else if (hit > best + 0.03 && hit >= 0.3 && trainer.seen > 0) toast(`New best: ${pct(hit)} of next letters guessed right.`, 1800);
     if (hit > best) best = Math.max(best, hit);
   }
@@ -410,9 +416,8 @@ T.onStage(st => {
 const PAUSED_MSG = 'Mission done. Training is paused so you can see the result. Press ▶ Train to teach it more.';
 T.onComplete(() => {
   if (!training) return;
-  stopTrain();
-  if (quiz && quiz.mode !== 'quiz' || quiz?.pos > 0) drain = true; // let the strip finish this name and its invention
-  else verdict.textContent = PAUSED_MSG;
+  stopTrain(); goalPaused = true; // everything stops at once, the strip included (owner request)
+  verdict.className = 'verdict ok'; verdict.textContent = PAUSED_MSG;
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) loop.stop(); else loop.start(); });
 
