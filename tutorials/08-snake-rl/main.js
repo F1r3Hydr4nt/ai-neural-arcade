@@ -29,7 +29,7 @@ const T = tutorialPage(8, {
       try: `Press ▶ Train and keep going until the last 10 attempts average ${GOAL} food. Max speed helps!` },
     { concept: 'Delayed reward and credit assignment', title: 'Who gets the credit?',
       html: '<p>The +10 arrives on the move that reaches the food. But the moves before it set that up. Each earlier move gets a share of the credit that shrinks the further back it was.</p>',
-      try: 'Press ⏪ Replay last game and watch the gold trail light up behind a food.' },
+      try: 'Press ⏪ Replay last game. When it stops at a food, press ◀ Pass the credit back 5 times and watch each earlier move get a smaller share.' },
     { concept: 'Exploration versus exploitation', title: 'Roll the dice?',
       html: '<p>Sometimes the snake tries a random move (🎲) instead of its best habit. Too little and it gets stuck in a habit it never questions. Too much and it never settles.</p>',
       try: `Drag the Random moves 🎲 slider to 0%, then press Reset snake and watch ${STUCK_N} attempts. Then set it to ${WILD_EPS * 100}% or more for ${WILD_N}.` },
@@ -101,6 +101,10 @@ const replayCv = makeCanvas(RW, RW, { role: 'img', 'aria-label': 'Replay of the 
 const replayCap = el('p', { class: 'cap', 'aria-live': 'polite' }, 'Train a little, then replay a game here.');
 const replayBtn = button('⏪ Replay last game', () => startReplay());
 const nextBtn = button('Next food ⏭', () => skipToFood(), 'ghost');
+// Mission 2 is learner-driven: the replay stops at a food and each press lights one more earlier move.
+const PASS_N = 5;
+const passBtn = button('◀ Pass the credit back', () => passCredit());
+passBtn.disabled = true;
 const gammaS = slider({ label: 'How far back credit reaches', min: 0, max: 0.99, step: 0.01, value: gamma,
   format: v => `${v.toFixed(2)} · ${v < 0.05 ? 'last move only' : v < 0.6 ? 'short' : v < 0.93 ? 'medium' : 'long'}`,
   oninput: v => { gamma = v; drawReplay(); } });
@@ -110,7 +114,7 @@ T.main.append(T.gate(1, el('section', { class: 'panel' },
     el('div', { class: 'col' }, el('div', { class: 'stage board' }, replayCv)),
     el('div', { class: 'col' },
       replayCap,
-      el('div', { class: 'controls' }, replayBtn, nextBtn),
+      el('div', { class: 'controls' }, replayBtn, nextBtn, passBtn),
       gammaS,
       el('p', { class: 'note', style: { margin: 0 } }, 'Each step back, the credit is multiplied by this number. At 0 only the final move learns anything, and training gets about 3× slower. The snake learns with this setting too.'))))));
 
@@ -243,9 +247,10 @@ function endDuelRound(sc) {
 function setRival(on) {
   rivalOn = on; boardKey.querySelector('.rival-key').hidden = !on;
   if (on && !duel.rounds) duelNote.textContent = `Duel on! ${NAMES[1]} starts knowing nothing. Watch the board.`;
+  if (on) speedSeg.set(1, true); // the duel runs at ×5 (owner request), like Reset snake
   newGame(); if (!training) startTrain();
   if (on) T.show(boardStage);
-  toast(on ? `${NAMES[1]} (striped) joins the board. Same food, two learners.` : `${NAMES[0]} has the board to itself again.`);
+  toast(on ? `${NAMES[1]} (striped) joins the board at ×5. Same food, two learners.` : `${NAMES[0]} has the board to itself again.`);
 }
 
 /* ---------- Exploration mission ---------- */
@@ -379,14 +384,27 @@ let rp = null;   // { rec, i, t, hold, trail }
 function startReplay() {
   if (!lastReplay) { toast('Nothing to replay yet: press Train first.'); return; }
   if (!firstFood) toast('No food eaten yet: this replay will only show blame for the crash.', 2600);
-  rp = { rec: lastReplay, i: 0, t: 0, hold: 0, ev: null };
+  rp = { rec: lastReplay, i: 0, t: 0, hold: 0, ev: null, shown: null }; endPass();
   replayCap.textContent = 'Replaying… gold trails show credit, pink shows blame.';
   drawReplay();
 }
 function skipToFood() {
   if (!rp || rp.stop) { startReplay(); if (!rp) return; }
   const f = rp.rec.frames;
+  rp.shown = null; endPass();
   for (let j = rp.i + 1; j < f.length; j++) if (f[j].res?.[0]?.ate || j === f.length - 1) { rp.i = j - 1; rp.t = 1; rp.hold = 0; return; }
+}
+function endPass() { passBtn.disabled = true; unbeckon(passBtn); }
+function passCredit() {
+  if (!rp || rp.shown == null) return;
+  const ev = eventTrail(rp.rec, rp.i), goal = Math.min(PASS_N, ev.out.length - 1);
+  rp.shown = Math.min(rp.shown + 1, ev.out.length);
+  drawReplay();
+  if (rp.shown - 1 >= goal && !done(1)) {
+    endPass();
+    setTimeout(() => toast('The final move gets most of the credit. Older moves get less, but they still learn.', 3600), 600);
+    T.complete(1);
+  }
 }
 function eventTrail(rec, j) {
   // The cells each earlier move was made from, back to the previous food (or the start), with their credit.
@@ -413,7 +431,7 @@ function drawReplay() {
   const dead = fr.res ? fr.res.map((r, k) => (r?.died ? k : -1)).filter(k => k >= 0) : [];
   // A dead snake's body is gone from this frame: draw it from the frame before so the crash is visible.
   const bodies = fr.b.map((b, k) => b || (dead.includes(k) && rp.i > 0 ? rp.rec.frames[rp.i - 1].b[k] : null));
-  drawBoard(replayCv.ctx, bodies, fr.f, { trail: ev ? ev.out : null, dead });
+  drawBoard(replayCv.ctx, bodies, fr.f, { trail: ev ? (rp.shown != null ? ev.out.slice(0, rp.shown) : ev.out) : null, dead });
   const g2 = replayCv.ctx;
   if (ev && ev.R0 > 0 && fr.b[0]) {   // ring the cell where the food was eaten
     const h = fr.b[0][0], x = (h % N) * CELL + CELL / 2, y = ((h / N) | 0) * CELL + CELL / 2;
@@ -422,7 +440,12 @@ function drawReplay() {
   g2.textAlign = 'left'; g2.textBaseline = 'top'; g2.font = '700 12px "Nunito Sans", sans-serif'; g2.fillStyle = 'rgba(246,241,231,.75)';
   g2.fillText(`Replay · move ${rp.i} of ${rp.rec.frames.length - 1}`, 8, 7);
   if (ev) {
-    if (ev.R0 > 0) {
+    if (ev.R0 > 0 && rp.shown != null) {
+      const back = rp.shown - 1, v = ev.out[back].v, left = Math.min(PASS_N, ev.out.length - 1) - back;
+      replayCap.innerHTML = back === 0
+        ? `<b>+10 for food</b> on move ${rp.i}. But the moves before set it up. Press <b>◀ Pass the credit back</b> to see what the move before gets.`
+        : `${back} move${back > 1 ? 's' : ''} back: <b>+${v.toFixed(v >= 1 ? 1 : 2)}</b>. Each step back, the credit is multiplied by ${gamma.toFixed(2)}.${left > 0 ? ` ${left} more.` : ''}`;
+    } else if (ev.R0 > 0) {
       const tail = ev.out.length - 1, lastV = ev.out.at(-1)?.v ?? 0;
       replayCap.innerHTML = `<b>+10 for food</b> on move ${rp.i}. The move before it gets <b>${(10 * gamma).toFixed(1)}</b>, the one before that <b>${(10 * gamma * gamma).toFixed(1)}</b>… ${tail} moves back: ${lastV.toFixed(2)}.`;
     } else if (ev.R0 < 0) replayCap.innerHTML = `<b>−10 for crashing</b> (${ev.why === 'rival' ? 'into the rival' : ev.why === 'head-on' ? 'head-on' : ev.why === 'itself' ? 'into itself' : 'into the wall'}). The blame fades back the same way: ${(-10 * gamma).toFixed(1)}, ${(-10 * gamma * gamma).toFixed(1)}…`;
@@ -444,11 +467,11 @@ function tickReplay(dt) {
     const r = f[rp.i].res?.[0];
     if (r?.ate || rp.i === f.length - 1) {
       rp.hold = r?.ate ? 2.4 : 3; rp.t = 0;
-      drawReplay();
-      if (r?.ate && !done(1)) {
-        setTimeout(() => toast('The final move gets most of the credit. Older moves get less, but they still learn.', 3600), 800);
-        T.complete(1);
+      // Mission 2: stop at a food with a few moves behind it, and let the learner pass the credit back.
+      if (r?.ate && !done(1) && T.stage() >= 1 && eventTrail(rp.rec, rp.i).out.length >= 4) {
+        rp.hold = Infinity; rp.shown = 1; passBtn.disabled = false; beckon(passBtn);
       }
+      drawReplay();
       return;
     }
   }

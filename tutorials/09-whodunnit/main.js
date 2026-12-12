@@ -20,10 +20,10 @@ const T = tutorialPage(9, {
   missions: [
     { concept: 'Symbolic reasoning', title: 'Rules, not training',
       html: '<p>This detective learned nothing. It holds facts and if-then rules, written as sentences you can read. Change a fact and the answer changes at once.</p>',
-      try: 'Press ▶ Run and read each step (one every 7 seconds) until the case closes. Then, in the clue “The 🐱 hates mud”, tap 🐶.' },
-    { concept: 'Deduction', title: 'One rule at a time',
-      html: '<p>Each Step fires one rule and writes one new fact in the notebook. Tap any fact to trace it back to the clues it came from.</p>',
-      try: 'Press Reset, then Step ▸ until only one suspect is left.' },
+      try: 'Press ▶ Start, then Step ▸ to fire one rule at a time, reading each one, until the case closes. Then, in the clue “The 🐱 hates mud”, tap 🐶.' },
+    { concept: 'Deduction', title: 'Ask why',
+      html: '<p>Each Step fired one rule and wrote one new fact. Every fact remembers the rule that made it and the facts it came from, so any answer can be explained, all the way back to the clues.</p>',
+      try: 'Tap a fact in the notebook that a rule wrote (not a 📌 clue), and follow its chain in the box below back to the 📌 clues.' },
     { concept: 'Knowledge graphs', title: 'Pull a thread',
       html: '<p>The clues form a web: pets, places and objects joined by labelled links. Take away one clue and every conclusion that leaned on it falls.</p>',
       try: 'Flip the switch beside a clue to turn it off, and watch which links in the clue web collapse.' },
@@ -60,20 +60,19 @@ const cards = Object.fromEntries(L.PETS.map(p => {
   b.st = st; return [p, b];
 }));
 const lastFact = el('p', { class: 'lastfact', 'aria-live': 'polite' });
-// ▶ Run fires one rule now, then one every AUTO_DT seconds: slow enough to read each step (owner request).
-const runBtn = button('▶ Run', () => {
+// Mission 1 is stepped by hand (owner request): ▶ Start fires the first rule, Step ▸ each next one, Reset starts over.
+const runBtn = button('▶ Start', () => {
   unbeckon(runBtn);
-  if (autoplay) { setAuto(false); return; }
-  if (cs.status !== 'open') newCase();   // a finished case starts over from the clues
-  setAuto(true); doStep(false); if (cs.status !== 'open') setAuto(false);
+  if (cs.status !== 'open' || cs.order.length) newCase();
+  manual = true; doStep(true); beckon(stepBtn);
 });
 function paintRun() {
-  runBtn.textContent = autoplay ? `⏸ Pause · next step in ${Math.max(1, Math.ceil(AUTO_DT - autoT))} s` : cs.status !== 'open' ? '↺ Run again' : cs.order.length ? '▶ Resume' : '▶ Run';
-  runBtn.classList.toggle('active', autoplay);
+  // ▶ Start only shows on a fresh notebook in mission 1; after that Step ▸ and Reset do the work.
+  runBtn.hidden = T.stage() >= 1 || cs.status !== 'open' || cs.order.length > 0;
 }
 const stepBtn = button('Step ▸', () => { stopAuto(); doStep(true); });
 const solveBtn = button('Solve all', () => { stopAuto(); manual = false; let f; while ((f = L.step(cs))) bump(f); lastNew = null; afterChange(); }, 'ghost');
-const resetBtn = button('Reset', () => { stopAuto(); newCase(); manual = true; toast('Fresh notebook: only the clues. Press Step.'); }, 'ghost');
+const resetBtn = button('Reset', () => { stopAuto(); newCase(); manual = true; toast(T.stage() < 1 ? 'Fresh notebook: only the clues. Press ▶ Start.' : 'Fresh notebook: only the clues. Press Step.'); if (T.stage() < 1) beckon(runBtn); }, 'ghost');
 
 const clueRows = {}, clueToggles = {};
 const hatesSeg = seg(L.PETS.map(p => E[p]), i => setHates(L.PETS[i]), L.PETS.indexOf(clues.hates));
@@ -88,26 +87,28 @@ function clueRow(key, content) {
 const cluesHead = el('p', { class: 'sub' }, 'Clues');
 const gridTable = el('table', { class: 'grid', 'aria-label': 'Logic grid: where each pet was, and who stole the cake' });
 
+// Order (owner request): case facts, clues, the steps, the logic grid, then the suspects.
 T.main.append(el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, '🎂 The case of the missing cake'), statusPill),
-  el('div', { class: 'suspects' }, Object.values(cards)),
-  el('div', { style: { height: '12px' } }),
-  lastFact,
-  el('div', { class: 'controls', style: { marginTop: '12px' } }, runBtn, T.gate(1, stepBtn), T.gate(1, solveBtn), T.gate(1, resetBtn)),
-  el('div', { class: 'grid-2', style: { marginTop: '16px' } },
+  el('div', { class: 'grid-2' },
     el('div', { class: 'col' },
       el('p', { class: 'sub' }, 'Case facts (always true)'),
-      el('ul', { class: 'case-facts' }, L.CASE_FACTS.map(f => el('li', {}, el('span', { 'aria-hidden': 'true' }, f.icon), el('span', {}, f.text)))),
+      el('ul', { class: 'case-facts' }, L.CASE_FACTS.map(f => el('li', {}, el('span', { 'aria-hidden': 'true' }, f.icon), el('span', {}, f.text))))),
+    el('div', { class: 'col' },
       cluesHead,
       el('div', { class: 'clues' },
         clueRow('feathers', [`${E.feathers} Feathers were found in the tree ${E.tree}.`]),
         clueRow('prints', [`${E.prints} Muddy paw prints were found on the bed ${E.bed}.`]),
         clueRow('hates', ['The ', hatesSeg, ' hates mud.']),
-        clueRow('sausages', [`${E.sausages} The cake was kept in the house ${E.house}.`]))),
-    el('div', { class: 'col' },
-      el('p', { class: 'sub' }, 'Logic grid: ✓ was there · ✗ ruled out'),
-      gridTable,
-      el('p', { class: 'note', style: { margin: 0 } }, '✓ and ✗ come only from the case facts, the clues and the rules. The Sudoku below uses the same crossing out.')))));
+        clueRow('sausages', [`${E.sausages} The cake was kept in the house ${E.house}.`])))),
+  el('p', { class: 'sub', style: { marginTop: '16px' } }, 'Steps'),
+  lastFact,
+  el('div', { class: 'controls', style: { marginTop: '12px' } }, runBtn, stepBtn, T.gate(1, solveBtn), resetBtn),
+  el('p', { class: 'sub', style: { marginTop: '16px' } }, 'Logic grid: ✓ was there · ✗ ruled out'),
+  gridTable,
+  el('p', { class: 'note', style: { margin: '0 0 16px' } }, '✓ and ✗ come only from the case facts, the clues and the rules. The Sudoku below uses the same crossing out.'),
+  el('p', { class: 'sub' }, 'Suspects'),
+  el('div', { class: 'suspects' }, Object.values(cards))));
 
 /* =====================================================================
    Panel 2: rule book + notebook
@@ -343,7 +344,6 @@ function doStep(byHand) {
     const t = L.thiefOf(cs);
     toast(`Case closed: the ${t} did it, in ${cs.order.length} steps!`, 2600);
     readCase = true;   // mission 1 counts the verdict flip only after the learner has read the case through
-    if (byHand && manual && !done(1)) T.complete(1);
   }
   return f;
 }
@@ -351,11 +351,10 @@ function doStep(byHand) {
 function verdictText() {
   const t = L.thiefOf(cs), sus = L.suspects(cs);
   if (cs.status === 'contradiction') { const [a, b] = cs.contradiction; return `<b>Contradiction!</b> “${L.factText(a)}” clashes with “${cs.F.get(b)?.text || L.factText(b)}”. The clues can't all be true.`; }
-  if (cs.status === 'closed') return `<b>${E[t]} The ${t} stole the cake.</b> ${cs.order.length} rules fired.` + (T.stage() === 1 && !manual && !done(1) ? ' Press <b>Reset</b>, then <b>Step ▸</b> to see each rule fire.' : T.stage() >= 1 ? ` Tap the ${t} or a fact in the notebook to see why.` : '');
+  if (cs.status === 'closed') return `<b>${E[t]} The ${t} stole the cake.</b> ${cs.order.length} rules fired.` + (T.stage() >= 1 ? ` Tap the ${t} or a fact in the notebook to see why.` : '');
   if (cs.status === 'stuck') return `<b>Stuck.</b> No rule adds anything new. Still suspected: ${sus.map(p => E[p] + ' ' + p).join(', ')}. Not enough clues to decide.`;
-  if (lastNew) { const r = RULE[lastNew.rule]; return `<span class="rl">Step ${lastNew.n} · ${r.icon} ${r.name}</span><br><b>${lastNew.text}</b>` + (T.stage() === 1 && !manual && !done(1) ? '<br>Press <b>Reset</b>, then <b>Step ▸</b> one rule at a time.' : ''); }
-  if (T.stage() === 1 && !manual && !done(1)) return 'Press <b>Reset</b> for a fresh notebook, then <b>Step ▸</b> one rule at a time.';
-  return T.stage() < 1 ? 'Only the clues so far. Press <b>▶ Run</b>: the detective fires one rule every 7 seconds, so you have time to read each step.' : 'Only the clues so far. Press <b>Step</b> to fire the first rule that applies.';
+  if (lastNew) { const r = RULE[lastNew.rule]; return `<span class="rl">Step ${lastNew.n} · ${r.icon} ${r.name}</span><br><b>${lastNew.text}</b>` + (T.stage() < 1 && cs.status === 'open' ? '<br>Read it, then press <b>Step ▸</b> for the next rule.' : ''); }
+  return T.stage() < 1 ? 'Only the clues so far. Press <b>▶ Start</b> to fire the first rule, then <b>Step ▸</b> for each next one, at your own pace.' : 'Only the clues so far. Press <b>Step</b> to fire the first rule that applies.';
 }
 
 function afterChange() {
@@ -376,7 +375,7 @@ function afterChange() {
   paintGrid(); paintNotebook(); drawWeb(); paintCollapse();
   if (cs.status === 'closed' && !selected) select(`thief:${L.thiefOf(cs)}`, false);
   else paintWhy();
-  stepBtn.disabled = cs.status !== 'open';
+  stepBtn.disabled = cs.status !== 'open' || (T.stage() < 1 && cs.order.length === 0); // mission 1: ▶ Start comes first
   paintRun();
 }
 
@@ -402,9 +401,19 @@ function paintNotebook() {
   if (lastNew) { const li = notebook.querySelector('li.new'); if (li) notebook.scrollTop = li.offsetTop - notebook.offsetTop - 120; }
 }
 
+// Mission 2: the learner taps a fact a rule wrote and reads its chain back to the clues.
+const chainOf = t => { let rules = 0, clues = 0; const walk = n => { if (n.rule) rules++; else clues++; n.kids.forEach(walk); }; if (t) walk(t); return { rules, clues }; };
 function select(key, user = true) {
   selected = key; paintNotebook(); paintWhy();
   if (user) { const li = notebook.querySelector('li.sel'); li?.scrollIntoView({ block: 'nearest' }); }
+  if (user && T.stage() >= 1 && !done(1)) {
+    const { rules, clues } = chainOf(L.why(cs, key));
+    if (rules >= 2) {
+      unbeckon(notebook); whyBox.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      setTimeout(() => toast(`Explained: ${rules} rules, back to ${clues} clue${clues === 1 ? '' : 's'}. A trained network can’t show its working like this.`, 4000), 2600); // after the mission-done toast
+      T.complete(1);
+    } else toast(rules ? 'That fact took just one rule. Try one further down the notebook for a longer chain.' : 'That one is a 📌 clue: it was given, not worked out. Tap a fact a rule wrote.', 2800);
+  }
 }
 function paintWhy() {
   if (!selected || !cs.F.has(selected)) { whyBox.innerHTML = '<span class="muted">Tap a fact in the notebook (or a cleared suspect) to see the chain of rules and clues behind it.</span>'; return; }
@@ -455,7 +464,7 @@ function setHates(p) {
   if (t1 && t1 !== t0) {
     toast(`New verdict: the ${t1}! No retraining, just one changed sentence.`, 3000);
     if (!done(0) && readCase) T.complete(0);
-    else if (!done(0)) toast('First read the case: put the 🐱 back and press ▶ Run until it closes.', 3600);
+    else if (!done(0)) toast('First read the case: put the 🐱 back, press Reset, then ▶ Start and Step ▸ until it closes.', 3600);
   } else if (!t1) toast(`Now nobody can be pinned down. Still suspected: ${L.suspects(after).join(', ')}.`, 2800);
 }
 
@@ -480,13 +489,13 @@ const loop = new Loop(dt => {
 /* ---------- Go ---------- */
 newPuzzle();
 afterChange();
-beckon(runBtn);   // no auto-start: the learner presses ▶ Run, then a rule fires every 7 s
+beckon(runBtn);   // no auto-start: the learner presses ▶ Start, then Step ▸ for each rule
 // Each later mission starts with the learner's own press: autoplay stops and that mission's control pulses.
 T.onStage(s => {
   cluesHead.textContent = s >= 2 ? 'Clues (switch one off to remove it)' : 'Clues';
   if (s >= 1) { stopAuto(); setSudoAuto(false); unbeckon(runBtn); runBtn.hidden = true; }   // from mission 2, Step ▸ takes over
-  if (s === 1) beckon(resetBtn);
-  if (s === 2) { unbeckon(resetBtn); beckon(clueToggles.feathers); }
+  if (s === 1) beckon(notebook);   // mission 2: tap a fact and trace it back
+  if (s === 2) { unbeckon(notebook); beckon(clueToggles.feathers); }
   if (s === 3) { unbeckon(clueToggles.feathers); beckon(sStepBtn); }
   afterChange();   // refresh hints, and redraw the web at its real width once it is on screen
 });
