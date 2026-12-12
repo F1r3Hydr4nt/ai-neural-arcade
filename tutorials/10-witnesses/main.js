@@ -12,7 +12,7 @@ const T = tutorialPage(10, {
       ['Everyone starts equal.', 'Before anyone speaks, each pet has a 1 in 3 chance of being the thief.'],
       ['Weigh each claim.', 'When a witness speaks, stories that fit the claim gain weight and the rest lose some. Nobody drops to zero, because the witness might be wrong.'],
       ['Set the trust.', 'Each witness has a slider for how often they are right. A trusted witness moves the bars a lot; a 50% witness is a coin flip and moves nothing.'],
-      ['Pick the best story.', 'The detective names the story that best explains all the evidence, and says how sure it is.'],
+      ['Pick the best story, then test it.', 'The detective names the story that best explains the evidence and says how sure it is. Then an experiment checks what really made the paw prints.'],
     ],
     note: 'Why it matters: real AI almost never knows for sure. Good systems say how sure they are and update when new evidence arrives.',
   },
@@ -26,6 +26,9 @@ const T = tutorialPage(10, {
     { concept: 'Abductive reasoning', title: 'Best explanation',
       html: '<p>The witnesses disagree, so someone is wrong. The detective picks the story that best explains all the evidence and says how sure it is. That is a best guess, never a proof.</p>',
       try: 'Press Hear next ▸ until all three witnesses and the paw prints are in, then read “The best explanation”.' },
+    { concept: 'Causal inference', title: 'Test it',
+      html: '<p>Witnesses and found prints only show what goes together, so the cat and the dog are both still possible. An <b>experiment</b> can settle it: make each suspect walk through mud, and compare the prints they cause with the ones by the cake.</p>',
+      try: 'In the paw prints card, tap 🐱 Test the cat and 🐶 Test the dog, then read the verdict.' },
   ],
 });
 
@@ -38,7 +41,7 @@ const pct = v => `${Math.round(v * 100)}%`;
 const pct1 = v => (v < 0.01 && v > 0 ? '<1%' : pct(v));
 
 /* ---------- State ---------- */
-const ev = { heard: { owl: false, mouse: false, frog: false }, r: Object.fromEntries(B.WITNESSES.map(w => [w.id, w.r])), prints: 'none' };
+const ev = { heard: { owl: false, mouse: false, frog: false }, r: Object.fromEntries(B.WITNESSES.map(w => [w.id, w.r])), prints: 'none', tests: { cat: false, dog: false } };
 let probs = B.suspectProbs(B.posterior(ev)), before = { ...probs };
 const seenR = Object.fromEntries(B.WITNESSES.map(w => [w.id, { lo: false, hi: false }]));
 
@@ -87,10 +90,14 @@ for (const w of B.WITNESSES) {
 const printsSeg = seg(['Not checked', '🔍 Found'], i => setPrints(['none', 'found'][i], true), 0);
 printsSeg.setAttribute('aria-label', 'Muddy paw prints by the cake');
 const printsNote = el('div', { class: 'push' });
+// Mission 4: the paw experiment (an intervention: we make each suspect leave prints and compare).
+const TEST_LABEL = { cat: '🐱 Test the cat', dog: '🐶 Test the dog' }, TEST_DONE = { cat: '🐱 ✓ Match', dog: '🐶 ✗ No match' };
+const testBtns = Object.fromEntries(['cat', 'dog'].map(p => [p, button(TEST_LABEL[p], () => runTest(p), 'ghost')]));
+const testRow = el('div', { class: 'paw-test' }, el('p', { class: 'sub' }, 'Experiment: walk each suspect through mud'), el('div', { class: 'controls' }, testBtns.cat, testBtns.dog));
 const printsCard = el('div', { class: 'card off' },
   el('div', { class: 'top' }, el('span', { class: 'who', 'aria-hidden': 'true' }, E.prints),
     el('div', { class: 'quote' }, 'Muddy paw prints next to the cake?', el('small', {}, 'The dog loves mud, the cat dislikes it, the bird has no paws.'))),
-  printsSeg, printsNote);
+  printsSeg, printsNote, T.gate(3, testRow));
 T.main.append(el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'The evidence'), el('span', { class: 'pill' }, 'switch on to hear')),
   el('div', { class: 'evid' }, Object.values(cards), T.gate(2, printsCard))));
@@ -138,13 +145,20 @@ function paintBars() {
   }
 }
 
+// After the paw test closes the case, any witness whose claim contradicts it is marked unreliable (owner request).
+const closedThief = () => (ev.prints === 'found' && (ev.tests.cat || ev.tests.dog) ? B.PETS.find(p => probs[p] >= 0.995) : null);
+const contradicts = (w, thief) => (w.place === 'house') !== (w.pet === thief);
 function paintCards() {
+  const thief = closedThief();
   for (const w of B.WITNESSES) {
     const c = cards[w.id], on = ev.heard[w.id], r = ev.r[w.id], f = B.oddsFactor(r);
     c.classList.toggle('on', on); c.classList.toggle('off', !on);
     c.push.innerHTML = r <= 0.5 ? 'A coin flip: <b>tells you nothing</b>, bars stay put.'
       : `Stories that match the claim get <b>×${f.toFixed(f < 10 ? 1 : 0)}</b> the weight of stories that don't.`;
     if (!on) c.push.innerHTML += ' <span class="muted">(not heard yet)</span>';
+    const liar = !!thief && on && contradicts(w, thief);
+    c.classList.toggle('liar', liar);
+    if (liar) c.push.innerHTML = `<b class="liar-tag">✗ Unreliable witness:</b> the paw test proved the ${w.name.toLowerCase()}’s claim wrong.`;
   }
   printsCard.classList.toggle('on', ev.prints !== 'none'); printsCard.classList.toggle('off', ev.prints === 'none');
   printsNote.innerHTML = ev.prints === 'found' ? 'Found by the cake: <b>the pet in the house caused them</b>, so they count as evidence.'
@@ -164,7 +178,12 @@ function paintExpl(post) {
   explList.replaceChildren(...ex.slice(0, 3).map((x, i) => el('li', { class: 'expl' + (i === 0 && anything ? ' best' : '') },
     el('div', { class: 'story', html: story(x) }), el('div', { class: 'pp' }, pct1(x.p)),
     el('div', { class: 'mini', 'aria-hidden': 'true' }, el('span', { style: { width: `${x.p * 100}%` } })))));
-  if (!anything) verdict.innerHTML = 'No evidence yet, so all 6 stories are equally likely: <b>17% each</b>. Hear a witness.';
+  const sp = B.suspectProbs(post), sure = B.PETS.find(p => sp[p] >= 0.995);
+  if (anything && sure && ev.prints === 'found' && (ev.tests.cat || ev.tests.dog)) {
+    const wrong = B.WITNESSES.filter(w => ev.heard[w.id] && contradicts(w, sure));
+    verdict.innerHTML = `<b>Case closed: the ${E[sure]} ${sure} took them.</b> The paw test showed which pet makes prints like the ones by the cake, so this is no longer a best guess.` +
+      (wrong.length ? ` The <b>${wrong.map(w => `${w.icon} ${w.name.toLowerCase()}`).join(' and ')}</b> was the unreliable witness.` : '');
+  } else if (!anything) verdict.innerHTML = 'No evidence yet, so all 6 stories are equally likely: <b>17% each</b>. Hear a witness.';
   else if (ex[1].p > best.p - 0.005) {
     const tied = ex.filter(x => x.p > best.p - 0.005);
     verdict.innerHTML = `<b>A tie:</b> ${tied.length} stories explain the evidence equally well (${pct(best.p)} each), with ${[...new Set(tied.map(x => `the ${E[x.thief]} ${x.thief}`))].join(' or ')} as thief. More evidence is needed to choose.`;
@@ -215,6 +234,18 @@ function setPrints(mode, byHand) {
   update(`prints:${mode}`, msg);
   checkAll();
 }
+function runTest(p) {
+  if (ev.prints !== 'found') setPrints('found', false);
+  ev.tests[p] = true;
+  testBtns[p].textContent = TEST_DONE[p]; testBtns[p].disabled = true; unbeckon(testBtns[p]);
+  update(`test:${p}`, p === 'cat'
+    ? '🐱 The cat walks through mud: <b>small round prints, no claw marks. They match the prints by the cake.</b> A cat made them.'
+    : '🐶 The dog walks through mud: <b>big prints with claw marks. Not a match:</b> the dog did not make the prints by the cake.');
+  if (ev.tests.cat && ev.tests.dog) {
+    if (!done(3) && T.stage() >= 3) { T.complete(3); setTimeout(() => toast('Case closed by an experiment: it showed what caused the prints. Watching alone could not.', 3800), 2600); }
+  } else { const other = p === 'cat' ? 'dog' : 'cat'; beckon(testBtns[other]); toast(`Now test the ${other}.`, 2000); }
+}
+function resetTests() { for (const p of ['cat', 'dog']) { ev.tests[p] = false; testBtns[p].textContent = TEST_LABEL[p]; testBtns[p].disabled = false; } }
 function checkAll() {
   const all = B.WITNESSES.every(w => ev.heard[w.id]) && ev.prints !== 'none';
   if (all && !done(2) && T.stage() >= 2) {
@@ -234,7 +265,7 @@ function hearNext(auto = false) {
 }
 function resetCase() {
   for (const w of B.WITNESSES) { ev.heard[w.id] = false; cards[w.id].tg.checked = false; }
-  ev.prints = 'none'; printsSeg.set(0);
+  ev.prints = 'none'; printsSeg.set(0); resetTests();
   update('reset', 'Back to square one: no evidence, every pet 33%. Press “Hear next ▸” to start again.');
   beckon(hearBtn);
 }
@@ -254,6 +285,10 @@ T.onStage(s => {
   }
   if (s >= 2) Object.values(cards).forEach(c => unbeckon(c.sl));
   if (s === 2) { beckon(hearBtn); bubble.innerHTML = 'Press <b>Hear next ▸</b> to bring in the rest of the evidence.'; }
+  if (s === 3) {
+    unbeckon(hearBtn); resetTests(); beckon(testBtns.cat);
+    bubble.innerHTML = 'The cat and the dog are both still possible. Run an experiment: tap <b>🐱 Test the cat</b> in the paw prints card.';
+  }
 });
 
 window.__wit = {

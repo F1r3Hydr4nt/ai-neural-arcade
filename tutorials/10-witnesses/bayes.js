@@ -31,15 +31,23 @@ export const PRINTS_LIK = { dog: 0.7, cat: 0.5, bird: 0.02 };
 
 // Likelihood of one witness statement in a world.
 export const witnessLik = (wt, r, w) => (w[wt.pet] === wt.place ? r : 1 - r);
-// prints: 'none' (not looked at), 'found' (observed), 'planted' (we put them there: do(prints)).
-export const printsLik = (mode, w) => (mode === 'found' ? PRINTS_LIK[thiefIn(w)] : 1);
+// prints: 'none' (not looked at) or 'found' (observed).
+// tests: the paw experiment. Walking the cat through mud makes prints that match the ones by the cake, so only
+// a cat in the house could have left them; the dog's prints do not match, so the dog cannot have.
+export function printsLik(mode, w, tests = {}) {
+  if (mode !== 'found') return 1;
+  const t = thiefIn(w);
+  if (tests.cat) return t === 'cat' ? 1 : 0;
+  if (tests.dog && t === 'dog') return 0;
+  return PRINTS_LIK[t];
+}
 
-// evidence = { heard: {owl: bool, ...}, r: {owl: 0.8, ...}, prints: 'none'|'found'|'planted' }
+// evidence = { heard: {owl: bool, ...}, r: {owl: 0.8, ...}, prints: 'none'|'found', tests: {cat: bool, dog: bool} }
 export function posterior(ev) {
   const raw = WORLDS.map(w => {
     let l = 1 / WORLDS.length;
     for (const wt of WITNESSES) if (ev.heard[wt.id]) l *= witnessLik(wt, ev.r[wt.id], w);
-    return l * printsLik(ev.prints, w);
+    return l * printsLik(ev.prints, w, ev.tests);
   });
   const z = raw.reduce((a, b) => a + b, 0);
   return raw.map(v => v / z);
