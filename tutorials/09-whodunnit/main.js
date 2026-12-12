@@ -1,8 +1,6 @@
 // Level 9: Whodunnit solver. A rule engine (nothing trained) works out which pet stole the cake.
 // Step fires one if-then rule and adds one fact; the clues form a web that collapses when a clue is pulled;
-// a 6×6 pet Sudoku is solved by the same crossing-out idea.
-import { tutorialPage, el, button, toggle, seg, makeCanvas, Loop, toast, beckon, unbeckon } from '../../assets/js/arcade.js';
-import { rng } from '../../assets/js/nn.js';
+import { tutorialPage, el, button, toggle, seg, Loop, toast, beckon, unbeckon } from '../../assets/js/arcade.js';
 import * as L from './logic.js';
 
 const T = tutorialPage(9, {
@@ -13,7 +11,7 @@ const T = tutorialPage(9, {
       ['Start from facts.', 'Four case facts are always true, like “each place had exactly one pet”. Four clues are what was found, like “Feathers were found in the tree”.'],
       ['Fire one rule at a time.', 'Each Step finds a rule whose “if” part matches the facts and writes its “then” part in the notebook as a new fact.'],
       ['Ask why.', 'Every fact remembers which rule and which facts made it, so you can trace any answer back to the clues.'],
-      ['Change a clue.', 'Swap or switch off a clue and the conclusions update at once. Then the same crossing-out idea solves a pet Sudoku.'],
+      ['Change a clue.', 'Swap or switch off a clue and the conclusions update at once.'],
     ],
     note: 'Why it matters: rule-based AI is exact and explainable, but only as good as its rules, and real-world facts are rarely certain.',
   },
@@ -27,9 +25,6 @@ const T = tutorialPage(9, {
     { concept: 'Knowledge graphs', title: 'Pull a thread',
       html: '<p>The clues form a web: pets, places and objects joined by labelled links. Take away one clue and every conclusion that leaned on it falls.</p>',
       try: 'Flip the switch beside a clue to turn it off, and watch which links in the clue web collapse.' },
-    { concept: 'Constraint solving', title: 'Cross it out',
-      html: '<p>The pet Sudoku is a <b>separate puzzle</b>, solved the same way as the case. Every cell starts with all its options; the solver crosses out what the rules forbid until one option is left. The case’s logic grid was a tiny version of this.</p>',
-      try: 'Press Step in Pet Sudoku a few times and read why each option goes, then ▶ Auto to finish the grid.' },
   ],
 });
 
@@ -106,7 +101,7 @@ T.main.append(el('section', { class: 'panel' },
   el('div', { class: 'controls', style: { marginTop: '12px' } }, runBtn, stepBtn, T.gate(1, solveBtn), resetBtn),
   el('p', { class: 'sub', style: { marginTop: '16px' } }, 'Logic grid: ✓ was there · ✗ ruled out'),
   gridTable,
-  el('p', { class: 'note', style: { margin: '0 0 16px' } }, '✓ and ✗ come only from the case facts, the clues and the rules. The Sudoku below uses the same crossing out.'),
+  el('p', { class: 'note', style: { margin: '0 0 16px' } }, '✓ and ✗ come only from the case facts, the clues and the rules.'),
   el('p', { class: 'sub' }, 'Suspects'),
   el('div', { class: 'suspects' }, Object.values(cards))));
 
@@ -241,91 +236,7 @@ function drawWeb() {
   svg.append(gE, gL, gN);
 }
 
-/* =====================================================================
-   Panel 4: pet Sudoku
-   ===================================================================== */
-const SR = rng(9);
-const CELL = 60, SW = CELL * 6;
-const sudoCv = makeCanvas(SW, SW, { role: 'img', 'aria-label': 'A 6 by 6 Sudoku with bed, bird, cat, dog, house and tree pictures. Small pictures in a cell are the options still possible there; the solver crosses them out one by one.' });
-const sudoCap = el('p', { class: 'cap', 'aria-live': 'polite' }, 'Small pictures in a cell are the options still open. Press Step: each press crosses one out or places one, and says why here.');
-const sCross = stat3('Crossed', '0'), sFill = stat3('Cells filled', '0'), sLeft = stat3('Left to fill', '–');
-function stat3(k, v) { const vEl = el('div', { class: 'v' }, v); const s = el('div', { class: 'stat' }, el('div', { class: 'k' }, k), vEl); s.set = x => { vEl.textContent = x; }; return s; }
-let puzzle, board, lastMove = null, sudoAuto = false, sudoAcc = 0, moveAge = 0;
-const autoBtn = button('▶ Auto', () => setSudoAuto(!sudoAuto));
-const sStepBtn = button('Step', () => { setSudoAuto(false); sudoMove(); }, 'ghost');
-const nextCellBtn = button('Next cell', () => { setSudoAuto(false); let m; do { m = sudoMove(); } while (m && m.type === 'cross'); }, 'ghost');
-const newPuzBtn = button('New puzzle', () => { setSudoAuto(false); newPuzzle(); toast('New puzzle: same rules, new givens.'); }, 'ghost');
-T.main.append(T.gate(3, el('section', { class: 'panel' },
-  el('div', { class: 'stage-head' }, el('h3', {}, 'Pet Sudoku'), el('span', { class: 'pill' }, 'constraint solving')),
-  el('div', { class: 'sudo-how' },
-        el('p', {}, el('b', {}, 'The rule: '), 'every row, column and 2×3 box holds each of the six pictures exactly once. That one rule is all the solver knows.'),
-        el('p', {}, el('b', {}, 'Reading a cell: '), 'one ', el('b', {}, 'big'), ' picture means the cell is decided. A cluster of ', el('b', {}, 'small'), ' pictures means it is still open: those are the pictures that could still go there.'),
-        el('p', {}, el('b', {}, 'Each Step '), 'does one of two things. It ', el('b', { style: { color: PINK } }, 'crosses out'), ' a small picture that already appears in the same row, column or box. Or, when a cell has one small picture left (or a picture fits only one cell), it ', el('b', { style: { color: MINT } }, 'places'), ' it big.'),
-        el('p', {}, el('b', {}, 'Link to the case: '), 'the case’s logic grid is a 3×3 Sudoku: each pet in one place, one pet per place. Its rules ', el('i', {}, 'One spot each'), ' and ', el('i', {}, 'Last option'), ' are these same two moves.')),
-  el('div', { class: 'grid-2', style: { marginTop: '12px' } },
-    el('div', { class: 'col' }, el('div', { class: 'stage sudoku' }, sudoCv)),
-    el('div', { class: 'col' },
-      el('div', { class: 'stat-row' }, sCross, sFill, sLeft),
-      el('div', { class: 'controls' }, autoBtn, sStepBtn, nextCellBtn, newPuzBtn),
-      sudoCap,
-      el('p', { class: 'key' },
-        el('span', {}, el('span', { class: 'sw', style: { background: '#232750', boxShadow: 'inset 0 0 0 1px #3A4080' } }), 'big on dark: given at the start'),
-        el('span', {}, el('span', { class: 'sw line', style: { background: MINT } }), 'big with a mint line: placed by the solver'),
-        el('span', {}, el('span', { class: 'sw', style: { fontSize: '9px', lineHeight: '12px', width: 'auto' } }, '🐱🐶'), 'small: options still open'),
-        el('span', {}, el('span', { class: 'sw box', style: { boxShadow: `inset 0 0 0 2px ${PINK}` } }), 'the cell where an option was just crossed out'),
-        el('span', {}, el('span', { class: 'sw box', style: { boxShadow: `inset 0 0 0 2px ${SKY}` } }), 'the picture that rules it out')))))));
-T.main.append(el('p', { class: 'credit' }, 'How it works: forward chaining. The engine tries the rules in order and fires the first one that adds a fact the notebook does not have yet. The Sudoku solver crosses out options that clash with a filled cell, places any cell with one option left, and otherwise places a picture that has only one spot in a row, column or box. Nothing is trained, nothing is random.'));
-
-function newPuzzle() { puzzle = L.makePuzzle(SR); board = L.makeBoard(puzzle.givens); lastMove = null; paintSudoStats(); drawSudoku(); sudoCap.textContent = 'Small pictures in a cell are the options still open. Press Step: each press crosses one out or places one, and says why here.'; }
-function setSudoAuto(v) { sudoAuto = v && !L.solvedBoard(board); autoBtn.textContent = sudoAuto ? '⏸ Pause' : '▶ Auto'; sudoAcc = 0; }
-function sudoMove() {
-  const m = L.sudokuStep(board);
-  if (!m) { setSudoAuto(false); return null; }
-  lastMove = m; moveAge = 0;
-  sudoCap.innerHTML = `<b style="color:${m.type === 'cross' ? PINK : MINT}">${m.type === 'cross' ? '✗ Cross out' : '✓ Place'}:</b> ${m.text}`;
-  paintSudoStats(); drawSudoku();
-  if (L.solvedBoard(board)) {
-    setSudoAuto(false);
-    sudoCap.innerHTML = `<b>Solved!</b> ${board.crossed} options crossed out, ${board.filled} cells filled, no guessing.`;
-    if (!done(3)) T.complete(3); else toast('Solved by crossing out alone.');
-  }
-  return m;
-}
-function paintSudoStats() { sCross.set(String(board.crossed)); sFill.set(String(board.filled)); sLeft.set(String(board.val.filter(v => v < 0).length)); }
-const EMOJI_FONT = '"Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
-function drawSudoku() {
-  const g = sudoCv.ctx; g.clearRect(0, 0, SW, SW);
-  const m = lastMove, fade = Math.max(0, 1 - moveAge / 1.2);
-  if (m && m.unit) { g.fillStyle = `rgba(111,183,255,${0.10 + 0.08 * fade})`; for (const i of m.unit.cells) g.fillRect(L.colOf(i) * CELL, L.rowOf(i) * CELL, CELL, CELL); }
-  for (let i = 0; i < 36; i++) {
-    const x = L.colOf(i) * CELL, y = L.rowOf(i) * CELL;
-    if (board.given[i]) { g.fillStyle = '#232750'; g.fillRect(x, y, CELL, CELL); }
-    if (board.val[i] >= 0) {
-      g.font = `30px ${EMOJI_FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.globalAlpha = board.given[i] ? 1 : 0.95; g.fillText(L.SYM[board.val[i]], x + CELL / 2, y + CELL / 2 + 2); g.globalAlpha = 1;
-      if (!board.given[i]) { g.strokeStyle = MINT; g.lineWidth = 2; g.beginPath(); g.moveTo(x + 8, y + CELL - 7); g.lineTo(x + CELL - 8, y + CELL - 7); g.stroke(); }
-    } else {
-      g.font = `12px ${EMOJI_FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-      for (let v = 0; v < 6; v++) {
-        const cx = x + 12 + (v % 3) * 18, cy = y + 19 + ((v / 3) | 0) * 22;
-        const has = board.cand[i] & (1 << v), justCrossed = m && m.type === 'cross' && m.cell === i && m.v === v;
-        if (has) g.fillText(L.SYM[v], cx, cy);
-        else if (justCrossed && fade > 0) {
-          g.globalAlpha = 0.35 + 0.65 * fade; g.fillText(L.SYM[v], cx, cy); g.globalAlpha = 1;
-          g.strokeStyle = PINK; g.lineWidth = 3; g.beginPath(); g.moveTo(cx - 8, cy - 8); g.lineTo(cx + 8, cy + 8); g.moveTo(cx + 8, cy - 8); g.lineTo(cx - 8, cy + 8); g.stroke();
-        }
-      }
-    }
-  }
-  g.strokeStyle = LINE; g.lineWidth = 1;
-  for (let k = 1; k < 6; k++) { g.beginPath(); g.moveTo(k * CELL, 0); g.lineTo(k * CELL, SW); g.moveTo(0, k * CELL); g.lineTo(SW, k * CELL); g.stroke(); }
-  g.strokeStyle = INK3; g.lineWidth = 3;
-  g.beginPath(); g.moveTo(3 * CELL, 0); g.lineTo(3 * CELL, SW); for (const r of [2, 4]) { g.moveTo(0, r * CELL); g.lineTo(SW, r * CELL); } g.stroke();
-  if (m) {
-    if (m.src != null) { g.strokeStyle = SKY; g.lineWidth = 3; g.strokeRect(L.colOf(m.src) * CELL + 2, L.rowOf(m.src) * CELL + 2, CELL - 4, CELL - 4); }
-    g.strokeStyle = m.type === 'cross' ? PINK : MINT; g.lineWidth = 3.5; g.strokeRect(L.colOf(m.cell) * CELL + 2, L.rowOf(m.cell) * CELL + 2, CELL - 4, CELL - 4);
-  }
-}
+T.main.append(el('p', { class: 'credit' }, 'How it works: forward chaining. The engine tries the rules in order and fires the first one that adds a fact the notebook does not have yet. Nothing is trained, nothing is random.'));
 
 /* =====================================================================
    Whodunnit engine wiring
@@ -468,10 +379,10 @@ function setHates(p) {
   } else if (!t1) toast(`Now nobody can be pinned down. Still suspected: ${L.suspects(after).join(', ')}.`, 2800);
 }
 
-/* ---------- Loop: autoplay the case on arrival, animate the Sudoku ---------- */
+/* ---------- Loop: the old timed autoplay (kept off: mission 1 is stepped by hand) ---------- */
 function setAuto(v) { autoplay = v; autoT = 0; paintRun(); }
 function stopAuto() { if (autoplay) setAuto(false); }
-const AUTO_DT = 7, SUDO_RATE = 14;   // seconds between detective steps: time to read each one
+const AUTO_DT = 7;   // seconds between detective steps if autoplay is ever switched on
 let shownSec = 0;
 const loop = new Loop(dt => {
   if (autoplay) {
@@ -479,30 +390,23 @@ const loop = new Loop(dt => {
     if (autoT >= AUTO_DT) { autoT = 0; if (!doStep(false) || cs.status !== 'open') setAuto(false); }
     const sec = Math.ceil(AUTO_DT - autoT); if (sec !== shownSec) { shownSec = sec; paintRun(); }
   }
-  if (sudoAuto) {
-    sudoAcc += dt * SUDO_RATE;
-    while (sudoAcc >= 1 && sudoAuto) { sudoAcc -= 1; sudoMove(); }
-  }
-  if (lastMove && moveAge < 1.3) { moveAge += dt; drawSudoku(); }
 });
 
 /* ---------- Go ---------- */
-newPuzzle();
 afterChange();
 beckon(runBtn);   // no auto-start: the learner presses ▶ Start, then Step ▸ for each rule
 // Each later mission starts with the learner's own press: autoplay stops and that mission's control pulses.
 T.onStage(s => {
   cluesHead.textContent = s >= 2 ? 'Clues (switch one off to remove it)' : 'Clues';
-  if (s >= 1) { stopAuto(); setSudoAuto(false); unbeckon(runBtn); runBtn.hidden = true; }   // from mission 2, Step ▸ takes over
+  if (s >= 1) { stopAuto(); unbeckon(runBtn); runBtn.hidden = true; }   // from mission 2, Step ▸ takes over
   if (s === 1) beckon(notebook);   // mission 2: tap a fact and trace it back
   if (s === 2) { unbeckon(notebook); beckon(clueToggles.feathers); }
-  if (s === 3) { unbeckon(clueToggles.feathers); beckon(sStepBtn); }
   afterChange();   // refresh hints, and redraw the web at its real width once it is on screen
 });
-// Pause on mission complete (owner request): ▶ Run's timed steps and Sudoku ▶ Auto stop, so the result stays put.
+// Pause on mission complete (owner request): any timed steps stop, so the result stays put.
 T.onComplete(() => {
-  const was = autoplay || sudoAuto;
-  stopAuto(); setSudoAuto(false);
+  const was = autoplay;
+  stopAuto();
   if (was) lastFact.append(el('span', { class: 'muted' }, ' Paused so you can see the result.'));
 });
 loop.start();
@@ -510,5 +414,5 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) loop.
 
 window.__whod = {
   get status() { return cs.status; }, get thief() { return L.thiefOf(cs); }, get steps() { return cs.order.length; },
-  get solved() { return L.solvedBoard(board); }, get running() { return autoplay || sudoAuto; }, get crossed() { return board.crossed; }, get lost() { return lost.slice(); },
+  get running() { return autoplay; }, get lost() { return lost.slice(); },
 };

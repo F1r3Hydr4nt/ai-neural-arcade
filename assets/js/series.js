@@ -35,7 +35,7 @@ export const TUTORIALS = [
     concepts: ['Reinforcement learning', 'Delayed reward and credit assignment', 'Exploration versus exploitation', 'Multi-agent learning'] },
   { n: 9, part: 3, slug: '09-whodunnit', title: 'Whodunnit solver', icon: '🔍', io: 'reasoning', ready: true,
     tagline: 'A rule engine works out which pet stole the cake.',
-    concepts: ['Symbolic reasoning', 'Deduction', 'Knowledge graphs', 'Constraint solving'] },
+    concepts: ['Symbolic reasoning', 'Deduction', 'Knowledge graphs'] },
   { n: 10, part: 3, slug: '10-witnesses', title: 'Unreliable witnesses', icon: '🕵️', io: 'reasoning', ready: true,
     tagline: "The same mystery, with testimony that can't be fully trusted.",
     concepts: ['Probabilistic reasoning', 'Bayesian updating', 'Abductive reasoning', 'Causal inference'] },
