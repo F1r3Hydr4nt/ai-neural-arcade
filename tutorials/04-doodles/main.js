@@ -14,17 +14,17 @@ const T = tutorialPage(4, {
   intro: 'Thousands of labelled doodles stream past a network. It learns to name each one. Then you draw, and it guesses.',
   missions: [
     { concept: 'Supervised learning at scale', title: 'Six thousand examples',
-      html: '<p>In Pong, the neuron learned from a few recordings. Here it gets <b>6,000 labelled doodles</b>: each picture comes with the right answer.</p><p>Naming a drawing is <b>comprehension</b>: the model takes an input and works out what it means. Level 2 went the other way, with <b>generation</b>.</p>',
+      html: '<p>In Pong, the neuron learned from a few recordings. Here it gets <b>6,000 labelled doodles</b>: each picture comes with the right answer.</p><p>Labelling a drawing is <b>comprehension</b>: the model takes an input and works out what it means. Level 2 went the other way, with <b>generation</b>.</p>',
       try: 'Press ▶ Train until Test accuracy hits 70%, then draw anything on the Draw your own pad below.' },
     { concept: 'Deep networks', title: 'Stack the layers',
       html: '<p>A <b>deep network</b> stacks hidden layers. Each layer builds new features from the one before, like strokes into ears into cats.</p>',
-      try: 'Drag the Hidden layers slider to 0 and press ▶ Train. It pauses after 20,000 doodles. Then try 2 or more layers and beat the 0-layer score by 3 points.' },
+      try: 'Drag the Hidden layers slider to 0 and press ▶ Train. It pauses after 20,000 doodles. Then try 2 or more layers and beat the 0-layer score by 3 percentage accuracy points.' },
     { concept: 'Overfitting and test sets', title: 'Memorise or learn?',
       html: '<p>The <b>test set</b> is 1,200 doodles the network never trains on. With too few examples it <b>memorises</b> them: training accuracy soars while test accuracy stalls.</p>',
-      try: 'The network has been reset. Set the Training doodles slider to 200, then press ▶ Train and watch until the Gap passes 25 points.' },
+      try: 'The network has been reset. Set the Training doodles slider to 200, then press ▶ Train and watch until the Gap passes 25 percentage accuracy points.' },
     { concept: 'Inductive reasoning', title: 'One it has never seen',
       html: '<p>Your drawing is not in the training data. Recognising it anyway is <b>generalising</b>: inferring a rule from examples. That is inductive reasoning.</p>',
-      try: 'Drag Training doodles to 6,000 and press ▶ Train, then pick an animal under “I’m drawing a:” and draw it.' },
+      try: 'Drag Training doodles to 6,000 (or tap 6k under it) and press ▶ Train, then pick an animal under “I’m drawing a:” and draw it.' },
   ],
 });
 
@@ -54,6 +54,12 @@ const resetBtn = button('Reset', () => { clearBests(); resetNet(true); }, 'ghost
 [trainBtn, stepBtn, resetBtn].forEach(b => { b.disabled = true; });
 const depthSlider = slider({ label: 'Hidden layers', min: 0, max: 3, step: 1, value: depth, format: v => (v ? `${v} × ${R.WIDTH} neurons` : '0 (straight to answers)'), oninput: v => setDepth(v) });
 const sizeSlider = slider({ label: 'Training doodles', min: 0, max: R.TRAIN_SIZES.length - 1, step: 1, value: sizeIdx, format: v => R.TRAIN_SIZES[v].toLocaleString('en'), oninput: v => setSize(v) });
+// Tappable stops under the slider: on a phone the last notch (2,000 → 6,000) is easy to miss with a drag.
+const STOP_LABELS = R.TRAIN_SIZES.map(n => (n >= 1000 ? `${n / 1000}k` : `${n}`));
+const sizeStops = el('div', { class: 'size-stops', role: 'group', 'aria-label': 'Training doodles: quick picks' },
+  STOP_LABELS.map((t, i) => el('button', { type: 'button', class: 'stop', style: { left: `calc(13px + (100% - 26px) * ${i / (STOP_LABELS.length - 1)})` },
+    'aria-label': `${R.TRAIN_SIZES[i].toLocaleString('en')} training doodles`, onclick: () => { sizeSlider.value = i; setSize(i); } }, t)));
+const paintStops = () => [...sizeStops.children].forEach((b, i) => b.classList.toggle('on', i === sizeIdx));
 const archEl = el('p', { class: 'arch mono' });
 const boardEl = el('div', { class: 'board', role: 'list', 'aria-label': 'Best test accuracy for each number of hidden layers' });
 const chartBox = el('div');
@@ -64,9 +70,9 @@ T.main.append(el('section', { class: 'panel' },
     el('div', { class: 'feed-col' },
       el('div', { class: 'stage feed-stage' }, feedCv, overlay),
       el('p', { class: 'note small', style: { margin: '-4px 0 0' }, 'aria-hidden': 'true' }, 'Under each doodle: its true label, then ',
-        el('b', { style: { color: MINT } }, '✓'), ' if the network named it right, ', el('b', { style: { color: PINK } }, '✗'), ' if wrong.'),
+        el('b', { style: { color: MINT } }, '✓'), ' if the network labelled it right, ', el('b', { style: { color: PINK } }, '✗'), ' if wrong.'),
       el('div', { class: 'stat-row' }, sSeen, sTrain, sTest, T.gate(2, sGap)),
-      el('p', { class: 'note small', style: { margin: '-4px 0 0' } }, 'Train and Test: % of doodles named correctly (higher is better).', T.gate(2, el('span', {}, ' Gap: Train minus Test, in points. A big gap means memorising.'))),
+      el('p', { class: 'note small', style: { margin: '-4px 0 0' } }, 'Train and Test: % of doodles labelled correctly (higher is better).', T.gate(2, el('span', {}, ' Gap: Train minus Test, in percentage accuracy points (pts). A big gap means memorising.'))),
       el('div', { class: 'controls' }, trainBtn, stepBtn, resetBtn)),
     el('div', { class: 'ctl-col' },
       // One wrapper: T.gate() returns only its first element, so the board must live inside it.
@@ -74,7 +80,7 @@ T.main.append(el('section', { class: 'panel' },
         el('div', { class: 'board-head' }, el('span', {}, 'Best test accuracy by depth'), el('span', { class: 'muted' }, 'scale 50–90%')),
         boardEl,
         el('p', { class: 'note small' }, 'The first hidden layer gives the big jump; extra layers add a little more here. Moving a slider starts a fresh network.'))),
-      T.gate(2, sizeSlider))),
+      T.gate(2, el('div', { class: 'size-wrap' }, sizeSlider, sizeStops)))),
   el('div', { class: 'chart-head' }, el('h3', {}, 'Training vs test accuracy'), T.gate(2, gapNote)),
   chartBox));
 const chart = new LineChart(chartBox, { series: [{ name: 'training doodles (seen in training)', color: getAccent() }, { name: 'test doodles (never trained on)', color: SKY }], yMin: 0, yMax: 100, height: 150, maxPoints: 300, xLabel: '% right, as training goes on →' });
@@ -161,7 +167,7 @@ function setDepth(v) {
 // Mission 3 only counts after the learner has picked a small training set themselves (which restarts the network).
 let smallChosen = false, smallWatch = 0; const WATCH_MS = 6000; // ms of training on the small set, so the two curves visibly split before it counts
 function setSize(v) {
-  if (v === sizeIdx) return; sizeIdx = v; smallChosen = T.stage() >= 2 && R.TRAIN_SIZES[v] <= 200; smallWatch = 0; resetNet(false); unbeckon(sizeSlider);
+  if (v === sizeIdx) return; sizeIdx = v; paintStops(); smallChosen = T.stage() >= 2 && R.TRAIN_SIZES[v] <= 200; smallWatch = 0; resetNet(false); unbeckon(sizeSlider);
   const cue = T.stage() === 3 && fullSet() && !training ? '. Press ▶ Train' : '';
   if (cue) beckon(trainBtn);
   flash(`${R.TRAIN_SIZES[v].toLocaleString('en')} training doodles${cue}`, cue ? 2200 : 1100);
@@ -202,7 +208,7 @@ function paintStats() {
   const gap = trainAcc == null ? null : trainAcc - testAcc;
   sGap.set(gap == null ? '–' : `${Math.round(gap * 100)} pts`);
   sGap.classList.toggle('warn', gap != null && gap >= 0.15);
-  gapNote.textContent = gap == null || seen === 0 ? '' : gap >= 0.15 ? `⚠ ${Math.round(gap * 100)}-point gap: memorising, not learning` : gap >= 0.06 ? 'A small gap is normal.' : '✓ Test keeps up with training';
+  gapNote.textContent = gap == null || seen === 0 ? '' : gap >= 0.15 ? `⚠ ${Math.round(gap * 100)} percentage accuracy points apart: memorising, not learning` : gap >= 0.06 ? 'A small gap is normal.' : '✓ Test keeps up with training';
   gapNote.className = 'gap-note' + (gap >= 0.15 ? ' warn' : '');
 }
 
@@ -294,6 +300,7 @@ const loop = new Loop(dt => {
 /* ---------- Go ---------- */
 resetNet(false);
 boardRows.forEach(r => r.set(null));
+paintStops();
 loop.start();
 document.addEventListener('visibilitychange', () => { if (document.hidden) loop.stop(); else loop.start(); });
 loadDoodles().then(d => {

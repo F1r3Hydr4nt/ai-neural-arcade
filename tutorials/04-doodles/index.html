@@ -19,6 +19,11 @@
   .board-head { display: flex; justify-content: space-between; gap: 8px; font-size: .85rem; font-weight: 700; color: var(--ink-2); margin-top: 2px; }
   .board-head .muted { font-weight: 600; font-size: .75rem; }
   .board { display: grid; gap: 6px; margin-top: -4px; }
+  .size-stops { position: relative; height: 30px; margin-top: 2px; }
+  .size-stops .stop { position: absolute; top: 0; transform: translateX(-50%); min-width: 40px; padding: 4px 6px; border-radius: 99px; border: 1px solid var(--panel-2); background: transparent; color: var(--ink); font: 600 .8rem var(--font-mono); cursor: pointer; }
+  .size-stops .stop:first-child { transform: translateX(-13px); }
+  .size-stops .stop:last-child { transform: translateX(calc(13px - 100%)); }
+  .size-stops .stop.on { border-color: var(--accent); color: var(--accent); }
   .brow, .grow { display: grid; grid-template-columns: 74px 1fr 44px; gap: 10px; align-items: center; font-size: .88rem; }
   .brow .mono, .grow .mono { text-align: right; color: var(--ink-2); }
   .brow.cur .blab { color: var(--accent); font-weight: 800; }

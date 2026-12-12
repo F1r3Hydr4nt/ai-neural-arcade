@@ -193,7 +193,7 @@ function afterTest(D, mode) {
   const gap = r[1].acc - r[0].acc;
   if (gap >= 0.3) {
     if (!done(0)) T.complete(0);
-    else toast(`Working wins by ${Math.round(gap * 100)} points at ${D} digits.`);
+    else toast(`Working wins by ${Math.round(gap * 100)} percentage accuracy points at ${D} digits.`);
   } else toast(`Close race at ${D} digits. Try more digits: the gap grows.`, 3200);
 }
 

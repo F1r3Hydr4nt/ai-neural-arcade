@@ -75,16 +75,19 @@ export function topbar({ crumb = '' } = {}) {
 /* ---------- Beckon ---------- */
 // beckon(el) makes a control pulse gently until the learner first touches it (or until unbeckon(el)).
 // Use it on the control that starts the current mission. Works on buttons, sliders, switches and seg controls.
+// .beckon's animation hides any .just-revealed one on the same element. Dropping .beckon would restart the
+// reveal (fade in from 12px lower) under the learner's finger mid-drag, so both classes go together.
+const dropBeckon = e => e.classList.remove('beckon', 'just-revealed');
 export function beckon(e) {
   if (!e) return e;
   e.classList.add('beckon');
   if (!e._beckonOff) {
-    e._beckonOff = () => e.classList.remove('beckon');
+    e._beckonOff = () => dropBeckon(e);
     ['pointerdown', 'keydown', 'change'].forEach(t => e.addEventListener(t, e._beckonOff));
   }
   return e;
 }
-export const unbeckon = e => { e?.classList.remove('beckon'); return e; };
+export const unbeckon = e => { if (e) dropBeckon(e); return e; };
 
 /* ---------- Toast ---------- */
 let toastEl, toastT;
@@ -289,7 +292,12 @@ export function tutorialPage(n, { missions = [], intro = '', setup = null } = {}
   const reduce = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function show(target, block = 'center') { target?.scrollIntoView({ behavior: reduce() ? 'auto' : 'smooth', block }); }
   function inView(e) { const r = e.getBoundingClientRect(); return r.top >= 60 && r.bottom <= innerHeight - 70; }
-  function pulse(e) { e.classList.remove('just-revealed'); void e.offsetWidth; e.classList.add('just-revealed'); }
+  function pulse(e) {
+    e.classList.remove('just-revealed'); void e.offsetWidth; e.classList.add('just-revealed');
+    // Clear the class once the glow ends, so a later class change cannot replay the reveal.
+    const off = ev => { if (ev.target === e && ev.animationName === 'glow') { e.classList.remove('just-revealed'); e.removeEventListener('animationend', off); } };
+    e.addEventListener('animationend', off);
+  }
 
   let stage = -1; const gates = [], stageFns = [], completeFns = [];
   const ADVANCE_DELAY = 4000; let advanceT;

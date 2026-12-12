@@ -38,7 +38,7 @@ const T = tutorialPage(22, {
       try: 'Press ▶ Train with this reward and watch it eat. Then slide What earns points to ⏱ staying alive and retrain.' },
     { concept: 'Fairness', title: 'Who gets left out?',
       html: '<p>Some people draw big. Others draw small, tucked in a corner. Train mostly on one style and the model quietly fails the other.</p>',
-      try: 'Press ▶ Train on this mix. Then set Training doodles to 90%+ of one style and train again: find a 15-point gap.' },
+      try: 'Press ▶ Train on this mix. Then set Training doodles to 90%+ of one style and train again: find a 15 percentage accuracy point gap.' },
     { concept: 'Human-AI interaction', title: 'Bet on the bot',
       html: '<p>Guess whether the doodle bot is right. In round 2 you also see how sure it is.</p><p>Confidence helps, until the bot is confidently wrong.</p>',
       try: 'Tap 👍 It’s right or 👎 It’s wrong for 6 doodles, press Start round 2 →, bet on 6 more, then read your score.' },
@@ -436,7 +436,7 @@ const betBody = el('div', { class: 'betbody' }, el('div', { class: 'card' }, car
 const betLoading = el('div', { class: 'loading' }, el('span', { class: 'spin', 'aria-hidden': 'true' }), 'Shuffling the deck…');
 T.main.append(T.gate(3, el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'Bet on the doodle bot'), roundTag),
-  el('p', { class: 'note', style: { marginTop: 0 } }, 'Level 4’s network names each doodle. Is it right? Trust it or doubt it.'),
+  el('p', { class: 'note', style: { marginTop: 0 } }, 'Level 4’s network labels each doodle. Is it right? Trust it or doubt it.'),
   betLoading, betBody, results)));
 betBody.hidden = true;
 let preds = null, deck = null, round = 0, idx = 0, bets = [[], []], locked = false, calib = null;

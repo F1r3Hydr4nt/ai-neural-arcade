@@ -14,7 +14,7 @@ const BATCH = 16, LR = 0.003;
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const T = tutorialPage(16, {
-  intro: 'Three vision models. One slides tiny filters over doodles to name them. One invents new doodles on request. One finishes your sketch, stroke by stroke.',
+  intro: 'Three vision models. One slides tiny filters over doodles to label them. One invents new doodles on request. One finishes your sketch, stroke by stroke.',
   setup: {
     why: 'Level 4’s network looked at every pixel separately, so a cat in the corner and a cat in the middle looked like different things. Vision models instead <b>hunt for small shapes, like edges and corners, anywhere in the picture</b>. Here you meet that idea, then two models that draw.',
     steps: [

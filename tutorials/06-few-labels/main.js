@@ -12,12 +12,12 @@ const SEED = 3;          // which 100 doodles get labels (fixed so every visitor
 const N0 = 100;
 
 const T = tutorialPage(6, {
-  intro: 'Labels are expensive: a person has to name every doodle by hand. Here you have 6,000 doodles but only 100 of them have names. Can the 5,900 unnamed ones still help?',
+  intro: 'Labels are expensive: a person has to label every doodle by hand. Here you have 6,000 doodles but only 100 of them have labels. Can the 5,900 unlabelled ones still help?',
   setup: {
     why: 'This is the usual situation in real projects: <b>a few labelled examples and a big pile without labels</b>. Level 4 had 6,000 labels. This level has 100, about 17 per category.',
     steps: [
-      ['Labels alone.', 'A classifier learns from just the 100 named doodles, looking at raw pixels. With so few examples it does poorly on new doodles.'],
-      ['Learn from the unnamed pile.', 'Before you arrived, an encoder studied all 6,000 doodles without any names. It was shown wobbled copies of the same doodle and learned to give them matching codes, so it learned what makes doodles look alike.'],
+      ['Labels alone.', 'A classifier learns from just the 100 labelled doodles, looking at raw pixels. With so few examples it does poorly on new doodles.'],
+      ['Learn from the unlabelled pile.', 'Before you arrived, an encoder studied all 6,000 doodles without any labels. It was shown wobbled copies of the same doodle and learned to give them matching codes, so it learned what makes doodles look alike.'],
       ['Borrow the features.', 'Flip the switch and the classifier trains on the same 100 labels again, but it now looks at the encoder’s codes instead of raw pixels. Compare the two accuracies.'],
       ['Count the cost.', 'Labels take human time. The cost chart shows how many labels you would have to pay for to match what the borrowed features give you for free.'],
     ],
@@ -74,7 +74,7 @@ const predCv = makeCanvas(372, 74, { role: 'img', 'aria-label': 'Twelve test doo
 const predNote = el('p', { class: 'note small', 'aria-live': 'polite' });
 
 T.main.append(el('section', { class: 'panel' },
-  el('div', { class: 'stage-head' }, el('h3', {}, 'Your 100 labels'), el('span', { class: 'pill' }, '100 named · 5,900 unnamed')),
+  el('div', { class: 'stage-head' }, el('h3', {}, 'Your 100 labels'), el('span', { class: 'pill' }, '100 labelled · 5,900 unlabelled')),
   el('div', { class: 'grid-2' },
     el('div', { class: 'col' },
       el('div', { class: 'stage gal-stage' }, galCv, galOverlay), pileNote,
@@ -151,7 +151,7 @@ function checkM1() {
   if (!finished[0] || !finished[1]) return;
   const gain = best[1] - best[0];
   if (gain > 0) {
-    toast(`+${(gain * 100).toFixed(1)} points from the same 100 labels, thanks to the unlabelled pile.`, 3800);
+    toast(`+${(gain * 100).toFixed(1)} percentage accuracy points from the same 100 labels, thanks to the unlabelled pile.`, 3800);
     barB.classList.add('win');
     T.complete(0);
   }
@@ -189,7 +189,7 @@ let wobK = 0, wobR = rng(21), wobN = 0;
 const wobBtn = button('Wobble another', () => { wobN++; drawWobbles(); }, 'ghost');
 T.main.append(el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'Where the borrowed features come from'), el('span', { class: 'pill' }, 'no labels used')),
-  el('p', { class: 'note' }, 'Before you arrived, an encoder studied all 6,000 doodles without their names. Its game: give these wobbled copies matching codes, and different doodles different codes. Like Level 5, it learned from the doodles alone.'),
+  el('p', { class: 'note' }, 'Before you arrived, an encoder studied all 6,000 doodles without their labels. Its game: give these wobbled copies matching codes, and different doodles different codes. Like Level 5, it learned from the doodles alone.'),
   el('div', { class: 'wob-row' },
     el('figure', {}, wobCvs[0], el('figcaption', {}, 'original')),
     ...wobCvs.slice(1).map((c, i) => el('figure', {}, c, el('figcaption', {}, `wobble ${i + 1}`)))),
@@ -296,7 +296,7 @@ function paintCost() {
   const m = measured.get(cur), idle = !measured.size && !job && !queue.length;
   if (idle && featReady) { g.fillStyle = 'rgba(246,241,231,.8)'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 14px "Nunito Sans", sans-serif'; g.fillText('Drag the Labels slider to start', pad.l + W / 2, pad.t + H / 2); }
   sCostA.set(m ? pct(m[0]) : idle ? '–' : '…'); sCostB.set(m ? pct(m[1]) : idle ? '–' : '…');
-  costNote.textContent = measPaused ? 'Mission done. Measuring is paused so you can see the result. Drag the Labels slider to carry on.' : !featReady ? 'Loading…' : idle ? 'Drag the Labels slider to start. Each size trains two fresh classifiers on that many labels.' : m ? `${cur.toLocaleString('en')} labels ≈ ${S.effort(cur)} of naming doodles. Borrowed features add ${Math.round((m[1] - m[0]) * 100)} points.` : `Training two fresh classifiers on ${cur.toLocaleString('en')} labels…`;
+  costNote.textContent = measPaused ? 'Mission done. Measuring is paused so you can see the result. Drag the Labels slider to carry on.' : !featReady ? 'Loading…' : idle ? 'Drag the Labels slider to start. Each size trains two fresh classifiers on that many labels.' : m ? `${cur.toLocaleString('en')} labels ≈ ${S.effort(cur)} of labelling doodles. Semi-supervised learning with borrowed features improves accuracy by ${Math.round((m[1] - m[0]) * 100)}%.` : `Training two fresh classifiers on ${cur.toLocaleString('en')} labels…`;
 }
 
 /* ---------- Loop ---------- */

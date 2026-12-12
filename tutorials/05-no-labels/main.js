@@ -13,12 +13,12 @@ const M2_ERR = 0.38;   // redraw error needed for mission 2 (untrained ≈ 60%)
 const M3_ERR = 0.45;   // the autoencoder must be at least this good before morphing counts
 
 const T = tutorialPage(5, {
-  intro: 'Most data in the world has no labels: nobody has time to name millions of pictures. Can a machine still find patterns on its own? Here it gets 1,200 doodles with their names hidden.',
+  intro: 'Most data in the world has no labels: nobody has time to label millions of pictures. Can a machine still find patterns on its own? Here it gets 1,200 doodles with their labels hidden.',
   setup: {
     why: 'In levels 1 to 4 every example came with the right answer. Here there are <b>no answers at all</b>, only the doodles: beds, birds, cats, dogs, houses and trees, all mixed up with their names removed.',
     steps: [
       ['Sort them into piles.', 'A grouping method drops six markers among the doodles. Each doodle joins its nearest marker, each marker moves to the middle of its pile, and that repeats until nothing moves. Nobody tells it what a cat is.'],
-      ['Check the piles.', 'Only at the end do we reveal the real names, to see how well piles that were made without them match the real categories.'],
+      ['Check the piles.', 'Only at the end do we reveal the real labels, to see how well piles that were made without them match the real categories.'],
       ['Squeeze and redraw.', 'A network learns to shrink each doodle to a few numbers and redraw it from them. Its only goal is to copy its input, so it needs no labels either.'],
       ['Explore the code.', 'Those few numbers turn out to describe the doodle. Sliding between a cat’s numbers and a dog’s morphs one drawing into the other.'],
     ],

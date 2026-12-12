@@ -234,7 +234,7 @@ function paintCause() {
     ...rows.map(([k, t, s]) => el('tr', { class: k === m ? 'cur' : '' }, el('td', {}, t),
       B.PETS.map(p => { const d = Math.round((s[p] - base[p]) * 100); return el('td', {}, pct1(s[p]), k !== 'none' ? el('span', { class: 'd' }, d ? `${d > 0 ? '+' : ''}${d}` : '±0') : null); }))));
   const dDog = Math.round((rows[1][2].dog - base.dog) * 100);
-  causeNote.innerHTML = found ? `Finding them moves the dog by <b>${dDog > 0 ? '+' : ''}${dDog} pts</b> and nearly clears the bird (no paws).`
+  causeNote.innerHTML = found ? `Finding them moves the dog’s chance by <b>${dDog > 0 ? '+' : ''}${dDog} percentage points</b> and nearly clears the bird (no paws).`
     : planted ? 'Planted prints change <b>nothing</b>: you caused them, not the thief. Doing is not the same as seeing.'
     : 'Tap Found or Planted above to see the difference.';
 }

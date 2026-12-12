@@ -14,7 +14,7 @@ const N = S.N;
 const T = tutorialPage(8, {
   intro: 'Nobody shows this snake how to play. It only gets points: +10 for food, −10 for crashing. Watch it go from hopeless to hungry over hundreds of attempts.',
   setup: {
-    why: 'Up to now, a model learned from examples: pictures, names, doodles. Here there are <b>no examples at all</b>. The snake learns by doing, from points it earns or loses. This is <b>reinforcement learning</b>, the way game-playing and robot AIs learn.',
+    why: 'Up to now, a model learned from examples: recordings, labelled doodles, dinosaur names. Here there are <b>no examples at all</b>. The snake learns by doing, from points it earns or loses. This is <b>reinforcement learning</b>, the way game-playing and robot AIs learn.',
     steps: [
       ['It tries things.', 'At first every move is a guess, so it crashes a lot. Each crash costs −10 and each food earns +10.'],
       ['It keeps a habit table.', 'For every situation it meets (where the danger is, where the food is), it scores each move: turn left, straight, turn right. It picks the best score.'],

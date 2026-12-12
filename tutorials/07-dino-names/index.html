@@ -30,8 +30,16 @@
   .stat-row .stat .k { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .stat-row .stat .v { font-size: 1.25rem; }
   .stat.hot { box-shadow: inset 0 0 0 2px var(--mint); }
-  .idea { margin: 0; font-size: .95rem; color: var(--ink-2); min-height: 1.5em; }
-  .idea b { font-family: var(--font-display); font-weight: 600; font-size: 1.15rem; color: var(--ink); letter-spacing: .3px; word-break: break-all; }
+  .row-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: -6px; }
+  .row-head .k { font-weight: 800; font-size: .72rem; letter-spacing: 1px; text-transform: uppercase; color: var(--ink-3); }
+  .row-head .score { font: 700 .82rem var(--font-body); color: var(--ink); }
+  .inv-row { display: grid; gap: 12px; padding-top: 10px; border-top: 1px dashed var(--line); opacity: .35; transition: opacity .3s; }
+  .inv-row.on { opacity: 1; }
+  .tile.given { background: var(--bg-2); color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink-3); }
+  .tile.mine { background: color-mix(in srgb, var(--sky) 30%, var(--bg-2)); color: var(--ink); }
+  .tile.mine.seen, .tile.seen.mine { box-shadow: inset 0 0 0 2px var(--accent); }
+  .tile.pick { background: var(--ink); color: #10132b; }
+  .g.pick .gf { background: var(--ink); }
   .chart-head { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; justify-content: space-between; margin: 4px 0 -4px; }
   .chart-head h3 { margin: 0; font-size: 1.05rem; }
   .muted.small { font-size: .78rem; }

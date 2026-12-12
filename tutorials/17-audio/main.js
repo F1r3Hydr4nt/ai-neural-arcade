@@ -346,7 +346,7 @@ T.main.append(T.gate(1, el('section', { class: 'panel' },
   el('div', { class: 'col' },
     el('div', { class: 'stat-row three' }, sSeen, sAcc, sMine),
     el('div', { class: 'controls' }, trainBtn, stepBtn, resetBtn),
-    el('div', { class: 'chart-head' }, el('h3', {}, 'Words named right'), el('span', { class: 'muted small' }, `300 recordings by new people · goal ${REC_GOAL * 100}%`)),
+    el('div', { class: 'chart-head' }, el('h3', {}, 'Words labelled right'), el('span', { class: 'muted small' }, `300 recordings by new people · goal ${REC_GOAL * 100}%`)),
     chartBox, recNote))));
 const chart = new LineChart(chartBox, { series: [{ name: 'test score % (higher is better)', color: getAccent() }, { name: `goal ${REC_GOAL * 100}%`, color: '#8D90B8' }], yMin: 0, yMax: 100, height: 140, maxPoints: 200, xLabel: 'training →' });
 chartBox.style.position = 'relative';
@@ -388,7 +388,7 @@ function evalChunk(deadline) {
     accPts.push(acc * 100); chart.set(0, accPts); chart.set(1, accPts.map(() => REC_GOAL * 100));
     sAcc.set(pct(acc));
     if (acc >= REC_GOAL && !sAcc.classList.contains('hot')) { sAcc.classList.add('hot'); toast(`${pct(acc)} on voices it never heard. Now talk to it!`, 3200); if (T.stage() === 1) setTimeout(() => T.show(talkPanel), 4000); }
-    if (acc > best + 0.05 && acc < REC_GOAL && seen > 0) toast(`New best: ${pct(acc)} of words named right.`, 1600);
+    if (acc > best + 0.05 && acc < REC_GOAL && seen > 0) toast(`New best: ${pct(acc)} of words labelled right.`, 1600);
     best = Math.max(best, acc);
     recNote.textContent = acc >= REC_GOAL ? 'Trained! Now use Talk to it, just below.' : 'Six words, so random guessing scores about 17%.';
     if (done(1) && !training) recNote.textContent = REC_PAUSED;
