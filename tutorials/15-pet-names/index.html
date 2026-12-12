@@ -1,0 +1,66 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>15. The pet-naming machine · AI: Neural Arcade</title><meta name="theme-color" content="#0E1024">
+<link rel="stylesheet" href="../../assets/css/arcade.css">
+<style>
+  .stage-head { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .stage-head h3 { margin: 0; }
+  .stage-head .small { font-size: .8rem; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
+  .lead-note { margin: 0 0 10px; font-size: .9rem; color: var(--ink); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+  .lbl { font-weight: 700; font-size: .85rem; color: var(--ink-2); white-space: nowrap; }
+  .credit { font-size: .82rem; color: var(--ink-3); margin-top: 4px; }
+  .insight { margin: 8px 0 0; font-size: .9rem; color: var(--ink); min-height: 2.6em; }
+  .insight b { color: var(--ink); }
+
+  /* Name chips */
+  .names { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 10px; border-radius: var(--radius); background: var(--bg-2); min-height: 120px; }
+  @media (min-width: 560px) { .names { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .names.small { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 10px; min-height: 0; }
+  @media (min-width: 560px) { .names.small { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+  .nm { display: block; min-width: 0; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--panel); font: 700 1rem/1.3 var(--font-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: inset 0 0 0 2px transparent; }
+  .names.small .nm { font-size: .88rem; padding: 6px 8px; }
+  .nm.ok { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 70%, transparent); color: var(--ink); }
+  .nm.scrap { color: var(--ink-3); font-style: italic; font-weight: 600; }
+  .skeleton { color: var(--ink-3); animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .4; } }
+  .meter-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 8px; align-items: center; margin: 10px 0; }
+  .meter-row .lbl { font-size: .78rem; }
+  .meter-row .mono { font-weight: 800; min-width: 2.6em; text-align: right; }
+  .bar.wide { width: 100%; }
+  .bar.tall { height: 22px; }
+  .stat-row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+  .stat-row3 .stat { padding: 8px 10px; min-width: 0; }
+  .stat-row3 .stat .k { font-size: .72rem; line-height: 1.25; min-height: 2.5em; letter-spacing: .5px; }
+  .chart-cap { margin: 4px 0 6px; font-size: .8rem; font-weight: 700; color: var(--ink); }
+  .stat-row3 .stat .v { font-size: 1.2rem; white-space: nowrap; }
+
+  /* Rating */
+  .lock { margin: 0 0 10px; padding: 14px; border-radius: var(--radius); background: var(--bg-2); color: var(--ink-3); font-weight: 700; text-align: center; }
+  .rate-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  @media (min-width: 560px) { .rate-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .rate { display: grid; grid-template-columns: minmax(0, 1fr) 48px 48px; gap: 6px; align-items: center; padding: 4px 4px 4px 12px; border-radius: var(--radius-sm); background: var(--bg-2); box-shadow: inset 0 0 0 2px transparent; }
+  .rate.up { box-shadow: inset 0 0 0 2px var(--mint); }
+  .rate.down { box-shadow: inset 0 0 0 2px var(--pink); opacity: .8; }
+  .rate .rn { font: 700 1rem var(--font-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .thumb { min-height: 44px; border: 0; border-radius: 10px; background: var(--panel); font-size: 1.25rem; cursor: pointer; }
+  .thumb[aria-pressed=true] { background: var(--panel-2); box-shadow: inset 0 0 0 2px var(--ink); }
+  .thumb:disabled { opacity: .5; cursor: default; }
+  .prog { height: 6px; border-radius: 3px; background: var(--panel-2); overflow: hidden; margin: 10px 0 0; }
+  .prog > span { display: block; height: 100%; width: 0; background: var(--accent); }
+  .pill.like { background: color-mix(in srgb, var(--mint) 22%, var(--panel-2)); color: var(--ink); margin: 2px 4px 2px 0; }
+  .pill.dislike { background: color-mix(in srgb, var(--pink) 22%, var(--panel-2)); color: var(--ink); margin: 2px 4px 2px 0; }
+  .gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0; }
+  .gallery > div { padding: 10px 12px; border-radius: var(--radius-sm); background: var(--bg-2); min-width: 0; }
+  .gallery h4 { margin: 0 0 6px; font: 800 .75rem var(--font-body); letter-spacing: .8px; text-transform: uppercase; color: var(--ink-3); }
+  .gal { margin: 0; padding-left: 1.3em; font: 700 .95rem/1.6 var(--font-body); }
+  .gal li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gal li::marker { color: var(--ink-3); font-size: .8em; }
+
+  /* Variety */
+  .var-meter { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+  .big-pc { font: 600 1.6rem/1 var(--font-display); min-width: 3.2ch; text-align: right; }
+  @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } .bar > span { transition: none; } }
+</style>
+</head>
+<body><script type="module" src="main.js"></script></body></html>

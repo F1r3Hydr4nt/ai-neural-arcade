@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI: Neural Arcade · Learn how AI works by training it yourself</title>
+<meta name="description" content="23 interactive tutorials that teach how AI learns, reasons, creates and fails. Every model trains in your browser, with buttons and sliders only.">
+<meta name="theme-color" content="#0E1024">
+<meta property="og:title" content="AI: Neural Arcade">
+<meta property="og:description" content="Train 23 small AI models in your browser, from a one-neuron Pong player to a system that draws what you say.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='40' fill='%23FFB84D'/><circle cx='38' cy='38' r='10' fill='white'/></svg>">
+<link rel="stylesheet" href="assets/css/arcade.css">
+<style>
+  .hero { position: relative; min-height: 100vh; min-height: 100svh; display: grid; place-items: center; overflow: hidden; isolation: isolate; }
+  #net { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; opacity: .9; }
+  .hero::after { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(ellipse at center, rgba(14,16,36,.35) 0%, rgba(14,16,36,.85) 70%, var(--bg) 100%); }
+  .hero-inner { width: min(980px, 100%); padding: 96px 20px 120px; text-align: center; }
+  .eyebrow { display: inline-flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-bottom: 18px; }
+  .eyebrow .pill { background: rgba(255,255,255,.07); color: var(--amber); backdrop-filter: blur(6px); }
+  .title { font-size: clamp(2.8rem, 11vw, 6.5rem); line-height: 1; margin: 0 0 18px; letter-spacing: -1px; }
+  .title .ai { color: var(--amber); text-shadow: 0 0 30px rgba(255,184,77,.55); }
+  .title .arcade { background: linear-gradient(90deg, var(--mint), var(--sky), var(--violet), var(--pink)); -webkit-background-clip: text; background-clip: text; color: transparent; background-size: 200% 100%; animation: shimmer 8s linear infinite; }
+  @keyframes shimmer { to { background-position: 200% 0; } }
+  .sub { font-size: clamp(1.05rem, 2.6vw, 1.4rem); color: var(--ink-2); max-width: 46ch; margin: 0 auto 30px; }
+  .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .cta .btn.big { animation: pulse 2.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { box-shadow: 0 4px 0 #a26100, 0 0 0 10px rgba(255,184,77,.12), 0 0 40px rgba(255,184,77,.45); } }
+  .scroll-hint { position: absolute; bottom: max(18px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); color: var(--ink-3); font-size: .85rem; text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .scroll-hint::after { content: '⌄'; font-size: 1.4rem; animation: bob 1.6s ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translateY(5px); } }
+
+  section.block { width: min(1180px, 100%); margin: 0 auto; padding: 64px 18px; }
+  .block > h2 { text-align: center; }
+  .block > .lead { text-align: center; color: var(--ink-2); max-width: 60ch; margin: 0 auto 36px; }
+  .how { display: grid; gap: 16px; grid-template-columns: 1fr; }
+  @media (min-width: 720px) { .how { grid-template-columns: repeat(3, 1fr); } }
+  .how .panel { text-align: center; padding: 26px 20px; }
+  .how .big-emoji { font-size: 2.6rem; line-height: 1; margin-bottom: 10px; }
+  .parts { display: grid; gap: 14px; grid-template-columns: 1fr; }
+  @media (min-width: 640px) { .parts { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1080px) { .parts { grid-template-columns: repeat(5, 1fr); } }
+  .part-card { --c: var(--amber); position: relative; padding: 20px; border-radius: var(--radius); background: var(--panel); border-top: 4px solid var(--c); transition: transform .2s; text-decoration: none; color: inherit; display: block; }
+  .part-card:hover { transform: translateY(-4px); }
+  .part-card .num { color: var(--c); font-weight: 800; font-size: .8rem; letter-spacing: 1.5px; text-transform: uppercase; }
+  .part-card h3 { margin: 6px 0 4px; font-size: 1.35rem; }
+  .part-card .icons { font-size: 1.5rem; letter-spacing: 4px; margin-top: 10px; }
+  .final { text-align: center; padding-bottom: 120px; }
+  .demo-wrap { display: grid; gap: 20px; align-items: center; grid-template-columns: 1fr; }
+  @media (min-width: 900px) { .demo-wrap { grid-template-columns: 1.1fr 1fr; } }
+  #neuron { width: 100%; aspect-ratio: 4/3; border-radius: var(--radius); background: #0a0c1c; box-shadow: inset 0 0 0 2px var(--line); touch-action: none; }
+  .io-grid { display: grid; gap: 16px; grid-template-columns: 1fr; }
+  @media (min-width: 720px) { .io-grid { grid-template-columns: 1fr 1fr; } }
+  .io-card h3 { margin-top: 12px; }
+  .neuron-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 2px 0; font-size: .85rem; color: var(--ink-2); }
+  .neuron-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+  .neuron-sum { margin: 8px 2px 0; font: 600 .9rem/1.6 var(--font-mono); color: var(--ink-2); }
+  footer.site { text-align: center; color: var(--ink-3); font-size: .85rem; padding: 24px 16px 40px; border-top: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<header class="hero">
+  <canvas id="net" aria-hidden="true"></canvas>
+  <div class="hero-inner">
+    <div class="eyebrow"><span class="pill">23 LEVELS</span><span class="pill">5 PARTS</span><span class="pill">ZERO CODE</span></div>
+    <h1 class="title"><span class="ai">AI:</span> Neural <span class="arcade">Arcade</span></h1>
+    <p class="sub">Most of today’s AI is built from networks of simple artificial neurons (like in the human brain)! Train 23 “artificial brains” yourself, right here in your browser, with nothing but buttons and sliders.</p>
+  </div>
+  <a class="scroll-hint" href="#how">See how it works</a>
+</header>
+
+<main>
+  <section class="block" id="how">
+    <h2>Learn AI by playing with it</h2>
+    <p class="lead">Every level is a tiny working model. You watch it learn, poke at it, break it, and see exactly why it behaves the way it does.</p>
+    <div class="how">
+      <div class="panel"><div class="big-emoji">🎛️</div><h3>Buttons, not code</h3><p class="note">Train, pause, step and reset. Sliders for everything else. Nothing to install.</p></div>
+      <div class="panel"><div class="big-emoji">⚡</div><h3>Trains in seconds</h3><p class="note">Every model is small enough to learn live on your phone or laptop while you watch.</p></div>
+      <div class="panel"><div class="big-emoji">🎯</div><h3>Missions guide you</h3><p class="note">Each level has a few short missions, one per idea, so you always know what to try next.</p></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2>Meet your first neuron</h2>
+    <div class="demo-wrap">
+      <canvas id="neuron" aria-label="Interactive neuron: drag on the canvas to move the input"></canvas>
+      <div>
+        <p class="lead" style="text-align:left;margin:0 0 14px">A neuron multiplies each <b style="color:var(--sky)">input</b> by a <b style="color:var(--mint)">weight</b>, adds them up with a <b style="color:var(--violet)">bias</b>, and squashes the total into an <b style="color:var(--amber)">output</b> between 0 and 1.</p>
+        <p class="note">Drag the sliders and watch the output light up. In level 1 you’ll let one of these learn to play Pong on its own.</p>
+        <div id="demo-controls" style="display:grid;gap:4px"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="two-ways">
+    <h2>Two directions: in and out</h2>
+    <p class="lead">Almost every AI you will meet works in one of two directions, or both. Look for these badges on each level.</p>
+    <div class="io-grid">
+      <div class="panel io-card"><p class="io-chip io-comprehension"><span class="io-label">🧠 Comprehension</span></p><h3>Input → understanding</h3><p class="note">The model takes something in and works out what it is: naming a doodle, reading the mood of a review, hearing a spoken word.</p></div>
+      <div class="panel io-card"><p class="io-chip io-generation"><span class="io-label">📄 Generation</span></p><h3>Information → output</h3><p class="note">The model makes something new: painting a picture, inventing a dinosaur name, writing the next word of a story.</p></div>
+    </div>
+    <p class="note" style="text-align:center;margin-top:16px">Many models do both. In level 5 one network squeezes a doodle down (comprehension) and redraws it (generation).<br>Other levels are marked 🕹️ Action (picking a move), 🧩 Reasoning (working out a conclusion) or 🔬 Inspection (looking inside other models).</p>
+  </section>
+
+  <section class="block">
+    <h2>Five parts, one journey</h2>
+    <p class="lead">From a single neuron to systems that reason, see, listen and draw, and finally to opening them up to see what they really learned.</p>
+    <div class="parts" id="parts"></div>
+  </section>
+
+  <section class="block final">
+    <h2>Ready, player one?</h2>
+    <p class="lead">Your progress saves automatically in this browser.</p>
+    <div class="cta">
+      <a class="btn big" id="begin" href="hub.html">▶ Begin</a>
+      <a class="btn ghost" id="continue" href="hub.html" hidden>Continue</a>
+    </div>
+    <p id="reset-wrap" style="margin-top:22px" hidden></p>
+  </section>
+</main>
+<footer class="site">AI: Neural Arcade · Doodles from Google’s Quick, Draw! dataset (CC BY 4.0)</footer>
+
+<script type="module">
+import { PARTS, TUTORIALS, loadProgress, resetProgress, confirmButton, toast, slider, el, byN, tutorialUrl, soundToggle } from './assets/js/arcade.js';
+document.body.append(Object.assign(soundToggle(), { className: 'btn small ghost sound-toggle floating' }));
+import { ACT } from './assets/js/nn.js';
+
+// Continue button
+const prog = loadProgress();
+if (Object.keys(prog).length) {
+  const rw = document.getElementById('reset-wrap'); rw.hidden = false;
+  rw.append(confirmButton('↺ Reset the whole series', 'Tap again to wipe all progress', () => {
+    resetProgress(); rw.hidden = true; document.getElementById('continue').hidden = true; toast('All progress reset. Fresh start!');
+  }));
+}
+const visited = TUTORIALS.filter(t => prog[t.n]?.visited);
+if (visited.length) {
+  const nextT = TUTORIALS.find(t => t.ready && !prog[t.n]?.complete) || visited.at(-1);
+  const c = document.getElementById('continue'); c.hidden = false; c.href = tutorialUrl(nextT); c.textContent = `Continue: ${nextT.n}. ${nextT.title}`;
+}
+
+// Part cards
+document.getElementById('parts').append(...PARTS.map(p => {
+  const ts = TUTORIALS.filter(t => t.part === p.n);
+  return el('a', { class: 'part-card', href: `hub.html#part-${p.n}`, style: { '--c': p.color } },
+    el('div', { class: 'num' }, `Part ${p.n} · Levels ${ts[0].n}–${ts.at(-1).n}`),
+    el('h3', {}, p.name), el('div', { class: 'note' }, p.scope),
+    el('div', { class: 'icons', 'aria-hidden': 'true' }, ts.map(t => t.icon).join('')));
+}));
+
+// Animated network background
+const cv = document.getElementById('net'), g = cv.getContext('2d');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let W, H, nodes, edges, pulses = [];
+const cols = PARTS.map(p => p.color);
+function build() {
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const layers = W < 600 ? [4, 6, 6, 4] : [5, 8, 10, 8, 5, 3];
+  nodes = []; edges = [];
+  layers.forEach((n, li) => { for (let i = 0; i < n; i++) nodes.push({ li, x: W * (li + .5) / layers.length + (Math.random() - .5) * 30, y: H * (i + .5) / n + (Math.random() - .5) * 30, a: 0, ph: Math.random() * 6.28 }); });
+  nodes.forEach(a => nodes.forEach(b => { if (b.li === a.li + 1 && Math.random() < .55) edges.push({ a, b, w: Math.random() * 2 - 1 }); }));
+}
+function frame(t) {
+  g.clearRect(0, 0, W, H);
+  if (!reduce && Math.random() < .12) { const e = edges[Math.random() * edges.length | 0]; if (e && e.a.li === 0 || Math.random() < .3) pulses.push({ e, p: 0, c: cols[Math.random() * cols.length | 0] }); }
+  for (const e of edges) { g.strokeStyle = e.w > 0 ? 'rgba(255,184,77,.10)' : 'rgba(111,183,255,.10)'; g.lineWidth = Math.abs(e.w) * 1.5 + .3; g.beginPath(); g.moveTo(e.a.x, e.a.y); g.lineTo(e.b.x, e.b.y); g.stroke(); }
+  pulses = pulses.filter(p => {
+    p.p += .018; const { a, b } = p.e; const x = a.x + (b.x - a.x) * p.p, y = a.y + (b.y - a.y) * p.p;
+    g.fillStyle = p.c; g.shadowColor = p.c; g.shadowBlur = 12; g.beginPath(); g.arc(x, y, 2.6, 0, 7); g.fill(); g.shadowBlur = 0;
+    if (p.p >= 1) { b.a = 1; if (Math.random() < .7) { const nx = edges.filter(e => e.a === b); if (nx.length) pulses.push({ e: nx[Math.random() * nx.length | 0], p: 0, c: p.c }); } return false; }
+    return true;
+  });
+  for (const n of nodes) { n.a *= .96; const r = 5 + n.a * 4; g.fillStyle = `rgba(246,241,231,${.25 + n.a * .75})`; g.shadowColor = '#FFB84D'; g.shadowBlur = n.a * 20; g.beginPath(); g.arc(n.x, n.y, r, 0, 7); g.fill(); g.shadowBlur = 0; }
+  requestAnimationFrame(frame);
+}
+build(); addEventListener('resize', build); requestAnimationFrame(frame);
+
+// Neuron demo: every part has its own colour, used on the drawing, the sliders and the sum below.
+const C = { input: '#6FB7FF', plus: '#5EE6C9', minus: '#FF6F91', bias: '#B18CFF', out: '#FFB84D', ink: '#F6F1E7', dim: '#8D90B8' };
+const nc = document.getElementById('neuron'), ng = nc.getContext('2d');
+const state = { x1: .8, x2: .3, w1: 1.5, w2: -1, b: 0 };
+const ctr = document.getElementById('demo-controls');
+const sliders = {};
+[['x1', 'Input 1', 0, 1, C.input], ['x2', 'Input 2', 0, 1, C.input], ['w1', 'Weight 1', -3, 3, C.plus], ['w2', 'Weight 2', -3, 3, C.plus], ['b', 'Bias', -3, 3, C.bias]].forEach(([k, label, min, max, col]) => {
+  const sl = slider({ label, min, max, step: .01, value: state[k], format: v => v.toFixed(2), oninput: v => { state[k] = v; drawNeuron(); } });
+  sl.style.setProperty('--accent', col); sliders[k] = sl; ctr.append(sl);
+});
+const sumEl = el('p', { class: 'neuron-sum', 'aria-live': 'polite' });
+const legend = el('p', { class: 'neuron-legend' },
+  ...[[C.input, 'inputs'], [C.plus, 'weight that adds'], [C.minus, 'weight that subtracts'], [C.bias, 'bias'], [C.out, 'output']].map(([c, t]) => el('span', {}, el('i', { style: { background: c } }), t)));
+const ncWrap = el('div', {}); nc.replaceWith(ncWrap); ncWrap.append(nc, legend, sumEl);
+const span = (c, t) => `<b style="color:${c}">${t}</b>`;
+function drawNeuron() {
+  const dpr = Math.min(devicePixelRatio || 1, 2), w = nc.clientWidth, h = nc.clientHeight; nc.width = w * dpr; nc.height = h * dpr; ng.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const z = state.x1 * state.w1 + state.x2 * state.w2 + state.b, y = ACT.sigmoid.f(z);
+  const fs = Math.max(12, w / 34);
+  const ins = [[w * .14, h * .26, state.x1, state.w1, 'Input 1'], [w * .14, h * .62, state.x2, state.w2, 'Input 2']], B = [w * .4, h * .88], N = [w * .58, h * .46], O = [w * .86, h * .46];
+  const nr = w * .085, ir = w * .055;
+  ng.textAlign = 'center'; ng.textBaseline = 'middle';
+  // weights: input → sum
+  ins.forEach(([x, yy, v, wt]) => {
+    const col = wt >= 0 ? C.plus : C.minus;
+    ng.strokeStyle = col; ng.lineWidth = Math.abs(wt) * 2.6 + 1.2; ng.globalAlpha = .35 + .65 * Math.min(1, Math.abs(wt) / 3 + .2);
+    ng.beginPath(); ng.moveTo(x, yy); ng.lineTo(...N); ng.stroke(); ng.globalAlpha = 1;
+    const mx = (x + N[0]) / 2, my = (yy + N[1]) / 2 - 14, txt = `×${wt.toFixed(1)}`;
+    ng.font = `700 ${fs}px "JetBrains Mono", monospace`; const tw = ng.measureText(txt).width;
+    ng.fillStyle = '#0a0c1c'; ng.fillRect(mx - tw / 2 - 5, my - fs * .7, tw + 10, fs * 1.4);
+    ng.fillStyle = col; ng.fillText(txt, mx, my);
+  });
+  // bias → sum
+  ng.strokeStyle = C.bias; ng.lineWidth = Math.abs(state.b) * 2 + 1.2; ng.setLineDash([5, 4]); ng.beginPath(); ng.moveTo(...B); ng.lineTo(...N); ng.stroke(); ng.setLineDash([]);
+  ng.fillStyle = '#1d1640'; ng.strokeStyle = C.bias; ng.lineWidth = 2; ng.beginPath(); ng.arc(...B, ir * .8, 0, 7); ng.fill(); ng.stroke();
+  ng.font = `700 ${fs * .9}px "Nunito Sans", sans-serif`; ng.fillStyle = C.bias; ng.fillText(`bias ${state.b >= 0 ? '+' : ''}${state.b.toFixed(1)}`, B[0] - ir * .8 - fs * 2.4, B[1]);
+  // inputs
+  ins.forEach(([x, yy, v, , label]) => {
+    ng.fillStyle = `rgba(111,183,255,${.18 + .82 * v})`; ng.strokeStyle = C.input; ng.lineWidth = 2; ng.beginPath(); ng.arc(x, yy, ir, 0, 7); ng.fill(); ng.stroke();
+    ng.font = `700 ${fs}px "JetBrains Mono", monospace`; ng.fillStyle = v > .55 ? '#0E1024' : C.ink; ng.fillText(v.toFixed(2), x, yy);
+    ng.font = `700 ${fs * .9}px "Nunito Sans", sans-serif`; ng.fillStyle = C.input; ng.fillText(label, x, yy - ir - fs * .7);
+  });
+  // sum → output
+  ng.strokeStyle = C.out; ng.globalAlpha = .4 + .6 * y; ng.lineWidth = 3 + 4 * y; ng.beginPath(); ng.moveTo(...N); ng.lineTo(...O); ng.stroke(); ng.globalAlpha = 1;
+  ng.fillStyle = '#232750'; ng.strokeStyle = C.ink; ng.lineWidth = 2; ng.beginPath(); ng.arc(...N, nr, 0, 7); ng.fill(); ng.stroke();
+  ng.font = `700 ${fs * 1.1}px "Nunito Sans", sans-serif`; ng.fillStyle = C.ink; ng.fillText('add up', N[0], N[1] - fs * .55);
+  ng.font = `700 ${fs}px "JetBrains Mono", monospace`; ng.fillText(z.toFixed(2), N[0], N[1] + fs * .65);
+  ng.fillStyle = `rgba(255,184,77,${.12 + .88 * y})`; ng.shadowColor = C.out; ng.shadowBlur = 34 * y; ng.beginPath(); ng.arc(...O, nr * .85, 0, 7); ng.fill(); ng.shadowBlur = 0;
+  ng.strokeStyle = C.out; ng.lineWidth = 2; ng.stroke();
+  ng.font = `700 ${fs}px "JetBrains Mono", monospace`; ng.fillStyle = y > .55 ? '#0E1024' : C.ink; ng.fillText(y.toFixed(2), O[0], O[1]);
+  ng.font = `700 ${fs * .9}px "Nunito Sans", sans-serif`; ng.fillStyle = C.out; ng.fillText('output', O[0], O[1] - nr - fs * .7);
+  ng.fillStyle = C.dim; ng.fillText(y > .5 ? 'fires!' : 'stays quiet', O[0], O[1] + nr + fs * .8);
+  sliders.w1.style.setProperty('--accent', state.w1 >= 0 ? C.plus : C.minus); sliders.w2.style.setProperty('--accent', state.w2 >= 0 ? C.plus : C.minus);
+  const wcol = v => v >= 0 ? C.plus : C.minus;
+  sumEl.innerHTML = `${span(C.input, state.x1.toFixed(2))} × ${span(wcol(state.w1), state.w1.toFixed(1))} + ${span(C.input, state.x2.toFixed(2))} × ${span(wcol(state.w2), state.w2.toFixed(1))} + ${span(C.bias, state.b.toFixed(1))} = <b>${z.toFixed(2)}</b> → squashed to 0–1 → ${span(C.out, y.toFixed(2))}`;
+}
+new ResizeObserver(drawNeuron).observe(nc);
+</script>
+</body>
+</html>

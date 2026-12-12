@@ -1,0 +1,38 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>2. Teaching a network to paint · AI: Neural Arcade</title><meta name="theme-color" content="#0E1024">
+<link rel="stylesheet" href="../../assets/css/arcade.css">
+<style>
+  .paint-stage { max-width: 420px; margin: 0 auto; cursor: crosshair; }
+  .paint-controls { display: grid; gap: 14px; align-content: start; }
+  .target-row { display: flex; gap: 12px; align-items: center; margin-top: 12px; }
+  .target-row canvas { width: 64px; flex: none; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--line); }
+  .target-row .note { margin: 0; font-size: .85rem; color: var(--ink); }
+  .lr-box { display: grid; gap: 4px; }
+  .lr-scale { display: flex; justify-content: space-between; font-size: .75rem; color: var(--ink-3); font-weight: 700; margin-top: -6px; }
+  .zone-row { display: flex; gap: 10px; align-items: stretch; margin-top: 4px; }
+  .zone { flex: 1 1 auto; display: flex; align-items: center; padding: 8px 12px; border-radius: var(--radius-sm); background: var(--bg-2); font-weight: 700; font-size: .9rem; }
+  .zone.ok { color: var(--mint); } .zone.low { color: var(--sky); } .zone.high { color: var(--pink); }
+  .zone-row .stat { flex: 0 0 96px; }
+  .zone-row .stat .v { font-size: 1.1rem; }
+  .conn-wrap canvas { width: 100%; max-width: 520px; margin: 4px auto 0; background: var(--bg-2); border-radius: 12px; }
+  .thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 8px; margin: 4px 0 6px; }
+  .thumb { position: relative; background: var(--bg-2); border-radius: 10px; padding: 5px; box-shadow: 0 0 0 calc(var(--blame, 0) * 3px) var(--accent); transition: box-shadow .25s; }
+  .thumb canvas { width: 100%; border-radius: 6px; }
+  .thumb .sign { display: block; text-align: center; font: 600 .78rem var(--font-mono); margin-top: 3px; }
+  .thumb .blame { display: block; height: 4px; border-radius: 99px; background: var(--panel-2); overflow: hidden; margin-top: 3px; visibility: hidden; }
+  .thumb.lit .blame { visibility: visible; }
+  .thumb .blame span { display: block; height: 100%; background: var(--accent); }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .85rem; color: var(--ink); margin-top: 8px; }
+  .legend i { font-style: normal; font-weight: 800; }
+  .diagram-wrap canvas { width: 100%; background: var(--bg-2); border-radius: var(--radius-sm); }
+  .trace-side { display: grid; gap: 12px; align-content: start; }
+  .stage-text { min-height: 6.2em; font-size: .97rem; color: var(--ink-2); background: var(--bg-2); border-radius: var(--radius-sm); padding: 10px 12px; }
+  .stage-text b { color: var(--ink); }
+  .dots { display: flex; gap: 6px; }
+  .dots span { flex: 1; height: 6px; border-radius: 99px; background: var(--panel-2); }
+  .dots span.on { background: var(--accent); }
+  .credit { font-size: .82rem; color: var(--ink-3); margin-top: 18px; }
+</style>
+</head>
+<body><script type="module" src="main.js"></script></body></html>

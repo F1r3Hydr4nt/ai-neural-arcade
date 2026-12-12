@@ -1,0 +1,61 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>7. Inventing dinosaur names · AI: Neural Arcade</title><meta name="theme-color" content="#0E1024">
+<link rel="stylesheet" href="../../assets/css/arcade.css">
+<style>
+  .stage-head { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .stage-head h3 { margin: 0; }
+  .col { display: grid; gap: 12px; align-content: start; min-width: 0; }
+  .quiz { background: #0a0c1c; border-radius: var(--radius); box-shadow: inset 0 0 0 2px var(--line); padding: 14px 12px 12px; display: grid; gap: 12px; }
+  .tiles { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; min-height: 34px; }
+  .tile { width: 26px; height: 34px; display: grid; place-items: center; border-radius: 7px; background: var(--bg-2); color: var(--ink-3); font: 600 1.15rem/1 var(--font-mono); text-transform: uppercase; transition: background .15s, color .15s; }
+  .tile.seen { background: color-mix(in srgb, var(--accent) 22%, var(--bg-2)); color: var(--ink); box-shadow: inset 0 0 0 2px var(--accent); }
+  .tile.past { color: var(--ink-2); }
+  .tile.hide { background: var(--panel-2); color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink-3); }
+  .tile.ok { background: var(--mint); color: #10221d; box-shadow: none; }
+  .tile.bad { background: var(--pink); color: #2a0b16; box-shadow: none; }
+  .tile.end { font-size: .7rem; width: 34px; letter-spacing: 0; text-transform: none; }
+  .qline { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; align-items: center; font-size: .9rem; color: var(--ink-2); }
+  .qline .k { font-weight: 800; font-size: .72rem; letter-spacing: 1px; text-transform: uppercase; color: var(--ink-3); }
+  .guesses { display: grid; gap: 4px; }
+  .g { display: grid; grid-template-columns: 2.6em minmax(0, 1fr) 3em; gap: 8px; align-items: center; font: 600 .9rem var(--font-mono); }
+  .g .gt { height: 12px; border-radius: 6px; background: var(--bg-2); overflow: hidden; }
+  .g .gf { display: block; height: 100%; border-radius: 6px; background: var(--sky); transition: width .25s; }
+  .g.top .gf { background: var(--accent); }
+  .g .gv { text-align: right; color: var(--ink-2); }
+  .verdict { font: 700 .92rem var(--font-body); min-height: 1.4em; margin: 0; }
+  .verdict.ok { color: var(--mint); } .verdict.bad { color: var(--pink); }
+  .stat-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .stat-row .stat { padding: 8px 10px; min-width: 0; }
+  .stat-row .stat .k { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stat-row .stat .v { font-size: 1.25rem; }
+  .stat.hot { box-shadow: inset 0 0 0 2px var(--mint); }
+  .idea { margin: 0; font-size: .95rem; color: var(--ink-2); min-height: 1.5em; }
+  .idea b { font-family: var(--font-display); font-weight: 600; font-size: 1.15rem; color: var(--ink); letter-spacing: .3px; word-break: break-all; }
+  .chart-head { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; justify-content: space-between; margin: 4px 0 -4px; }
+  .chart-head h3 { margin: 0; font-size: 1.05rem; }
+  .muted.small { font-size: .78rem; }
+  .speed { display: flex; align-items: center; gap: 8px; font-size: .85rem; color: var(--ink-3); font-weight: 700; }
+  .made { text-align: center; font: 600 clamp(1.7rem, 7vw, 2.4rem)/1.15 var(--font-display); letter-spacing: .5px; min-height: 1.3em; margin: 2px 0 0; word-break: break-all; color: var(--ink); }
+  .made .cur { display: inline-block; width: .5em; height: .9em; margin-left: 2px; vertical-align: -.08em; background: var(--accent); border-radius: 2px; animation: blink 1s steps(1) infinite; }
+  .made.fin .cur { display: none; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .made-tag { text-align: center; margin: -4px 0 0; min-height: 1.5em; font-size: .88rem; color: var(--ink-3); }
+  .bars-stage { cursor: pointer; }
+  .zone { margin: -4px 0 0; font: 600 .85rem var(--font-body); color: var(--ink-2); min-height: 1.5em; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; min-height: 34px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--bg-2); font: 600 .95rem var(--font-display); color: var(--ink); max-width: 100%; overflow-wrap: anywhere; }
+  .chip i { font: 800 .66rem var(--font-body); font-style: normal; letter-spacing: .6px; text-transform: uppercase; padding: 1px 6px; border-radius: 6px; flex: none; }
+  .chip.new i { background: var(--mint); color: #10221d; }
+  .chip.real i { background: var(--sky); color: #0d1f33; }
+  .chip.weird i { background: var(--pink); color: #2a0b16; }
+  .chip.rep i { background: var(--panel-2); color: var(--ink-2); }
+  .chips-head { display: flex; justify-content: space-between; gap: 8px; font-size: .85rem; font-weight: 700; color: var(--ink-2); flex-wrap: wrap; }
+  .chips-head .muted { font-weight: 600; font-size: .78rem; }
+  .summary { margin: 0; font-size: .88rem; color: var(--ink-2); min-height: 1.4em; }
+  .credit { font-size: .82rem; color: var(--ink-3); margin-top: 18px; }
+  .stat-help { margin: -4px 0 0; font-size: .8rem; color: var(--ink-3); line-height: 1.4; }
+  .hint { margin: -6px 0 0; font-size: .8rem; color: var(--ink); }
+</style>
+</head>
+<body><script type="module" src="main.js"></script></body></html>

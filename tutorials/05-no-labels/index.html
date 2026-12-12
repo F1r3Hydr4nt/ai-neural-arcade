@@ -1,0 +1,59 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>5. Doodles with no labels · AI: Neural Arcade</title><meta name="theme-color" content="#0E1024">
+<link rel="stylesheet" href="../../assets/css/arcade.css">
+<style>
+  .stage-head { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .stage-head h3 { margin: 0; }
+  .col { display: grid; gap: 12px; align-content: start; min-width: 0; }
+  .stage .overlay { gap: 10px; font-size: 1.1rem; grid-auto-flow: column; }
+  .spinner { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--panel-2); border-top-color: var(--accent); animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .stat-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .stat-row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .stat-row .stat { padding: 8px 10px; min-width: 0; }
+  .stat-row .stat .k { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stat-row .stat .v { font-size: 1.25rem; }
+  .stat.good .v { color: var(--mint); }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .82rem; color: var(--ink); min-height: 1.5em; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: 0; }
+  .map-note { margin: 0; font-size: .9rem; color: var(--ink-2); min-height: 2.8em; }
+  .map-note.good { color: var(--mint); font-weight: 700; }
+  .toggle { margin-top: -4px; }
+  .groups-head { display: flex; justify-content: space-between; gap: 8px; font-size: .85rem; font-weight: 700; color: var(--ink-2); }
+  .groups-head .muted { font-weight: 600; font-size: .75rem; }
+  .groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: -4px; }
+  .gcard { position: relative; display: grid; gap: 4px; justify-items: center; padding: 8px 4px 6px; border-radius: var(--radius-sm); background: var(--bg-2); box-shadow: inset 0 3px 0 var(--c); min-width: 0; text-align: center; }
+  .gcard canvas { width: 44px; border-radius: 6px; }
+  .gnum { position: absolute; left: 6px; top: 7px; width: 16px; height: 16px; border-radius: 50%; background: var(--c); color: #10121f; font: 800 .68rem/16px var(--font-body); text-align: center; }
+  .gtxt { display: grid; min-width: 0; width: 100%; font-size: .76rem; line-height: 1.25; }
+  .gn { color: var(--ink-3); }
+  .gw { color: var(--ink); font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pipe { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: -2px 0 12px; font: 600 .78rem var(--font-mono); color: var(--ink-2); }
+  .pipe .pb { padding: 3px 8px; border-radius: 8px; background: var(--bg-2); }
+  .pipe .pb.narrow { background: var(--accent); color: #1a1030; font-weight: 800; }
+  .pipe .pa { color: var(--ink-3); }
+  .bn-row { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+  .bn-row .note { margin: 0; font-weight: 700; }
+  .bn-row .seg button { min-height: 44px; }
+  .note.small { font-size: .82rem; color: var(--ink); margin: 0; }
+  .muted.small { font-size: .78rem; }
+  .chart-head { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; justify-content: space-between; margin: 4px 0 -4px; }
+  .chart-head h3 { margin: 0; font-size: 1.05rem; }
+  .morph-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr); gap: 12px; align-items: center; max-width: 520px; margin: 0 auto 8px; }
+  .morph-row figure, .fade-col figure { margin: 0; display: grid; gap: 4px; justify-items: center; }
+  .morph-row canvas { width: 100%; max-width: 96px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line); }
+  .morph-row .big canvas { max-width: 150px; box-shadow: 0 0 0 2px var(--accent); }
+  .morph-row figcaption, .fade-col figcaption { font-size: .8rem; color: var(--ink-3); text-align: center; }
+  .morph-row .big figcaption b { color: var(--ink); }
+  .zone-note { margin: 2px 0 0; min-height: 1.5em; font: 600 .85rem var(--font-body); color: var(--ink-2); white-space: pre-wrap; }
+  .lock { margin: 6px 0 0; padding: 8px 12px; border-radius: var(--radius-sm); background: var(--bg-2); color: var(--ink-2); font-size: .88rem; box-shadow: inset 0 0 0 1px var(--line); }
+  .morph-extra { margin: 12px 0; }
+  .morph-extra canvas { width: 100%; border-radius: var(--radius-sm); }
+  .fade-col figure { grid-template-columns: 88px 1fr; align-items: center; justify-items: start; gap: 12px; }
+  .fade-col canvas { width: 88px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line); }
+  .fade-col figcaption { text-align: left; }
+  .credit { font-size: .82rem; color: var(--ink-3); margin-top: 18px; }
+</style>
+</head>
+<body><script type="module" src="main.js"></script></body></html>

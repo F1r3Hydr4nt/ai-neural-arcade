@@ -1,0 +1,82 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>18. Say it, see it · AI: Neural Arcade</title><meta name="theme-color" content="#0E1024">
+<link rel="stylesheet" href="../../assets/css/arcade.css">
+<style>
+  .stage-head { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .stage-head h3 { margin: 0; }
+  .col { display: grid; gap: 12px; align-content: start; min-width: 0; }
+  .note.small { font-size: .8rem; color: var(--ink); margin: 0; }
+  .overlay.loading { position: absolute; inset: 0; display: flex; gap: 10px; align-items: center; justify-content: center; pointer-events: none; font: 600 1rem var(--font-display); color: var(--ink-2); background: rgba(10,12,28,.6); border-radius: inherit; text-align: center; padding: 8px; }
+  .spinner { width: 22px; height: 22px; flex: none; border-radius: 50%; border: 3px solid var(--panel-2); border-top-color: var(--accent); animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .stat-row.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .stat-row .stat { padding: 8px 10px; min-width: 0; }
+  .stat-row .stat .k { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stat-row .stat .v { font-size: 1.25rem; }
+  .chart-head { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; justify-content: space-between; margin: 4px 0 -4px; }
+  .chart-head h3 { margin: 0; font-size: 1.05rem; }
+  .muted.small { font-size: .78rem; }
+  .credit { font-size: .82rem; color: var(--ink-3); margin-top: 18px; }
+
+  /* Panel 1: the map */
+  .p1-grid { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 720px) { .p1-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+  .map-stage { touch-action: auto; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .8rem; color: var(--ink); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend b { display: inline-block; flex: none; }
+  .legend .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-2); }
+  .legend .dia { width: 8px; height: 8px; border: 1.5px solid var(--ink-2); transform: rotate(45deg); }
+  .legend .gap { width: 16px; border-top: 2px dashed var(--ink-2); }
+  .legend .star { font-size: .9rem; color: var(--ink); }
+
+  /* Voice bar */
+  .voicebar { display: grid; gap: 8px; }
+  .mic-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .mic-row .btn { flex: 0 0 auto; }
+  .meter { flex: 1 1 100px; height: 10px; border-radius: 99px; background: var(--bg-2); overflow: hidden; min-width: 80px; }
+  .meter span { display: block; height: 100%; width: 0; background: var(--mint); border-radius: inherit; transition: width .08s; }
+  .words { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+  .words.beckon { border-radius: 14px; }
+  .wbtn { min-height: 48px; padding: 4px 2px; border: 0; border-radius: 12px; background: var(--bg-2); color: var(--ink); font: 600 .85rem/1.1 var(--font-display); cursor: pointer; box-shadow: inset 0 0 0 1px var(--line); display: grid; place-items: center; gap: 1px; }
+  .wbtn span { font-size: 1.15rem; }
+  .wbtn:hover { box-shadow: inset 0 0 0 2px var(--accent); }
+  @media (max-width: 420px) { .words { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+  /* Panel 2: the drawing grid */
+  .dgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  @media (min-width: 720px) { .dgrid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+  .dcell { position: relative; padding: 4px; border: 0; border-radius: 12px; background: #0a0c1c; box-shadow: inset 0 0 0 1px var(--line); cursor: pointer; min-height: 48px; transition: transform .15s, box-shadow .15s; }
+  .dcell canvas { width: 100%; max-width: 96px; margin: 0 auto; }
+  .dcell:hover { box-shadow: inset 0 0 0 2px var(--ink-3); }
+  .dcell.pick, .dcell.tapped { box-shadow: inset 0 0 0 3px var(--accent); transform: scale(1.04); }
+  .dcell.pick.ok, .dcell.tapped.ok { box-shadow: inset 0 0 0 3px var(--mint); }
+  .dcell.pick.bad, .dcell.tapped.bad { box-shadow: inset 0 0 0 3px var(--pink); }
+  .dcell .badge:empty { display: none; }
+  .dcell .badge { position: absolute; top: 4px; left: 4px; min-width: 22px; height: 22px; border-radius: 11px; background: var(--ink); color: var(--bg); font: 800 .8rem/22px var(--font-body); text-align: center; }
+  .find-foot { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; }
+  .find-foot .verdict { flex: 1 1 220px; }
+  .verdict { margin: 0; font: 700 .95rem var(--font-body); min-height: 1.5em; }
+  .verdict.ok { color: var(--mint); } .verdict.bad { color: var(--pink); }
+  .checks { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: .88rem; color: var(--ink-2); }
+  .checks li::before { content: '○ '; color: var(--ink-3); }
+  .checks li.ok::before { content: '✓ '; color: var(--mint); font-weight: 800; }
+  .checks li.ok { color: var(--ink); }
+
+  /* Panel 3: generation */
+  .p3-grid { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 720px) { .p3-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+  .teach-head { margin: 0; font-weight: 700; font-size: .88rem; color: var(--ink-2); }
+  .pbars { display: grid; gap: 5px; }
+  .prow { display: grid; grid-template-columns: 5.2em minmax(0, 1fr) 3em; gap: 8px; align-items: center; font: 600 .9rem var(--font-body); }
+  .prow .pt { height: 14px; border-radius: 7px; background: var(--bg-2); overflow: hidden; }
+  .prow .pf { display: block; height: 100%; width: 0; border-radius: 7px; opacity: .55; transition: width .4s; }
+  .prow.top .pf { opacity: 1; }
+  .prow.top .pl { color: var(--ink); font-weight: 800; }
+  .prow .pv { text-align: right; font: 600 .8rem var(--font-mono); color: var(--ink-2); }
+  .gens { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; min-height: 84px; }
+  .gens canvas { width: 100%; border-radius: 10px; background: #0a0c1c; box-shadow: inset 0 0 0 1px var(--line); }
+</style>
+</head>
+<body><script type="module" src="main.js"></script></body></html>
