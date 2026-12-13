@@ -51,8 +51,12 @@ const loop = new Loop(() => {
 /* =====================================================================
    Panel 1: pretraining vs blank start, fine-tuning on names
    ===================================================================== */
+// A fresh random seed on every visit (owner request), so the names differ each time.
+// Within one visit the gallery slots reuse their dice, so before/now still compare like for like.
+const VISIT = (Math.random() * 4294967296) >>> 0;
+function visitRand(k) { const r = rng(((Math.imul(k + 1, 2654435761) ^ VISIT) >>> 0) || 1); for (let n = 0; n < 8; n++) r(); return r; }
 function makeRun(i) {
-  const rand = rng(11 + i);
+  const rand = visitRand(11 + i);
   const m = i === 0 ? P.cloneModel(base) : P.randomModel(base, rng(7));
   const order = NAMES.map((_, k) => k);
   return { name: i === 0 ? 'Level 13 start' : 'Blank start', color: i === 0 ? ACCENT : SKY, m, tr: P.makeTrainer(m, { lr: LR }), step: 0, ema: null,
@@ -187,7 +191,7 @@ function unlockRL() { lockNote.remove(); startRL(); }
 async function startRL() {
   if (rl?.busy) return;
   const m = P.cloneModel(runs[0].m);
-  rl = { m, tr: P.makeTrainer(m, { lr: RL_LR }), ts: P.makeTaste(), round: 0, batch: [], before: null, hist: { liked: [], variety: [], score: [] }, from: runs[0].step, rand: rng(99), busy: false };
+  rl = { m, tr: P.makeTrainer(m, { lr: RL_LR }), ts: P.makeTaste(), round: 0, batch: [], before: null, hist: { liked: [], variety: [], score: [] }, from: runs[0].step, rand: visitRand(99), busy: false };
   rl.batch = []; rateBox.replaceChildren(...Array.from({ length: BATCH }, () => el('div', { class: 'rate' }, el('span', { class: 'rn skeleton' }, '· · ·'))));
   const me = rl; me.before = await galleryNames(m); if (me !== rl) return;
   galBefore.replaceChildren(...rl.before.map(n => el('li', {}, n))); galNow.replaceChildren(...rl.before.map(n => el('li', {}, n)));
@@ -197,9 +201,8 @@ async function startRL() {
   await freshBatch(); measureVariety();
   if (T.stage() === 2 && !done(2)) beckon(rateBox);
 }
-// Same dice for every gallery slot, so before/now differ only because the model changed.
-// xorshift with nearby small seeds starts out correlated, so scramble the seed and warm it up.
-function slotRand(i) { const r = rng((Math.imul(i + 1, 2654435761) ^ 0x9e3779b9) >>> 0); for (let k = 0; k < 8; k++) r(); return r; }
+// Same dice for every gallery slot within a visit, so before/now differ only because the model changed.
+function slotRand(i) { return visitRand(1000 + i); }
 function* galleryGen(m) { const out = []; for (let i = 0; i < GALLERY; i++) { const sm = P.sampleName(m, slotRand(i)); out.push(sm.text ? cap(sm.text) + (sm.ended ? '' : '…') : '(blank)'); yield; } return out; }
 const galleryNames = m => job(galleryGen(m));
 async function freshBatch() {
