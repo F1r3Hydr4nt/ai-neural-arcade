@@ -168,6 +168,22 @@ const KEY = [
   ['bed', 'beds', 'house', 'houses'], ['dog', 'dogs', 'bird', 'birds'], ['hot', 'cold', 'summer', 'winter'], ['day', 'night', 'sun', 'moon'], ['happy', 'sad', 'good', 'bad'],
   ['paris', 'france', 'tokyo', 'japan'], ['one', 'two', 'three', 'four'], ['bird', 'fly', 'fish', 'swim'], ['up', 'down', 'hot', 'cold'],
 ].filter(k => k.every(w => MAP_WORDS.has(w)));
+// Map layout: the saved layout was made for all 162 words, so the 44 shown here are stretched to fill the
+// sheet and nudged apart until no two dots crowd each other. Neighbours stay neighbours; every word gets room for its label.
+const BASE = (() => {
+  const xs = WORDS.map(w => w.x), ys = WORDS.map(w => w.y);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const P = WORDS.map(w => ({ x: (w.x - x0) / (x1 - x0), y: (w.y - y0) / (y1 - y0) }));
+  const MIN = 0.11;
+  for (let it = 0; it < 300; it++) {
+    for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
+      let dx = P[j].x - P[i].x, dy = P[j].y - P[i].y; const d = Math.hypot(dx, dy) || 1e-6;
+      if (d < MIN) { const f = (MIN - d) / 2 / d; if (d < 1e-5) { dx = 1e-3 * (j - i); dy = 0; } P[i].x -= dx * f; P[i].y -= dy * f; P[j].x += dx * f; P[j].y += dy * f; }
+    }
+    for (const p of P) { p.x = Math.min(1, Math.max(0, p.x)); p.y = Math.min(1, Math.max(0, p.y)); }
+  }
+  return P;
+})();
 const keyOf = (a, b, c) => KEY.find(k => k[0] === a && k[1] === b && k[2] === c)?.[3];
 const STARTERS = [['man', 'king'], ['france', 'paris'], ['big', 'bigger'], ['walk', 'walked']];
 const GROUP_COL = { pets: '#FFB84D', things: '#5EE6C9', people: '#FF6F91', places: '#6FB7FF', languages: '#B18CFF', sizes: '#F6F1E7', verbs: '#9FE870', opposites: '#FFD98A', colours: '#F08CFF', numbers: '#8FD3FF' };
@@ -190,7 +206,7 @@ function lensPositions(a, b, c, t) {
 }
 
 const mapWrap = el('div', { class: 'stage map-stage' });
-const mapCv = el('canvas', { role: 'img', 'aria-label': 'Map of about 200 words. Words with similar meanings sit close together. Tap a word to pick it.' });
+const mapCv = el('canvas', { role: 'img', 'aria-label': 'Map of 44 words. Words with similar meanings sit close together. Tap a word to pick it.' });
 const zoomBtn = button('− Zoom out', () => { setView(1); }, 'ghost small zoom-out');
 zoomBtn.hidden = true;
 mapWrap.append(mapCv, zoomBtn);
@@ -221,14 +237,14 @@ topList.replaceChildren(topEmpty());
 
 let picks = [null, null, null], active = 0, result = null, lensOn = false, solvedRight = new Set();
 let view = { zoom: 1, cx: 0.5, cy: 0.5 };
-let pos = WORDS.map(w => ({ x: w.x, y: w.y })), from = pos, to = pos, anim = 1, mapDirty = true;
+let pos = BASE.map(p => ({ ...p })), from = pos, to = pos, anim = 1, mapDirty = true;
 let lensTarget = null, labelBoxes = [];
 
 function paintSlots() {
   slotEls.forEach((s, i) => { s.querySelector('b').textContent = picks[i] != null ? WORDS[picks[i]].w : (i === active ? 'tap map' : '…'); s.classList.toggle('sel', i === active); });
   answerEl.querySelector('b').textContent = result ? WORDS[result.top[0][0]].w : '…';
   answerEl.classList.toggle('got', !!result);
-  mapHint.textContent = active < 3 ? `Tap a word on the map for ${'ABC'[active]}.${mapCv.clientWidth < 560 && view.zoom === 1 ? ' Tap once to zoom in, then tap the word.' : ''}` : 'Tap a slot to change it, or Clear to start again.';
+  mapHint.textContent = active < 3 ? `Tap a word on the map for ${'ABC'[active]}.` : 'Tap a slot to change it, or Clear to start again.';
   mapDirty = true;
 }
 function starter(a, b) { picks = [wIdx.get(a), wIdx.get(b), null]; active = 2; result = null; lensOn = false; viewSeg.set(0); verdictEl.textContent = ''; topList.replaceChildren(topEmpty()); paintSlots(); animateTo(); toast(`Now tap a word for C. What is to it as ${b} is to ${a}?`, 2600); }
@@ -261,7 +277,7 @@ function solveNow(byHand) {
 
 function layoutPositions() {
   if (lensOn && lensTarget) return lensTarget.P.map(p => ({ ...p }));
-  return WORDS.map(w => ({ x: w.x, y: w.y }));
+  return BASE.map(p => ({ ...p }));
 }
 function animateTo() { from = pos.map(p => ({ ...p })); to = layoutPositions(); anim = reduced ? 1 : 0; if (lensOn) view = { zoom: 1, cx: 0.5, cy: 0.5 }; zoomBtn.hidden = view.zoom === 1; mapDirty = true; }
 function setView(z, cx = 0.5, cy = 0.5) { view = { zoom: z, cx, cy }; zoomBtn.hidden = z === 1; paintSlots(); }
@@ -294,7 +310,7 @@ function drawMap() {
   const F = frame(), sp = p => ({ x: F.ox + p.x * F.s, y: F.oy + p.y * F.s });
   const chosen = new Set(picks.filter(p => p != null)), ans = result && anim >= 1 ? result.top[0][0] : null;
   const near = new Set(result && lensOn ? result.top.map(t => t[0]) : []);
-  const fs = Wd < 500 ? 11 : 12.5;
+  const fs = Wd < 500 ? 13 : 14.5;
   // analogy arrows
   if (lensOn && lensTarget && anim >= 1) {
     const [a, b, c] = picks.map(i => sp(pos[i])), tg = sp(lensTarget.target);
@@ -308,24 +324,41 @@ function drawMap() {
   labelBoxes = [];
   const orderIdx = [...WORDS.keys()].sort((i, j) => (rank(j) - rank(i)));
   function rank(i) { return chosen.has(i) ? 5 : i === ans ? 4 : near.has(i) ? 3 : ['pets', 'things'].includes(WORDS[i].g) ? 1 : 0; }
-  const placed = [];
+  // Every word gets a label (owner request). Each label tries spots around its dot (above, below, right, left,
+  // then further out with a thin leader line) and takes the first one that doesn't cover another label or dot.
+  const placed = [], dots = [];
+  for (const i of orderIdx) { const p = sp(pos[i]); dots.push({ x: p.x - 4, y: p.y - 4, w: 8, h: 8 }); }
+  const hit = (b, q) => b.x < q.x + q.w && q.x < b.x + b.w && b.y < q.y + q.h && q.y < b.y + b.h;
+  const area = (b, q) => Math.max(0, Math.min(b.x + b.w, q.x + q.w) - Math.max(b.x, q.x)) * Math.max(0, Math.min(b.y + b.h, q.y + q.h) - Math.max(b.y, q.y));
   g.textAlign = 'center'; g.textBaseline = 'middle';
   for (const i of orderIdx) {
     const p = sp(pos[i]); if (p.x < -20 || p.y < -20 || p.x > Wd + 20 || p.y > Hd + 20) continue;
     const hot = chosen.has(i) || i === ans, faint = lensOn && anim >= 1 && !hot && !near.has(i);
     const col = GROUP_COL[WORDS[i].g] || '#C9CBE0';
-    g.globalAlpha = faint ? 0.25 : 1;
-    g.fillStyle = hot ? ACCENT : col; g.beginPath(); g.arc(p.x, p.y, hot ? 4.5 : 2.6, 0, 7); g.fill();
+    g.globalAlpha = faint ? 0.3 : 1;
+    g.fillStyle = hot ? ACCENT : col; g.beginPath(); g.arc(p.x, p.y, hot ? 6 : 4, 0, 7); g.fill();
     g.font = `${hot ? 800 : 600} ${hot ? fs + 1.5 : fs}px "Nunito Sans", sans-serif`;
-    const w = g.measureText(WORDS[i].w).width, box = { x: p.x - w / 2 - 2, y: p.y - 18 - fs / 2, w: w + 4, h: fs + 4 };
-    const clash = placed.some(q => box.x < q.x + q.w && q.x < box.x + box.w && box.y < q.y + q.h && q.y < box.y + box.h);
-    if (!clash || hot) {
-      if (hot) { g.fillStyle = 'rgba(10,12,28,.85)'; g.fillRect(box.x - 2, box.y, box.w + 4, box.h); }
-      g.fillStyle = hot ? '#F6F1E7' : faint ? '#8D90B8' : '#C9CBE0'; g.fillText(WORDS[i].w, p.x, p.y - 11);
-      placed.push(box);
-      if (hot) { const k = picks.indexOf(i); if (k >= 0) { g.fillStyle = ACCENT; g.font = `800 ${fs - 1}px "Nunito Sans", sans-serif`; g.fillText('ABC'[k], box.x - 8, p.y - 11); } }
+    const w = g.measureText(WORDS[i].w).width + 4, h = fs + 3, sx = w / 2 + 6;
+    const spots = [[0, -13], [0, 14], [sx, 0], [-sx, 0], [sx - 4, -13], [-sx + 4, -13], [sx - 4, 14], [-sx + 4, 14], [0, -28], [0, 29], [sx + 12, 0], [-sx - 12, 0], [0, -43], [0, 44]];
+    let best = null, bestCost = Infinity;
+    for (const [dx, dy] of spots) {
+      const box = { x: p.x + dx - w / 2, y: p.y + dy - h / 2, w, h };
+      const out = box.x < 0 || box.y < 0 || box.x + w > Wd || box.y + h > Hd;
+      let cost = out ? 1e5 : 0;
+      for (const q of placed) cost += area(box, q) * 10;
+      for (const q of dots) cost += area(box, q);
+      if (cost < bestCost) { bestCost = cost; best = { box, dx, dy }; }
+      if (cost === 0) break;
     }
-    labelBoxes.push({ i, x: p.x, y: p.y });
+    // Analogy view: the faded background words keep a label only where it fits cleanly.
+    if (faint && bestCost > 0) { labelBoxes.push({ i, x: p.x, y: p.y, box: { x: p.x - 4, y: p.y - 4, w: 8, h: 8 } }); g.globalAlpha = 1; continue; }
+    const { box, dx, dy } = best, lx = p.x + dx, ly = p.y + dy;
+    if (Math.hypot(dx, dy) > 16) { g.strokeStyle = 'rgba(201,203,224,.35)'; g.lineWidth = 1; line(g, p, { x: lx - Math.sign(dx) * (w / 2) * (Math.abs(dx) > Math.abs(dy) ? 1 : 0), y: ly - Math.sign(dy) * (h / 2) * (Math.abs(dy) >= Math.abs(dx) ? 1 : 0) }); }
+    if (hot) { g.fillStyle = 'rgba(10,12,28,.85)'; g.fillRect(box.x - 2, box.y, box.w + 4, box.h); }
+    g.fillStyle = hot ? '#F6F1E7' : faint ? '#8D90B8' : '#C9CBE0'; g.fillText(WORDS[i].w, lx, ly + 0.5);
+    placed.push(box);
+    if (hot) { const k = picks.indexOf(i); if (k >= 0) { g.fillStyle = ACCENT; g.font = `800 ${fs - 1}px "Nunito Sans", sans-serif`; g.fillText('ABC'[k], box.x - 8, ly + 0.5); } }
+    labelBoxes.push({ i, x: p.x, y: p.y, box });
     g.globalAlpha = 1;
   }
   if (lensOn && anim >= 1) { g.fillStyle = '#8D90B8'; g.font = '600 11px "Nunito Sans", sans-serif'; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText('50 numbers flattened onto the sheet through A, B and C', 10, 8); }
@@ -349,10 +382,12 @@ mapCv.addEventListener('pointerup', e => {
   const d = drag; drag = null; if (!d || d.moved) return;
   const r = mapCv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
   let best = null, bd = 1e9;
-  for (const b of labelBoxes) { const dd = Math.hypot(b.x - x, (b.y - 8) - y); if (dd < bd) { bd = dd; best = b; } }
-  const small = mapCv.clientWidth < 560;
-  if (!lensOn && small && view.zoom === 1) { const F = frame(); setView(3, clamp((x - F.ox) / F.s, 0.15, 0.85), clamp((y - F.oy) / F.s, 0.15, 0.85)); return; }
-  if (best && bd < 26) pick(best.i);
+  for (const b of labelBoxes) {
+    const q = b.box, inLabel = x >= q.x - 3 && x <= q.x + q.w + 3 && y >= q.y - 3 && y <= q.y + q.h + 3;
+    const dd = inLabel ? 0 : Math.min(Math.hypot(b.x - x, b.y - y), Math.hypot(q.x + q.w / 2 - x, q.y + q.h / 2 - y));
+    if (dd < bd) { bd = dd; best = b; }
+  }
+  if (best && bd < 22) pick(best.i);
 });
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 new ResizeObserver(() => { mapDirty = true; }).observe(mapCv);
