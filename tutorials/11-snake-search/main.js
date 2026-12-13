@@ -30,7 +30,7 @@ const T = tutorialPage(11, {
       try: `Press Step ${STEP_GOAL} times and read the three choices before each move.` },
     { concept: 'Planning depth', title: 'How far ahead?',
       html: '<p><b>Depth</b> (the Look ahead slider) is how many moves ahead it looks. Shallow planners grab food and walk into dead ends. Each extra move of depth roughly triples the paths to check, so deeper means slower.</p>',
-      try: 'Tap a trap (🪤 1, 2 or 3). Set Look ahead to 1 or 2 and watch it crash, then raise Look ahead until it escapes.' },
+      try: 'Tap a trap (🪤 1, 2 or 3). Set Look ahead to 1 or 2 and watch it crash, then raise Look ahead until it escapes. Then press ▶ Measure in What depth costs to see the price.' },
     { concept: 'Planning versus learning', title: 'The big race',
       html: '<p>The planner needs no training but thinks before every move. Level 8’s learned snake must practise first, then answers instantly from its habit table.</p>',
       try: 'Press 🏁 Race! while the learned snake is untrained. Then press 🧠 Train learned snake +300 and race again.' },
@@ -191,6 +191,7 @@ function benchSome(deadline) {
     measureBtn.textContent = '✓ Measured';
     benchNote.replaceChildren(`Looking 9 moves ahead eats ${(f9 / f1).toFixed(1)}× more food than looking 1 ahead, but checks ${fmtN(bench[DMAX - 1].nodes / bench[DMAX - 1].moves)} paths per move instead of 3.`, el('span', { class: 'wide' }, ' Real time on this device is in grey.'));
     chartDirty = true;
+    benchFinished();
   }
 }
 const benchFood = d => (bench[d - 1].games ? bench[d - 1].food / bench[d - 1].games : 0);
@@ -315,7 +316,22 @@ function onEscape() {
 function checkTraps() {
   if (done(1)) return;
   const i = trapLog.findIndex(t => t.crash && t.escape);
-  if (i >= 0) { setTimeout(() => toast('Deeper saw the dead end in time. The price: many more paths per move.', 3400), 3300); T.complete(1); }
+  if (i < 0) return;
+  // Mission 2 also needs the cost: once it has escaped, the learner is sent to ▶ Measure (owner request).
+  if (benchDone()) { setTimeout(() => toast('Deeper saw the dead end in time. The price: many more paths per move.', 3400), 3300); T.complete(1); return; }
+  if (askedMeasure) return; askedMeasure = true;
+  setTimeout(() => {
+    if (done(1) || benchDone()) return;
+    pulse(measureBtn); T.show(measureBtn.closest('.panel'), 'center');
+    toast('Deeper saw the dead end in time. What does it cost? Press ▶ Measure to find out.', 4500);
+  }, 3300);
+}
+let askedMeasure = false;
+const benchDone = () => !!benchJob && benchJob.d >= DMAX;
+function benchFinished() {
+  if (T.stage() !== 1 || done(1) || !trapLog.some(t => t.crash && t.escape)) return;
+  T.complete(1);
+  toast(`The price of foresight: depth 9 checks ${fmtN(bench[DMAX - 1].nodes / bench[DMAX - 1].moves)} paths per move, depth 1 only 3.`, 4000);
 }
 function paintTrapNote() {
   if (trap < 0) { trapNote.textContent = 'Each trap puts food at the end of a dead end. Pick one to test the depth.'; return; }

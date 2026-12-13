@@ -114,9 +114,13 @@ function placeCue() {
 
 /* ---------- Toast ---------- */
 let toastEl, toastT;
+// While a finished mission is on hold, tutorialPage sets this: a follow-up message (like Level 11's "Deeper saw…")
+// delays the next mission and stays up until it unlocks. It returns how long the message must stay visible.
+let toastHold = null;
 export function toast(msg, ms = 2400) {
   if (!toastEl) { toastEl = el('div', { class: 'toast', role: 'status', 'aria-live': 'polite' }); document.body.append(toastEl); }
   toastEl.textContent = msg; toastEl.classList.add('show');
+  if (toastHold) ms = Math.max(ms, toastHold());
   clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), ms);
 }
 
@@ -323,7 +327,7 @@ export function tutorialPage(n, { missions = [], intro = '', setup = null } = {}
   }
 
   let stage = -1; const gates = [], stageFns = [], completeFns = [];
-  const ADVANCE_DELAY = 4000; let advanceT;
+  const ADVANCE_DELAY = 4000, READ_EXTRA = 5000; let advanceT;
   const firstOpen = () => { const k = missionEls.findIndex(m => !m.classList.contains('done')); return k < 0 ? missions.length : k; };
 
   function applyStage(initial) {
@@ -384,8 +388,15 @@ export function tutorialPage(n, { missions = [], intro = '', setup = null } = {}
     if (st.complete) { toast(`🏆 Level ${n} complete! On to the next one.`, 3500); confetti(); play('level'); setTimeout(() => { show(nextBtn, 'center'); beckon(nextBtn); }, 2000); }   // then bring the next-level button into view
     else { toast(`✓ Mission done: ${missions[i].concept}`); play('complete'); }
     // Hold for a few seconds so the learner can see the finished state before the next mission
-    // reveals new controls and scrolls the page.
-    clearTimeout(advanceT); advanceT = setTimeout(() => applyStage(false), ADVANCE_DELAY);
+    // reveals new controls and scrolls the page. A level's own follow-up message during the hold adds
+    // READ_EXTRA so it can be read before the next mission's "New controls" message replaces it.
+    const t0 = performance.now(); let unlockAt = t0 + ADVANCE_DELAY;
+    const advance = () => { toastHold = null; applyStage(false); };
+    toastHold = () => {
+      if (unlockAt === t0 + ADVANCE_DELAY) { unlockAt += READ_EXTRA; clearTimeout(advanceT); advanceT = setTimeout(advance, unlockAt - performance.now()); }
+      return unlockAt - performance.now();
+    };
+    clearTimeout(advanceT); advanceT = setTimeout(advance, ADVANCE_DELAY);
   }
   paintMeter(); paintSeries();
   applyStage(true);
