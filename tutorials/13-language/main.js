@@ -20,7 +20,7 @@ const T = tutorialPage(13, {
       try: 'Press ▶ Train, then type a review that scores 85%+ positive, then one that scores 15% or less.' },
     { concept: 'Word embeddings and analogical reasoning', title: 'Meaning has a direction',
       html: '<p>Each word is a list of 50 numbers, learned from how words are used in billions of sentences. Similar words sit close together.</p><p>The step from <i>man</i> to <i>king</i> is a direction. Take the same step from <i>woman</i> and you land near <i>queen</i>.</p>',
-      try: 'Tap words on the Word map for A, B and C (or tap a starter pair). Get 2 analogies right.' },
+      try: 'Tap words on the Word map for A, B and C (or tap a starter pair), then your answer for D. Find 2 analogies the network agrees with.' },
     { concept: 'Transformers and attention', title: 'Who is it looking at?',
       html: '<p>A transformer looks back at every earlier letter at once. <b>Attention</b> decides how much each one matters right now.</p><p>Lines show which earlier words a word draws on. Different layers and heads look for different things.</p>',
       try: 'Tap 3 different words in the Tiny transformer’s story to see what they look back at.' },
@@ -210,22 +210,23 @@ const mapCv = el('canvas', { role: 'img', 'aria-label': 'Map of 44 words. Words 
 const zoomBtn = button('− Zoom out', () => { setView(1); }, 'ghost small zoom-out');
 zoomBtn.hidden = true;
 mapWrap.append(mapCv, zoomBtn);
-const slotEls = ['A', 'B', 'C'].map((k, i) => el('button', { class: 'slot', type: 'button', 'aria-label': `Word ${k}`, onclick: () => { active = i; paintSlots(); } }, el('i', {}, k), el('b', {}, '…')));
-const answerEl = el('span', { class: 'slot answer', title: 'The network works this word out itself' }, el('i', {}, '='), el('b', {}, '…'));
-const analogyLine = el('div', { class: 'analogy' }, slotEls[0], el('span', { class: 'arrow', 'aria-label': 'is to' }, '→'), slotEls[1], el('span', { class: 'arrow' }, 'as'), slotEls[2], el('span', { class: 'arrow', 'aria-label': 'is to' }, '→'), answerEl);
+// You pick all four words: A → B as C → D (your guess). The network then does B − A + C and says which word it lands on.
+const slotEls = ['A', 'B', 'C', 'D'].map((k, i) => el('button', { class: 'slot', type: 'button', 'aria-label': `Word ${k}`, onclick: () => { active = i; paintSlots(); } }, el('i', {}, k), el('b', {}, '…')));
+const netEl = el('span', { class: 'slot answer', title: 'Where the network’s sum B − A + C lands' }, el('i', {}, '🤖'), el('b', {}, '…'));
+const analogyLine = el('div', { class: 'analogy' }, slotEls[0], el('span', { class: 'arrow', 'aria-label': 'is to' }, '→'), slotEls[1], el('span', { class: 'arrow' }, 'as'), slotEls[2], el('span', { class: 'arrow', 'aria-label': 'is to' }, '→'), slotEls[3], el('span', { class: 'arrow' }, 'network:'), netEl);
 const viewSeg = seg(['Map', 'Analogy view'], i => { lensOn = i === 1; animateTo(); paintSlots(); }, 0);
 viewSeg.setAttribute('aria-label', 'Map view');
 const verdictEl = el('p', { class: 'verdict', 'aria-live': 'polite' });
 const topList = el('div', { class: 'toplist' });
-const anaCount = el('span', { class: 'muted small' }, 'right: 0/2');
+const anaCount = el('span', { class: 'muted small' }, 'agreed: 0/2');
 const starterChips = el('div', { class: 'chips' }, el('span', { class: 'muted small' }, 'Starter pairs:'),
   STARTERS.map(([a, b]) => el('button', { class: 'chip', type: 'button', onclick: () => starter(a, b) }, `${a} → ${b}`)));
-const clearBtn = button('Clear', () => { unbeckon(viewSeg); picks = [null, null, null]; active = 0; result = null; lensOn = false; viewSeg.set(0); verdictEl.textContent = ''; topList.replaceChildren(topEmpty()); paintSlots(); animateTo(); }, 'ghost small');
-const surpriseBtn = button('🎲 Surprise me', () => { const k = KEY[rng(Date.now() % 1e6)() * KEY.length | 0]; picks = k.slice(0, 3).map(w => wIdx.get(w)); active = 3; paintSlots(); solveNow(false); }, 'ghost small');
+const clearBtn = button('Clear', () => { unbeckon(viewSeg); picks = [null, null, null, null]; active = 0; result = null; lensOn = false; viewSeg.set(0); verdictEl.textContent = ''; topList.replaceChildren(topEmpty()); paintSlots(); animateTo(); }, 'ghost small');
+const surpriseBtn = button('🎲 Surprise me', () => { unbeckon(viewSeg); const k = KEY[rng(Date.now() % 1e6)() * KEY.length | 0]; picks = [...k.slice(0, 3).map(w => wIdx.get(w)), null]; active = 3; result = null; lensOn = false; viewSeg.set(0); verdictEl.textContent = ''; topList.replaceChildren(topEmpty()); paintSlots(); animateTo(); toast(`${k[0]} → ${k[1]} as ${k[2]} → ? Tap your answer for D.`, 2800); }, 'ghost small');
 const mapHint = el('p', { class: 'hint' });
 const GROUP_NAME = { pets: 'animals', things: 'things & food', people: 'people', places: 'places', languages: 'languages', sizes: 'sizes & speeds', verbs: 'actions', opposites: 'opposites', colours: 'colours', numbers: 'numbers' };
 const mapKey = el('div', { class: 'map-key', 'aria-hidden': 'true' }, Object.entries(GROUP_COL).filter(([g]) => WORDS.some(w => w.g === g)).map(([g, c]) => el('span', {}, el('i', { style: { background: c } }), GROUP_NAME[g] || g)));
-const topEmpty = () => el('p', { class: 'muted small', style: { margin: 0 } }, 'Pick A, B and C (or a starter pair) to see the words nearest the target here.');
+const topEmpty = () => el('p', { class: 'muted small', style: { margin: 0 } }, 'Pick all four words (or start from a starter pair) to see where the network’s sum lands.');
 
 T.main.append(T.gate(1, el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, '2 · Word map'), el('span', { class: 'pill' }, `${N} words · 50 numbers each`)),
@@ -235,45 +236,47 @@ T.main.append(T.gate(1, el('section', { class: 'panel' },
   el('div', { class: 'grid-2' }, el('div', { class: 'col' }, starterChips), el('div', { class: 'col' }, el('div', { class: 'chips-head' }, el('span', {}, 'Closest to the target'), anaCount), el('p', { class: 'muted small', style: { margin: 0 } }, 'Closeness: 1.00 means pointing the exact same way as the target.'), topList, verdictEl)))));
 topList.replaceChildren(topEmpty());
 
-let picks = [null, null, null], active = 0, result = null, lensOn = false, solvedRight = new Set();
+let picks = [null, null, null, null], active = 0, result = null, lensOn = false, solvedRight = new Set();
 let view = { zoom: 1, cx: 0.5, cy: 0.5 };
 let pos = BASE.map(p => ({ ...p })), from = pos, to = pos, anim = 1, mapDirty = true;
 let lensTarget = null, labelBoxes = [];
 
 function paintSlots() {
   slotEls.forEach((s, i) => { s.querySelector('b').textContent = picks[i] != null ? WORDS[picks[i]].w : (i === active ? 'tap map' : '…'); s.classList.toggle('sel', i === active); });
-  answerEl.querySelector('b').textContent = result ? WORDS[result.top[0][0]].w : '…';
-  answerEl.classList.toggle('got', !!result);
-  mapHint.textContent = active < 3 ? `Tap a word on the map for ${'ABC'[active]}. You pick three words; the network works out the fourth.`
-    : result ? `The network worked out the fourth word itself: B − A + C lands nearest “${WORDS[result.top[0][0]].w}”. ${lensOn ? 'The ? marks where that sum lands.' : 'Tap Analogy view to see the sum as arrows.'} Tap a slot to change a word.`
+  netEl.querySelector('b').textContent = result ? WORDS[result.top[0][0]].w : '…';
+  netEl.classList.toggle('got', !!result);
+  const [a, b, c] = picks.map(i => (i == null ? '…' : WORDS[i].w));
+  mapHint.textContent = active < 3 ? `Tap a word on the map for ${'ABC'[active]}.`
+    : active === 3 ? `${a} is to ${b} as ${c} is to what? Tap your answer on the map for D.`
+    : result ? `The network did ${b} − ${a} + ${c} and landed nearest “${WORDS[result.top[0][0]].w}”. ${lensOn ? 'The ? marks where that sum lands.' : 'Tap Analogy view to see the sum as arrows.'} Tap a slot to change a word.`
     : 'Tap a slot to change it, or Clear to start again.';
   mapDirty = true;
 }
-function starter(a, b) { unbeckon(viewSeg); picks = [wIdx.get(a), wIdx.get(b), null]; active = 2; result = null; lensOn = false; viewSeg.set(0); verdictEl.textContent = ''; topList.replaceChildren(topEmpty()); paintSlots(); animateTo(); toast(`Now tap a word for C. What is to it as ${b} is to ${a}?`, 2600); }
+function starter(a, b) { unbeckon(viewSeg); picks = [wIdx.get(a), wIdx.get(b), null, null]; active = 2; result = null; lensOn = false; viewSeg.set(0); verdictEl.textContent = ''; topList.replaceChildren(topEmpty()); paintSlots(); animateTo(); toast(`Now tap a word for C. What is to it as ${b} is to ${a}?`, 2600); }
 function pick(j) {
-  if (active > 2) active = picks.findIndex(p => p == null); if (active < 0) active = 2;
+  if (active > 3) active = picks.findIndex(p => p == null); if (active < 0) active = 3;
   picks[active] = j;
   const nx = picks.findIndex(p => p == null);
-  active = nx < 0 ? 3 : nx;
+  active = nx < 0 ? 4 : nx;
   result = null; paintSlots();
-  if (active === 3) solveNow(true);
+  if (active === 4) solveNow(true);
 }
 function solveNow(byHand) {
-  const [a, b, c] = picks;
-  if (a === b || b === c || a === c) { verdictEl.className = 'verdict'; verdictEl.textContent = 'Pick three different words.'; return; }
+  const [a, b, c, d] = picks;
+  if (new Set(picks).size < 4) { verdictEl.className = 'verdict'; verdictEl.textContent = 'Pick four different words.'; return; }
   result = solveAnalogy(a, b, c); paintSlots();
-  const ans = result.top[0][0], key = keyOf(WORDS[a].w, WORDS[b].w, WORDS[c].w);
-  topList.replaceChildren(...result.top.map(([j, s], k) => el('div', { class: 'g' + (k ? '' : ' top') },
-    el('span', {}, WORDS[j].w), el('span', { class: 'gt' }, el('span', { class: 'gf', style: { width: `${Math.max(0, s) * 100}%` } })), el('span', { class: 'gv' }, s.toFixed(2)))));
-  const said = `${WORDS[a].w} → ${WORDS[b].w} as ${WORDS[c].w} → ${WORDS[ans].w}`;
-  if (key) {
-    const ok = WORDS[ans].w === key;
-    verdictEl.className = 'verdict ' + (ok ? 'ok' : 'bad');
-    verdictEl.textContent = ok ? `✓ Right: ${said}. Pure arithmetic on positions!` : `✗ It says ${WORDS[ans].w}; the answer is ${key}. The arrows are only roughly parallel.`;
-    if (ok) { solvedRight.add(`${a},${b},${c}`); anaCount.textContent = `right: ${Math.min(2, solvedRight.size)}/2`; }
-    if (ok && solvedRight.size >= 2 && !done(1)) { toast('Two analogies solved by adding and subtracting word positions!', 3200); T.complete(1); }
-    else if (ok) toast(`✓ ${said}`, 2000);
-  } else { verdictEl.className = 'verdict'; verdictEl.textContent = `It says: ${said}. No answer key for this one: does it make sense to you?`; }
+  const ans = result.top[0][0];
+  topList.replaceChildren(...result.top.map(([j, s], k) => el('div', { class: 'g' + (k ? '' : ' top') + (j === d ? ' yours' : '') },
+    el('span', {}, WORDS[j].w + (j === d ? ' (yours)' : '')), el('span', { class: 'gt' }, el('span', { class: 'gf', style: { width: `${Math.max(0, s) * 100}%` } })), el('span', { class: 'gv' }, s.toFixed(2)))));
+  const yours = `${WORDS[a].w} → ${WORDS[b].w} as ${WORDS[c].w} → ${WORDS[d].w}`;
+  // Each analogy where the network's arithmetic lands on your word counts towards the mission.
+  const ok = ans === d;
+  verdictEl.className = 'verdict ' + (ok ? 'ok' : 'bad');
+  verdictEl.textContent = ok ? `✓ The network agrees: ${yours}. It got there by adding and subtracting word positions!`
+    : `✗ You said ${WORDS[d].w}; the network's sum lands nearest ${WORDS[ans].w}. Its arrows are only roughly parallel, or the analogy is a stretch.`;
+  if (ok) { solvedRight.add(`${a},${b},${c},${d}`); anaCount.textContent = `agreed: ${Math.min(2, solvedRight.size)}/2`; }
+  if (ok && solvedRight.size >= 2 && !done(1)) { toast('Two analogies the network agrees with, solved by adding and subtracting word positions!', 3200); T.complete(1); }
+  else if (ok) toast(`✓ The network agrees: ${yours}`, 2200);
   // Stay on the map (the answer word lights up there); Analogy view is one tap away and pulses.
   lensTarget = lensPositions(a, b, c, result.t); if (lensOn) animateTo(); else { mapDirty = true; beckon(viewSeg); }
   paintSlots();
@@ -291,7 +294,7 @@ function frame() {
   const Wd = mapCv.clientWidth, Hd = mapCv.clientHeight;
   let x0, x1, y0, y1;
   if (lensOn && lensTarget && anim >= 1) {
-    const [a, b, c] = picks, ids = [a, b, c, ...(result?.top.slice(0, 3).map(t => t[0]) || [])];
+    const [a, b, c, d] = picks, ids = [a, b, c, ...(d != null ? [d] : []), ...(result?.top.slice(0, 3).map(t => t[0]) || [])];
     const xs = ids.map(i => pos[i].x).concat(lensTarget.target.x), ys = ids.map(i => pos[i].y).concat(lensTarget.target.y);
     x0 = Math.min(...xs); x1 = Math.max(...xs); y0 = Math.min(...ys); y1 = Math.max(...ys);
     const m = Math.max(x1 - x0, y1 - y0) * 0.22 + 0.05; x0 -= m; x1 += m; y0 -= m; y1 += m;
@@ -361,7 +364,7 @@ function drawMap() {
     if (hot) { g.fillStyle = 'rgba(10,12,28,.85)'; g.fillRect(box.x - 2, box.y, box.w + 4, box.h); }
     g.fillStyle = hot ? '#F6F1E7' : faint ? '#8D90B8' : '#C9CBE0'; g.fillText(WORDS[i].w, lx, ly + 0.5);
     placed.push(box);
-    if (hot) { const k = picks.indexOf(i); if (k >= 0) { g.fillStyle = ACCENT; g.font = `800 ${fs - 1}px "Nunito Sans", sans-serif`; g.fillText('ABC'[k], box.x - 8, ly + 0.5); } }
+    if (hot) { const k = picks.indexOf(i); if (k >= 0) { g.fillStyle = ACCENT; g.font = `800 ${fs - 1}px "Nunito Sans", sans-serif`; g.fillText('ABCD'[k], box.x - 8, ly + 0.5); } }
     labelBoxes.push({ i, x: p.x, y: p.y, box });
     g.globalAlpha = 1;
   }
