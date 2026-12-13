@@ -103,7 +103,7 @@ function placeCue() {
   // canvas and input elements can't hold children, so their wrapper carries the bubble
   const host = t.matches('canvas, input') ? t.parentElement : t;
   // a real element, hidden from screen readers, so the control's accessible name stays "▶ Play" and not "▶ Play Tap here…"
-  const tip = el('span', { class: 'cue-tip' + (draw || t.closest('.stage') ? ' in' : ''), 'aria-hidden': 'true' }, draw ? '✏️ Draw here to start' : `👆 ${touch ? 'Tap' : 'Click'} here to start`);
+  const tip = el('span', { class: 'cue-tip' + (draw || t.closest('.stage') ? ' in' : ''), 'aria-hidden': 'true' }, draw ? '✏️ Draw here to start' : `👇 ${touch ? 'Tap' : 'Click'} here to start`);
   const rel = getComputedStyle(host).position === 'static';
   t.classList.add('start-cue'); if (rel) host.classList.add('cue-rel'); host.append(tip);
   const off = () => { t.classList.remove('start-cue'); if (rel) host.classList.remove('cue-rel'); tip.remove(); };

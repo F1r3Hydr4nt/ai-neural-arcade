@@ -4,7 +4,12 @@
 import { tutorialPage, el, button, seg, stat, LineChart, Loop, toast, beckon, unbeckon } from '../../assets/js/arcade.js';
 import { rng } from '../../assets/js/nn.js';
 import { REVIEWS } from './reviews.js';
-import { WORDS, VEC } from './words.js';
+import { WORDS as ALL_WORDS, VEC as ALL_VEC } from './words.js';
+// The word map shows 4 of the 10 word sets in words.js (owner request: fewer sets, so the map is readable):
+// people, places, sizes & speeds and actions, with small families that make clean analogies (44 words).
+const MAP_WORDS = new Set('man,woman,king,queen,boy,girl,father,mother,son,daughter,france,paris,italy,rome,japan,tokyo,germany,berlin,spain,madrid,england,london,china,beijing,big,bigger,small,smaller,fast,faster,good,better,bad,worse,walk,walked,swim,swam,go,went,eat,ate,fly,flew'.split(','));
+const keepIdx = ALL_WORDS.map((w, i) => i).filter(i => MAP_WORDS.has(ALL_WORDS[i].w));
+const WORDS = keepIdx.map(i => ALL_WORDS[i]), VEC = keepIdx.map(i => ALL_VEC[i]);
 import * as LM from './lm.js';
 
 const T = tutorialPage(13, {
@@ -162,9 +167,9 @@ const KEY = [
   ['cat', 'cats', 'dog', 'dogs'], ['cat', 'kitten', 'dog', 'puppy'], ['dog', 'puppy', 'cat', 'kitten'], ['tree', 'trees', 'house', 'houses'], ['bird', 'birds', 'tree', 'trees'],
   ['bed', 'beds', 'house', 'houses'], ['dog', 'dogs', 'bird', 'birds'], ['hot', 'cold', 'summer', 'winter'], ['day', 'night', 'sun', 'moon'], ['happy', 'sad', 'good', 'bad'],
   ['paris', 'france', 'tokyo', 'japan'], ['one', 'two', 'three', 'four'], ['bird', 'fly', 'fish', 'swim'], ['up', 'down', 'hot', 'cold'],
-];
+].filter(k => k.every(w => MAP_WORDS.has(w)));
 const keyOf = (a, b, c) => KEY.find(k => k[0] === a && k[1] === b && k[2] === c)?.[3];
-const STARTERS = [['man', 'king'], ['france', 'paris'], ['big', 'bigger'], ['walk', 'walked'], ['cat', 'kitten'], ['day', 'night']];
+const STARTERS = [['man', 'king'], ['france', 'paris'], ['big', 'bigger'], ['walk', 'walked']];
 const GROUP_COL = { pets: '#FFB84D', things: '#5EE6C9', people: '#FF6F91', places: '#6FB7FF', languages: '#B18CFF', sizes: '#F6F1E7', verbs: '#9FE870', opposites: '#FFD98A', colours: '#F08CFF', numbers: '#8FD3FF' };
 
 function solveAnalogy(a, b, c) {
