@@ -64,7 +64,7 @@ const hatesSeg = seg(L.PETS.map(p => E[p]), i => setHates(L.PETS[i]), L.PETS.ind
 hatesSeg.setAttribute('aria-label', 'Which pet hates mud');
 hatesSeg.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-label', L.PETS[i]));
 function clueRow(key, content) {
-  const tg = toggle(el('span', { class: 'sr-only' }, `Use clue: ${key}`), v => setClue(key, v), true);
+  const tg = toggle(el('span', { class: 'sr-only' }, `Use clue: ${{ feathers: 'feathers', prints: 'muddy prints', hates: 'mud', sausages: 'cake' }[key]}`), v => setClue(key, v), true);
   clueToggles[key] = tg;
   const row = el('div', { class: 'clue' }, T.gate(2, tg), el('span', { class: 'txt' }, ...content));
   clueRows[key] = row; return row;

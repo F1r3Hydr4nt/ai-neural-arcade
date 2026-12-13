@@ -6,12 +6,12 @@ import * as L from '../09-whodunnit/logic.js';
 import { CATEGORIES } from '../../assets/js/doodles.js';
 import { NET, SKETCHES } from './data.js';
 
-// The four clue slots. Each blank in the sentence is a drawing; the rules only accept a place or a pet there.
+// The four clue slots (name is what the learner sees; id is the Level 9 rule key). Each blank in the sentence is a drawing; the rules only accept a place or a pet there.
 export const SLOTS = [
-  { id: 'feathers', icon: '🪶', kind: 'place', truth: 'tree', before: 'Feathers were found', after: '', sketch: 'tree', smudge: 'smudgeFeathers' },
-  { id: 'prints', icon: '🐾', kind: 'place', truth: 'bed', before: 'Muddy paw prints were found', after: '', sketch: 'bed', smudge: 'smudgePrints' },
-  { id: 'hates', icon: '🧼', kind: 'pet', truth: 'cat', before: 'The', after: 'hates mud.', sketch: 'cat', smudge: 'smudgeHates' },
-  { id: 'sausages', icon: '🎂', kind: 'place', truth: 'house', before: 'The cake was kept', after: '', sketch: 'house', smudge: 'smudgeSausages' },
+  { id: 'feathers', name: 'feathers', icon: '🪶', kind: 'place', truth: 'tree', before: 'Feathers were found', after: '', sketch: 'tree', smudge: 'smudgeFeathers' },
+  { id: 'prints', name: 'prints', icon: '🐾', kind: 'place', truth: 'bed', before: 'Muddy paw prints were found', after: '', sketch: 'bed', smudge: 'smudgePrints' },
+  { id: 'hates', name: 'mud', icon: '🧼', kind: 'pet', truth: 'cat', before: 'The', after: 'hates mud.', sketch: 'cat', smudge: 'smudgeHates' },
+  { id: 'sausages', name: 'cake', icon: '🎂', kind: 'place', truth: 'house', before: 'The cake was kept', after: '', sketch: 'house', smudge: 'smudgeSausages' },
 ];
 export const OPTIONS = { place: L.PLACES, pet: L.PETS };
 // Order the smudged presets are offered in (each one makes the rules blame the wrong pet).

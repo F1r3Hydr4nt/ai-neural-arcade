@@ -70,7 +70,7 @@ T.main.append(el('section', { class: 'panel' },
 /* =====================================================================
    Panel 2: draw a clue
    ===================================================================== */
-const slotSeg = seg(C.SLOTS.map(s => `${s.icon} ${s.id === 'hates' ? 'mud' : s.id}`), i => selectSlot(C.SLOTS[i].id, false), C.SLOTS.findIndex(s => s.id === sel));
+const slotSeg = seg(C.SLOTS.map(s => `${s.icon} ${s.name}`), i => selectSlot(C.SLOTS[i].id, false), C.SLOTS.findIndex(s => s.id === sel));
 slotSeg.setAttribute('aria-label', 'Which clue to redraw'); slotSeg.classList.add('cols2');
 const meantWrap = el('span');
 let meantSeg;
@@ -244,7 +244,7 @@ function paintSpread(changed) {
   const nT = keys.filter(tainted).length;
   const meter = el('div', { class: 'meter', 'aria-hidden': 'true' }, keys.map(k => el('i', { class: tainted(k) ? 't' : '' })));
   if (bad.length) {
-    const names = bad.map(id => `${slotDef(id).icon} ${slotDef(id).id === 'hates' ? 'mud' : id}`).join(' and ');
+    const names = bad.map(id => `${slotDef(id).icon} ${slotDef(id).name}`).join(' and ');
     spread.innerHTML = `<b>${nT} of ${keys.length} facts</b> rest on the misread ${names} sketch. Each one is wrong or unproven, yet the rules used it without doubt.`;
     spread.className = 'spread bad';
   } else {

@@ -8,7 +8,7 @@ import { WORDS, VEC } from './words.js';
 import * as LM from './lm.js';
 
 const T = tutorialPage(13, {
-  intro: 'Before a machine can read, words must become numbers. You try three ways: a review reader that learns word scores in your browser, a map of word meanings, and a tiny transformer that writes stories. Then you test what it really knows.',
+  intro: 'Computers work best with numbers, so before a machine can read, each word, or even each letter, is given its own list of numbers which represent it. Here are three machines built on this idea: a review reader that learns a score for each word it encounters, a map that places words by meaning, and a tiny transformer that writes stories letter by letter. Then you quiz the transformer on what it really knows.',
   missions: [
     { concept: 'Language comprehension', title: 'Read the mood',
       html: '<p>The review reader studied 2,700 real one-line reviews. Every word got a push: mint words push towards happy, pink words towards grumpy.</p><p>It adds up the pushes and swings the meter.</p>',
