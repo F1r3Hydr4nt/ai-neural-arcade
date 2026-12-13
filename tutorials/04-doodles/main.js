@@ -11,7 +11,7 @@ const DEPTH_WIN = 0.03; // a 2+ layer network must beat the 0-layer score by thi
 const D0_BUDGET = 20000; // mission 2: the 0-layer run pauses here, where it has nearly levelled off, so a long run cannot raise the bar
 
 const T = tutorialPage(4, {
-  intro: 'Thousands of labelled doodles stream past a network. It learns to name each one. Then you draw, and it guesses.',
+  intro: 'Thousands of labelled doodles stream past a network. It learns to name each one. Then you draw, and it gives your doodle the label it thinks fits best.',
   missions: [
     { concept: 'Supervised learning at scale', title: 'Six thousand examples',
       html: '<p>In Pong, the neuron learned from a few recordings. Here it gets <b>6,000 labelled doodles</b>: each picture comes with the right answer.</p><p>Labelling a drawing is <b>comprehension</b>: the model takes an input and works out what it means. Level 2 went the other way, with <b>generation</b>.</p>',

@@ -15,10 +15,7 @@ const LOW_T = 0.5, HIGH_T = 1.5;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const T = tutorialPage(17, {
-  intro: 'Sound is just wiggles in the air. Turn it into a picture and Level 16’s vision network can learn to hear six words. Then Level 7’s next-letter trick writes folk tunes.',
-  setup: {
-    why: 'Turn sound into a picture, a spectrogram, and a vision network can learn to hear. Then a small network learns folk tunes note by note and writes its own.',
-  },
+  intro: 'Sound is a wave of pressure travelling through the air. Turn it into a picture, a spectrogram, and Level 16’s vision network can learn to hear six words. Then Level 7’s guess-the-next-letter trick learns folk tunes note by note and writes its own.',
   missions: [
     { concept: 'Spectrograms', title: 'See your voice',
       html: '<p>A <b>spectrogram</b> draws sound as a picture: time runs left to right, pitch runs bottom to top, and brightness is loudness.</p><p>Every word leaves its own shape, so hearing becomes a picture problem.</p>',

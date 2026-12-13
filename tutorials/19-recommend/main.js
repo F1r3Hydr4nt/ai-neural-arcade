@@ -10,10 +10,7 @@ import { DATA } from './data.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const T = tutorialPage(19, {
-  intro: 'Two prediction jobs you meet every day: which film will you enjoy, and what will a chart do next? Both models train in your browser in a few seconds.',
-  setup: {
-    why: 'Both models fill in what hasn’t happened yet: a recommender guesses ratings you haven’t given, and a forecaster extends a chart. An honest model also says how sure it is.',
-  },
+  intro: 'Two prediction jobs you meet every day. A recommender guesses which films you’ll enjoy from ratings you haven’t given, and a forecaster extends a chart into the future. Both train in your browser in seconds, and an honest model also says how sure it is.',
   missions: [
     { concept: 'Recommendation', title: 'Film night',
       html: '<p>400 pretend viewers each rated a few films. The model gives every viewer and every film two numbers, which make a taste map.</p><p>Rate films and you land near viewers who agree with you. Their ratings fill in the films you haven’t seen.</p>',

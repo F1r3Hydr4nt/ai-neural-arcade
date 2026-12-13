@@ -4,10 +4,7 @@ import { tutorialPage, el, button, toggle, seg, Loop, toast, beckon, unbeckon } 
 import * as L from './logic.js';
 
 const T = tutorialPage(9, {
-  intro: 'Someone stole the cake. The cat, the dog or the bird? This detective has no neural network, just clues and if-then rules. Watch it reason.',
-  setup: {
-    why: 'Nothing is trained. The detective follows rules a person wrote, one step at a time, so you can trace every conclusion back to the clues.',
-  },
+  intro: 'Someone stole the cake. The cat, the dog or the bird? This detective has no neural network and nothing is trained: it follows if-then rules a person wrote, one step at a time, so you can trace every conclusion back to the clues.',
   missions: [
     { concept: 'Symbolic reasoning', title: 'Rules, not training',
       html: '<p>This detective learned nothing. It holds facts and if-then rules, written as sentences you can read. Change a fact and the answer changes at once.</p>',

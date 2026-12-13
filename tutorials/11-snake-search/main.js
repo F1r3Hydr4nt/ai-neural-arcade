@@ -20,10 +20,7 @@ const TRAPS = [
 ];
 
 const T = tutorialPage(11, {
-  intro: 'This snake has never been trained. Before every move it imagines the moves ahead, draws them as a branching tree, and picks the branch that ends best.',
-  setup: {
-    why: 'This snake never practises. It knows the rules, so it imagines every path a few moves ahead, takes the first step of the best one, and plans again.',
-  },
+  intro: 'This snake has never been trained. It knows the rules, so before every move it imagines the moves ahead, draws them as a branching tree, takes the first step of the best branch, and plans again. Looking further ahead avoids traps but takes more time.',
   missions: [
     { concept: 'Search', title: 'Think before you slither',
       html: '<p>Before each move the planner tries every path a few moves ahead: left, straight or right, then again from each of those. Pink branches crash, gold ones reach food. It takes the first step of the best branch.</p>',

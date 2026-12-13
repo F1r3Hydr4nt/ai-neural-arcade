@@ -12,10 +12,7 @@ const SEED = 3;          // which 100 doodles get labels (fixed so every visitor
 const N0 = 100;
 
 const T = tutorialPage(6, {
-  intro: 'Labels are expensive: a person has to label every doodle by hand. Here you have 6,000 doodles but only 100 of them have labels. Can the 5,900 unlabelled ones still help?',
-  setup: {
-    why: 'You have only 100 labelled doodles and a pile of 5,900 without labels. Unlabelled data teaches what things look like, and a few labels teach what they are called.',
-  },
+  intro: 'Labels are expensive: a person has to label every doodle by hand. Here you have 6,000 doodles but only 100 have labels. Unlabelled doodles teach the network what things look like, and the few labels teach it what they are called.',
   missions: [
     { concept: 'Semi-supervised learning', title: 'Borrow from the pile',
       html: '<p><b>Semi-supervised learning</b> uses both piles: a few labelled doodles and many unlabelled ones.</p><p>An encoder learned useful features from the 5,900 unlabelled doodles. The classifier borrows them and trains on the 100 labels.</p>',

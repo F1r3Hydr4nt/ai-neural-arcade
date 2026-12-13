@@ -18,10 +18,7 @@ const L15_NOTE = L15_SEEN
   ? `<p>Level 15’s name-maker did the same. In your run, pushed too hard, it collapsed onto ${L15_SEEN}: names that scored high with the taste model but were not what you liked.</p>`
   : '<p>Level 15’s name-maker did the same: pushed too hard, it collapsed onto one repeated pattern that scored high with the taste model but was not what you liked.</p>';
 const T = tutorialPage(22, {
-  intro: 'Time to look inside the models from earlier levels. What did they actually learn, and who or what do they fail?',
-  setup: {
-    why: 'A high score can hide a model that looked at the wrong thing, chased the wrong goal, or left people out. Here you check all three, and then yourself.',
-  },
+  intro: 'Time to look inside the models from earlier levels. A high score can hide a model that looked at the wrong thing, chased the wrong goal, or left people out. You check all three, and then check yourself.',
   missions: [
     { concept: 'Interpretability', title: 'Read its mind (if you can)',
       html: '<p>The Pong neuron’s three sliders read like a sentence: follow the ball, aim a little ahead.</p><p>The doodle network has 6,502 weights and no neuron reads like that. So we ask a different question: which strokes mattered?</p>',

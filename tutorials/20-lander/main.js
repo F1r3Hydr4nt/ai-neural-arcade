@@ -10,10 +10,7 @@ const RATES = [6, 30, Infinity];       // practice batches per second (12 flight
 const SEEDS = [1, 4, 5, 3, 6];
 
 const T = tutorialPage(20, {
-  intro: 'Bring a lander down gently on the pad. First by hand, then with a rule-based autopilot, then with a controller that learns from points alone.',
-  setup: {
-    why: 'The lander must choose how much to burn, not just which way. You fly it, hand over to a written autopilot, then train a learner and see if it copes when gravity and wind change.',
-  },
+  intro: 'Bring a lander down gently on the pad. It must choose how much to burn, not just which way. Fly it by hand, hand over to a rule-based autopilot, then train a controller that learns from points alone, and see if it copes when gravity and wind change.',
   missions: [
     { concept: 'Control', title: 'You have the stick',
       html: '<p>Fly by hand: burn the engine to slow down, nudge sideways to reach the pad. Then hand over. The autopilot reads height and speed ten times a second and corrects the throttle. That loop is called <b>control</b>.</p>',

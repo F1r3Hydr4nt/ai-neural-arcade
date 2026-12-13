@@ -12,10 +12,7 @@ const SPEEDS = [8, 40];      // training steps per frame (×1, ×5), time-boxed
 const TS = 0.8;              // sky time units per real second
 
 const T = tutorialPage(21, {
-  intro: 'Four planets circle a star. The AI only gets dots: where each planet was, ten times a second. Can it predict the sky, and can it find the law behind it?',
-  setup: {
-    why: 'A network learns to predict the planets without understanding them. Then a formula search turns the dots into a law a person can read, if the data is clean enough.',
-  },
+  intro: 'Four planets circle a star. The AI only gets dots: where each planet was, ten times a second. A network learns to predict the sky without understanding it. Then a formula search turns the dots into a law a person can read, if the data is clean enough.',
   missions: [
     { concept: 'AI for science', title: 'Learn the sky from dots',
       html: '<p>The AI sees only dots: where each planet was, every tenth of a second. A small network learns how sharply each path bends at each spot.</p><p>Then it flies hollow <b>ghost</b> planets forward on its own. No physics is built in.</p>',

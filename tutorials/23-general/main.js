@@ -10,10 +10,7 @@ import { loadNet } from '../12-drawn-clues/clues.js';
 import * as G from './general.js';
 
 const T = tutorialPage(23, {
-  intro: 'Every model so far is brilliant at one thing. What happens when we hand it something else?',
-  setup: {
-    why: 'Every model you built is narrow: trained for one task. General would mean one system that learns any task; super would mean beating people at all of them.',
-  },
+  intro: 'Every model so far is brilliant at one thing: it is narrow. What happens when we hand it something else? General AI would mean one system that learns any task; superintelligence would mean beating people at all of them.',
   missions: [
     { concept: 'Narrow AI', title: 'Out of its depth',
       html: '<p>Narrow AI is good at one task and lost outside it. The doodle network has only seen white lines on black, and the Pong neuron only knows “up” or “down”.</p>',

@@ -8,7 +8,7 @@ const LR = 2;                      // gradient-descent step size
 const MINT = '#5EE6C9', PINK = '#FF6F91';
 
 const T = tutorialPage(1, {
-  intro: 'One artificial neuron, three sliders. Tune it by hand, then let gradient descent copy a perfect Pong player, then hand it the paddle.',
+  intro: 'One artificial neuron, three sliders. Tune it by hand, then let a training technique called gradient descent tune it towards a perfect Pong player, then let it play.',
   missions: [
     { concept: 'Weights and bias', title: 'Steer by hand',
       html: '<p>The dashed paddle is the neuron. It multiplies what it sees by two <b>weights</b>, adds a <b>bias</b>, and moves down if the total is positive, up if negative.</p>',

@@ -6,10 +6,7 @@ import { rng } from '../../assets/js/nn.js';
 import * as K from './think.js';
 
 const T = tutorialPage(14, {
-  intro: 'A tiny transformer adds big numbers. Make it blurt out the answer, or let it write its working first, and see which wins.',
-  setup: {
-    why: 'The same kind of model answers sums either at once or by writing out its working first. You measure how much that extra thinking helps.',
-  },
+  intro: 'A tiny transformer adds big numbers. Make it blurt out the answer at once, or let it write its working first, one column at a time, and measure how much that extra thinking helps. Today’s “reasoning” chatbots do the same.',
   missions: [
     { concept: 'Chain-of-thought', title: 'Show your working',
       html: '<p>This tiny transformer learned to add from examples. Answering at once, it must juggle every carry in its head in one go.</p><p>With working on, it writes one column at a time, then reads its own notes.</p>',

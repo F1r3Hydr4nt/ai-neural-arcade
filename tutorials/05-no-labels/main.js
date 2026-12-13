@@ -13,10 +13,7 @@ const M2_ERR = 0.38;   // redraw error needed for mission 2 (untrained ≈ 60%)
 const M3_ERR = 0.45;   // the autoencoder must be at least this good before morphing counts
 
 const T = tutorialPage(5, {
-  intro: 'Most data in the world has no labels: nobody has time to label millions of pictures. Can a machine still find patterns on its own? Here it gets 1,200 doodles with their labels hidden.',
-  setup: {
-    why: 'There are no labels here at all, only mixed-up doodles. A sorting method groups them into piles by itself, and a network learns to squeeze each doodle into a few numbers and redraw it. Most of the world’s data has no labels, so this is how AI learns from all of it.',
-  },
+  intro: 'Most data in the world has no labels: nobody has time to label millions of pictures. Here a machine gets 1,200 doodles with their labels hidden. A sorting method groups them into piles by itself, and a network learns to squeeze each doodle into a few numbers and redraw it.',
   missions: [
     { concept: 'Unsupervised learning', title: 'Sort without names',
       html: '<p>Every doodle has lost its label. <b>Unsupervised learning</b> finds structure anyway: here, similar doodles gather into six groups.</p><p>Only at the end do we peek at the real names.</p>',

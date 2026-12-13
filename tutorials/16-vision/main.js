@@ -14,10 +14,7 @@ const BATCH = 16, LR = 0.003;
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const T = tutorialPage(16, {
-  intro: 'Three vision models. One slides tiny filters over doodles to label them. One invents new doodles on request. One finishes your sketch, stroke by stroke.',
-  setup: {
-    why: 'Vision models hunt for small shapes, like edges, anywhere in a picture. You slide one filter, race a CNN (convolutional neural network: layers of these filters) against Level 4’s network, then meet two models that draw.',
-  },
+  intro: 'Vision models hunt for small shapes, like edges, anywhere in a picture. You slide one filter over doodles, race a CNN (convolutional neural network: layers of these filters) against Level 4’s network, then meet two models that draw: one invents doodles on request, one finishes your sketch stroke by stroke.',
   missions: [
     { concept: 'Convolution', title: 'Slide a tiny filter',
       html: '<p>A <b>convolution</b> slides a 3×3 filter across the picture. It lights up wherever the pixels match its pattern, such as an edge or a corner.</p><p>The same 9 weights are reused at every spot, so the whole network needs far fewer weights. A network built from layers of these filters is a <b>CNN</b>: a convolutional neural network.</p>',

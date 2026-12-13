@@ -5,10 +5,7 @@ import { tutorialPage, el, button, toggle, seg, slider, LineChart, toast, beckon
 import * as B from './bayes.js';
 
 const T = tutorialPage(10, {
-  intro: 'Same stolen cake, but now the clues come from witnesses who get things wrong. No more proofs: the detective weighs each claim and keeps a probability for every pet.',
-  setup: {
-    why: 'Witnesses can be wrong, so the detective keeps a chance for each pet and updates it with every claim. Then a test settles what the claims alone can’t.',
-  },
+  intro: 'Same stolen cake, but now the clues come from witnesses who get things wrong. No more proofs: the detective keeps a chance for each pet and updates it with every claim. Then an experiment settles what the claims alone can’t.',
   missions: [
     { concept: 'Probabilistic reasoning', title: 'Bars, not verdicts',
       html: '<p>Each pet gets a probability bar. A witness claim nudges the bars, but nobody drops to zero: the witness might be wrong.</p>',

@@ -12,10 +12,7 @@ const RATES = [8, 40, 400, Infinity];   // moves per second at each speed
 const N = S.N;
 
 const T = tutorialPage(8, {
-  intro: 'Nobody shows this snake how to play. It only gets points: +10 for food, −10 for crashing. Watch it go from hopeless to hungry over hundreds of attempts.',
-  setup: {
-    why: 'No examples here. The snake learns by trial and error, from +10 for food and −10 for a crash, and passes the credit back to the moves that led there. This is <b>reinforcement learning</b>.',
-  },
+  intro: 'Nobody shows this snake how to play. It learns by trial and error: +10 for food, −10 for a crash, and the credit is passed back to the moves that led there. This is reinforcement learning. Watch it go from hopeless to agile and well fed over hundreds of attempts.',
   missions: [
     { concept: 'Reinforcement learning', title: 'Points, not lessons',
       html: '<p>The snake gets no examples, only <b>rewards</b>. It keeps a table of habits: for each situation it has met, a score for each move. After every move it nudges that score toward what actually happened.</p>',

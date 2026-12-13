@@ -9,7 +9,7 @@ const GOAL_1 = 10, GOAL_3 = 30;        // pipes needed for missions 1/2 and 3
 const SPEEDS = [1, 2, 5, 20];
 
 const T = tutorialPage(3, {
-  intro: 'Fifty birds, each with its own random brain. Nobody tells them how to fly. The furthest flyers get to have copies, and the flock gets better.',
+  intro: 'Fifty birds, each with its own random brain. Nobody tells them how to fly. The furthest flyers are copied, and the flock gets better.',
   missions: [
     { concept: 'Evolutionary optimisation', title: 'Survival of the flappiest',
       html: '<p>Each bird’s brain starts with random weights. When the whole flock has crashed, the furthest flyers are copied, with small random changes called <b>mutations</b>, into the next generation.</p>',

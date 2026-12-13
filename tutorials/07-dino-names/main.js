@@ -11,10 +11,7 @@ const LR = 0.003, BATCH = 32, MAX_BATCHES = 4000;
 const SAFE_T = 0.5, WILD_T = 1.5;
 
 const T = tutorialPage(7, {
-  intro: 'Nobody labels anything here. A tiny network reads 1,500 real dinosaur names, plays “guess the next letter” with itself, then makes up new names.',
-  setup: {
-    why: 'The model learns to guess the next letter of real dinosaur names, then invents new names by rolling dice over its guesses. Chatbots do the same thing with words instead of letters.',
-  },
+  intro: 'Nobody labels anything here. A tiny network reads 1,500 real dinosaur names and plays “guess the next letter” with itself. Then it invents new names by rolling dice over its guesses, one letter at a time. Chatbots do the same thing with words instead of letters.',
   missions: [
     { concept: 'Self-supervised learning', title: 'The data marks its own homework',
       html: '<p>The model guesses the next letter of a real name from the 4 letters before, then checks the real letter. The name itself holds the answer, so no one has to label anything.</p><p>That is <b>self-supervised learning</b>.</p>',

@@ -8,10 +8,7 @@ import * as P from './tune.js';
 import { NAMES } from './names.js';
 
 const T = tutorialPage(15, {
-  intro: 'Level 13’s story-writing transformer becomes a pet-name generator, live in your browser. Then you teach it your taste, and see what happens if you push too hard.',
-  setup: {
-    why: 'Chatbots are made in three stages: read lots of text, practise on a focused set, then learn from people’s thumbs up and down. You run all three on pet names.',
-  },
+  intro: 'Chatbots are made in three stages: read lots of text, practise on a focused set, then learn from people’s thumbs up and down. You run all three: Level 13’s story-writing transformer becomes a pet-name generator, learns your taste, and shows what happens if you push too hard.',
   missions: [
     { concept: 'Pretraining', title: 'A head start',
       html: '<p>The Level 13 brain already read thousands of stories, so it knows letters, spelling and sounds. That earlier training is called pretraining.</p><p>A blank brain has to learn all of it from pet names alone.</p>',
