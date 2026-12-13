@@ -218,7 +218,8 @@ function paintRate() {
     return el('div', { class: 'rate' + (b.vote === 1 ? ' up' : b.vote === -1 ? ' down' : '') }, el('span', { class: 'rn' }, b.sm.text ? cap(b.sm.text) + (b.sm.ended ? '' : '…') : '(blank)'), up, dn);
   }));
   const n = rl.batch.filter(b => b.vote).length;
-  teachBtn.disabled = rl.busy || n < 4; teachBtn.textContent = n < 4 ? `Rate ${4 - n} more` : 'Teach it my taste';
+  teachBtn.disabled = rl.busy || n < 4; const rd = done(2) ? '' : ` (round ${Math.min(3, rl.round + 1)} of 3)`;
+  teachBtn.textContent = n < 4 ? `Rate ${4 - n} more${rd}` : `Teach it my taste${rd}`;
 }
 function vote(i, v) { if (rl.busy) return; const b = rl.batch[i]; b.vote = b.vote === v ? 0 : v; paintRate(); }
 
@@ -248,8 +249,15 @@ async function teach() {
   galBeforeHead.textContent = `Before feedback · taste ${pct(before)}`; galNowHead.textContent = `Now · taste ${pct(now)}`;
   tasteLine.append(el('br'), `You liked ${rl.hist.liked.map(v => Math.round(v) + '%').join(' → ')} of each batch you rated.`);
   const L = rl.hist.liked;
-  if (!done(2) && rl.round >= 3 && (L[L.length - 1] - L[0] >= 25 || now - before >= 0.2)) T.complete(2);
-  else if (rl.round < 3) toast(`Round ${rl.round} done. Rate the new batch.`);
+  // Mission 3 is doing 3 rounds of feedback (as its instructions say); the result is reported, not required,
+  // because how far the names shift depends on how consistent your thumbs are.
+  if (!done(2) && rl.round >= 3) {
+    T.complete(2);
+    const shift = now - before >= 0.05 ? `Your taste model now scores the gallery ${pct(before)} → ${pct(now)}: the names moved towards what you liked.`
+      : 'The gallery barely moved: your thumbs may have been mixed, so the taste model had no clear pattern to chase.';
+    toast(shift, 4200);
+  } else if (rl.round < 3) toast(`Round ${rl.round} of 3 done. Rate the new batch.`);
+  paintRate();
 }
 async function runRL(n, label) {
   rl.busy = true; teachBtn.disabled = pushBtn.disabled = freshBtn.disabled = restartBtn.disabled = true; teachBtn.textContent = label; setProg(0);
