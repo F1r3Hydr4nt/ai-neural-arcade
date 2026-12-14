@@ -627,7 +627,9 @@ function makeTune() {
     if (temp <= LOW_T && !made.low) { made.low = true; toast('Safe tune: hear how it loops on favourite phrases.', 2600); }
     if (temp >= HIGH_T && !made.high) { made.high = true; toast('Wild tune: more surprising jumps and odd notes.', 2600); }
     paintChecks();
-    if (made.low && made.high && !done(2)) { toast('Two tunes nobody ever wrote, from one next-note model!', 3400); T.complete(2); }
+    // Final mission: let the tune play to its end before completing (owner request), so the level-complete
+    // celebration doesn't talk over it. Stopping the tune early completes it at once.
+    if (made.low && made.high && !done(2)) afterTune(() => { if (!done(2)) { toast('Two tunes nobody ever wrote, from one next-note model!', 3400); T.complete(2); } });
   }
 }
 function playReal() {
@@ -636,7 +638,7 @@ function playReal() {
   rollCap.textContent = `A real jig the model never studied: “${t.title}” (first 8 bars).`;
 }
 function playTune(notes, title) {
-  ensureAC(); stopTune();
+  ensureAC(); const pending = tuneEndFn; tuneEndFn = null; stopTune();   // a new tune carries a pending completion over
   tune = notes; tuneTitle = title; tuneStart = ac.currentTime + 0.08; stopBtn.disabled = false;
   for (const n of notes) {
     if (n.p == null) continue;
@@ -649,8 +651,18 @@ function playTune(notes, title) {
     o.start(t); o2.start(t); o.stop(t + d + 0.08); o2.stop(t + d + 0.08);
     tuneVoices.push(o, o2);
   }
+  if (pending) afterTune(pending);
 }
+let tuneEndT = null, tuneEndFn = null;
+function afterTune(fn) {
+  tuneEndFn = fn; clearTimeout(tuneEndT);
+  const end = tune && !tune.stopped ? Math.max(0, ...tune.map(n => n.t + n.len)) * SIX + 0.4 : 0;
+  const left = ac && tune && !tune.stopped ? Math.max(0, tuneStart + end - ac.currentTime) : 0;
+  tuneEndT = setTimeout(fireTuneEnd, left * 1000);
+}
+function fireTuneEnd() { clearTimeout(tuneEndT); const fn = tuneEndFn; tuneEndFn = null; fn?.(); }
 function stopTune() {
+  if (tuneEndFn) fireTuneEnd();   // stopped (or replaced) before its end: the mission still counts
   for (const o of tuneVoices) { try { o.stop(); } catch {} }
   tuneVoices = []; if (tune) { tune.stopped = true; } stopBtn.disabled = true;
 }
@@ -729,5 +741,5 @@ T.onStage(s => {
 window.__audio = {
   get acc() { return acc; }, get seen() { return seen; }, get tHit() { return tHit; }, get training() { return training; }, get tTraining() { return tTraining; }, get wfHold() { return wfHold; }, get tseen() { return tr.seen; }, get mic() { return !!micStream; }, get micWords() { return micWords; },
   get mine() { return mine.length; }, get level() { return level; }, get mode() { return mode; },
-  playClip, teach, recognise: () => lastPic, makeTune, setTemp: v => { tempS.value = v; paintZone(); },
+  playClip, teach, recognise: () => lastPic, makeTune, tuneSecs: () => (tune ? +(Math.max(0, ...tune.map(n => n.t + n.len)) * SIX).toFixed(1) : null), setTemp: v => { tempS.value = v; paintZone(); },
 };
