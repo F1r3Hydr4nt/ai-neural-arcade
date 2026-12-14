@@ -21,7 +21,7 @@ const T = tutorialPage(15, {
       try: 'In Teach it your taste, rate at least 4 names 👍 or 👎, then press Teach it my taste. Do 3 rounds and watch the gallery shift.' },
     { concept: 'Over-optimisation', title: 'Too much of a good thing',
       html: '<p>The taste model is only a rough copy of you. Push hard enough and the machine finds a shortcut it scores highly, so every name converges on one trick.</p><p>Real systems keep a leash on this.</p>',
-      try: 'Press Push harder until variety drops below 60%.' },
+      try: 'Press Push harder until variety drops below 70%.' },
   ],
 });
 
@@ -291,15 +291,16 @@ const varMeter = el('div', { class: 'var-meter' }, el('div', { class: 'bar wide 
 const nowGrid = el('div', { class: 'names small' });
 const insight3 = el('p', { class: 'insight' }, 'Variety = how different the names are from each other (100% = all different).');
 let lastVar = null, pushes = 0;
+const COLLAPSE = 0.7;   // mission 4: variety below this counts as collapsed (owner request: 70%, so it doesn't take too long)
 async function measureVariety() {
   const sm = await job(sampleMany(rl.m, N_VAR, rl.rand)), names = sm.map(s => s.text);
   const v = P.variety(names); lastVar = v;
   varFill.style.width = pct(v); varTxt.textContent = pct(v);
-  varFill.style.background = v < 0.6 ? PINK : v < 0.8 ? AMBER : ACCENT;
+  varFill.style.background = v < COLLAPSE ? PINK : v < 0.8 ? AMBER : ACCENT;
   nowGrid.replaceChildren(...sm.slice(0, 12).map(chip));
   const sc = sm.reduce((s, x) => s + P.reward(rl.ts, x), 0) / sm.length;
   rl.hist.variety.push(v * 100); rl.hist.score.push(sc * 100); apChart.set(0, rl.hist.score); apChart.set(1, rl.hist.variety);
-  if (v < 0.6) {
+  if (v < COLLAPSE) {
     const top = [...names.reduce((m, n) => m.set(n, (m.get(n) || 0) + 1), new Map())].sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => `“${cap(x[0]) || 'blank'}”`).join(', ');
     insight3.innerHTML = `Collapsed: the taste model gives these ${pct(sc)}, yet they are nearly all alike (${top}). It found a shortcut, not your taste.`;
     try { localStorage.setItem('neural-arcade-l15-collapse', top); } catch {}   // Level 22 quotes the learner's own collapse
