@@ -354,8 +354,7 @@ export function tutorialPage(n, { missions = [], intro = '', setup = null } = {}
         // Phone/tablet: show the new mission's instructions first; its Focus button then takes the learner to the controls.
         setTimeout(() => show(missionEls[s], 'center'), 300);
       }
-      if (revealed.length) toast('✨ New controls unlocked');
-      if (s < missions.length) { pulse(missionEls[s]); play('appear'); }
+      if (s < missions.length) { toast('✨ New mission unlocked'); pulse(missionEls[s]); play('appear'); }
     }
   }
   const wide = () => window.matchMedia('(min-width: 1080px)').matches;
