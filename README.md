@@ -2,7 +2,7 @@
 
 Most of today's AI is built from simple artificial neurons, loosely inspired by those in the human brain.
 
-AI: Neural Arcade is a series of 23 interactive tutorials that teach how AI learns, reasons, creates and fails. Each tutorial builds one small working model that trains (or runs) in the learner's browser. Learners use buttons, sliders, drawing and, in two levels, the microphone. They never write code.
+AI: Neural Arcade is a series of 23 interactive tutorials that teach how AI learns, reasons, creates and fails. Each tutorial builds one small working model that trains (or runs) in the learner's browser. Learners use buttons, sliders, drawing and, in one level (18), the microphone. They never write code.
 
 **Play it:** https://f1r3hydr4nt.github.io/ai-neural-arcade/
 

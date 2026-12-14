@@ -68,7 +68,7 @@ export const TASKS = [
   { id: 'pong', icon: '🏓', name: 'Pong', unit: '% of balls returned', max: 100, human: 40 },
   { id: 'snake', icon: '🐍', name: 'Snake', unit: 'food a game', max: 40, human: 25 },
   { id: 'doodle', icon: '✏️', name: 'Name doodles', unit: '% right', max: 100, human: 90 },
-  { id: 'speech', icon: '🎙️', name: 'Hear words', unit: '% right', max: 100, human: 97 },
+  { id: 'speech', icon: '🔊', name: 'Hear words', unit: '% right', max: 100, human: 97 },
   { id: 'case', icon: '🔍', name: 'Whodunnit', unit: '% solved', max: 100, human: 100 },
   { id: 'add', icon: '🧮', name: 'Add 6 digits', unit: '% right', max: 100, human: 95 },
   { id: 'sense', icon: '💡', name: 'Common sense', unit: '% of quiz', max: 100, human: 100 },
@@ -85,7 +85,7 @@ export const MODELS = [
   { n: 12, icon: '🖍️', name: 'Drawn clues', short: 'Clues', can: { doodle: 76, case: 100 }, why: 'Two systems glued together: doodle reader plus rule engine.' },
   { n: 13, icon: '💬', name: 'Story writer', short: 'Stories', can: { sense: 38 }, why: 'It reads and writes letters. It has no digits, can’t see a board, can’t hear.' },
   { n: 14, icon: '🧮', name: 'Adder', short: 'Adder', can: { add: 100 }, why: 'Its alphabet is the digits, + and =. Words are not in it.' },
-  { n: 17, icon: '🎙️', name: 'Word hearer', short: 'Hearer', can: { speech: 87 }, why: 'It only takes a 1-second sound picture.' },
+  { n: 17, icon: '🔊', name: 'Word hearer', short: 'Hearer', can: { speech: 87 }, why: 'It only takes a 1-second sound picture.' },
   { n: 18, icon: '🗣️', name: 'Say it, see it', short: 'Say+see', can: { speech: 65, doodle: 65 }, why: 'It maps sounds and drawings to one map, and nothing else.' },
   { n: 20, icon: '🚀', name: 'Lander', short: 'Lander', can: { land: 80 }, why: 'Four numbers in (position, speed), two engine settings out.' },
 ];

@@ -1,6 +1,6 @@
 // Level 17 helpers (pure, no DOM): sound → spectrogram pictures. Importable from node.
 // Everything works on 16 kHz mono samples (Float32 in -1..1). The same code makes the training
-// pictures (offline, from the Speech Commands clips) and the pictures of the learner's own voice.
+// pictures (offline, from the Speech Commands clips) and the pictures of the built-in word clips the learner plays.
 export const SR = 16000;
 export const NFFT = 512;          // 32 ms window
 export const NMEL = 32;           // pitch rows in a word picture
@@ -73,7 +73,7 @@ export function wordStart(pcm) {
 
 // The word picture: NMEL × NFR values in 0..1 (row-major, row 0 = HIGHEST pitch so it draws top-down),
 // covering the second that starts at `start`. Loudness is relative to the loudest spot, so a quiet
-// microphone and a loud one give the same picture.
+// recording and a loud one give the same picture.
 export function wordPicture(pcm, start = wordStart(pcm)) {
   const raw = new Float32Array(NMEL * NFR), col = new Float32Array(NMEL);
   let mx = -Infinity;

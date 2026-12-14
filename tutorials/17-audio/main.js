@@ -1,5 +1,5 @@
 // Level 17: Speech and audio. Sound becomes a picture (spectrogram), Level 16's CNN learns six spoken
-// words from those pictures (and from the learner's own voice), and Level 7's next-letter idea writes folk tunes.
+// words from those pictures (built-in recordings only, no microphone), and Level 7's next-letter idea writes folk tunes.
 import { tutorialPage, el, button, slider, stat, seg, makeCanvas, LineChart, Loop, toast, beckon } from '../../assets/js/arcade.js';
 import { CATEGORIES, EMOJI } from '../../assets/js/doodles.js';
 import { rng, softmax } from '../../assets/js/nn.js';
@@ -17,12 +17,12 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const T = tutorialPage(17, {
   intro: 'Sound is a wave of pressure travelling through the air. Turn it into a picture, a spectrogram, and Level 16’s vision network can learn to hear six words. Then Level 7’s guess-the-next-letter trick learns folk tunes note by note and writes its own.',
   missions: [
-    { concept: 'Spectrograms', title: 'See your voice',
+    { concept: 'Spectrograms', title: 'See a word',
       html: '<p>A <b>spectrogram</b> draws sound as a picture: time runs left to right, pitch runs bottom to top, and brightness is loudness.</p><p>Every word leaves its own shape, so hearing becomes a picture problem.</p>',
-      try: 'Turn on the mic and say a word, or tap 3 different built-in words.' },
+      try: 'Tap 3 different words to hear them and see their pictures.' },
     { concept: 'Speech comprehension', title: 'A network that listens',
-      html: '<p>Level 16’s convolutional network (CNN) learns from 1,200 word pictures, said by 1,200 different people.</p><p>Your voice may sound different from theirs. Add your own recordings and it adapts.</p>',
-      try: `Press ▶ Train until Test score hits ${REC_GOAL * 100}%, then say or tap a word in Talk to it.` },
+      html: '<p>Level 16’s convolutional network (CNN) learns from 1,200 word pictures, said by 1,200 different people.</p><p>Its Test score uses 300 more recordings by people it never trained on, so it shows how well it copes with voices it has never heard.</p>',
+      try: `Press ▶ Train until Test score hits ${REC_GOAL * 100}%, then tap a word in Test it on new voices.` },
     { concept: 'Audio generation', title: 'Next note, please',
       html: '<p>Level 7 guessed the next letter of a name. This model guesses the next <b>note</b> of a jig, then plays its guesses as a brand-new tune.</p><p>The same temperature slider makes it safe and samey, or wild.</p>',
       try: `Press ▶ Train to reach a ${TUNE_GOAL * 100}% Hit rate, then press 🎵 Make a tune at Temperature ≤ ${LOW_T} and ≥ ${HIGH_T}.` },
@@ -73,7 +73,7 @@ const specsReady = fetch(new URL('specs.bin', import.meta.url)).then(r => { if (
 });
 
 /* =====================================================================
-   Audio engine: one 16 kHz stream (silence, a built-in clip, or the microphone)
+   Audio engine: one 16 kHz stream (silence or a built-in word clip)
    ===================================================================== */
 let ac = null, master = null;
 function ensureAC() {
@@ -83,7 +83,7 @@ function ensureAC() {
 }
 const RING = SR * 4, ring = new Float32Array(RING);
 let wTotal = 0;                 // samples written so far (absolute)
-let clock0 = performance.now(), clockBase = 0, mode = 'idle';   // idle | mic (no demo plays on arrival)
+let clock0 = performance.now(), clockBase = 0, mode = 'idle';   // nothing plays on arrival
 let playing = null;             // { pcm, start (abs sample index), word, voice, user }
 let wfHold = false;             // a mission just completed: the spectrogram stands still until the next sound
 const at = i => ring[((i % RING) + RING) % RING];
@@ -94,7 +94,7 @@ const WF_COLS = 125, WF_ROWS = 64, WF_HOP = 256;
 const wfData = new Float32Array(WF_COLS * WF_ROWS);
 let wfHead = 0, wfNext = 0, wfRef = 6, level = 0;
 const frame = new Float32Array(F.NFFT), col = new Float32Array(WF_ROWS);
-let vadNext = 0, noise = 1e-4, loudRun = 0, capture = null, refractory = 0;
+let vadNext = 0;
 function push(chunk) {
   for (let i = 0; i < chunk.length; i++) ring[(wTotal + i) % RING] = chunk[i];
   wTotal += chunk.length;
@@ -110,24 +110,12 @@ function push(chunk) {
   while (vadNext + 160 <= wTotal) {
     let e = 0; for (let i = 0; i < 160; i++) { const v = at(vadNext + i); e += v * v; }
     e /= 160; level = Math.max(level * 0.9, Math.sqrt(e));
-    if (mode === 'mic' && !(playing && vadNext < playing.start + SR + 3200)) vad(e, vadNext);
     vadNext += 160;
   }
 }
-// A word = loud for 40 ms above the noise floor. Grab 0.5 s before it and 1.3 s after it
-// (wordPicture then centres the second on the loud part).
-function vad(e, pos) {
-  if (e < noise) noise = e; else noise *= 1.003;
-  noise = Math.max(noise, 1e-7);
-  if (refractory > 0) { refractory--; return; }
-  if (capture) { if (pos >= capture.end) { const pcm = copyOut(capture.from, capture.end - capture.from); capture = null; refractory = 30; heard(pcm, { source: 'mic' }); } return; }
-  const loud = e > Math.max(noise * 12, 2e-5);
-  loudRun = loud ? loudRun + 1 : 0;
-  if (loudRun >= 4) { const onset = pos - 3 * 160; capture = { from: onset - 8000, end: onset + 20800 }; loudRun = 0; }
-}
-// Keep the stream flowing in time when the microphone is off (silence, or a clip being played).
+// Keep the stream flowing in time (silence, or a clip being played).
 function pump() {
-  if ((mode === 'mic' || wfHold) && !playing) { clock0 = performance.now(); clockBase = wTotal; return; }
+  if (wfHold && !playing) { clock0 = performance.now(); clockBase = wTotal; return; }
   const target = clockBase + Math.floor((performance.now() - clock0) / 1000 * SR);
   if (target - wTotal > SR / 4) { clockBase += target - wTotal - SR / 4; }
   const want = clockBase + Math.floor((performance.now() - clock0) / 1000 * SR) - wTotal;
@@ -138,73 +126,6 @@ function pump() {
   if (playing && wTotal - playing.start > playing.pcm.length + 2400) { const p = playing; playing = null; p.onEnd?.(); }
 }
 
-/* ---------- Microphone ---------- */
-let micStream = null, micNode = null, micBusy = false, micFailed = false;
-const WORKLET = `class Tap extends AudioWorkletProcessor { constructor() { super(); this.b = new Float32Array(1024); this.n = 0; }
-  process(inputs) { const ch = inputs[0] && inputs[0][0]; if (ch) for (let i = 0; i < ch.length; i++) { this.b[this.n++] = ch[i]; if (this.n === 1024) { this.port.postMessage(this.b.slice()); this.n = 0; } } return true; } }
-registerProcessor('tap', Tap);`;
-// Streaming resampler from the device rate to 16 kHz (box average around each output point).
-function makeResampler(from) {
-  const ratio = from / SR, half = Math.max(0, ratio / 2 - 0.5); let buf = new Float32Array(0), pos = 0;
-  return x => {
-    const nb = new Float32Array(buf.length + x.length); nb.set(buf); nb.set(x, buf.length); buf = nb;
-    const out = [];
-    while (pos + half + 1 < buf.length) {
-      const a = Math.max(0, Math.ceil(pos - half)), b = Math.min(buf.length - 1, Math.floor(pos + half));
-      if (ratio > 1) { let s = 0; for (let j = a; j <= b; j++) s += buf[j]; out.push(s / (b - a + 1)); }
-      else { const j = Math.floor(pos), f = pos - j; out.push(buf[j] * (1 - f) + buf[j + 1] * f); }
-      pos += ratio;
-    }
-    const drop = Math.max(0, Math.floor(pos - half) - 1); buf = buf.slice(drop); pos -= drop;
-    return Float32Array.from(out);
-  };
-}
-async function micOn() {
-  if (micStream || micBusy) return;
-  micBusy = true; paintMic();
-  try {
-    ensureAC();
-    if (!navigator.mediaDevices?.getUserMedia) throw new Error('no getUserMedia');
-    micStream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 } });
-    const src = ac.createMediaStreamSource(micStream), rs = makeResampler(ac.sampleRate);
-    const sink = ac.createGain(); sink.gain.value = 0; sink.connect(ac.destination);
-    const onChunk = x => { if (mode === 'mic' && !playing) push(rs(x)); else rs(x); };
-    if (ac.audioWorklet) {
-      const url = URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' }));
-      await ac.audioWorklet.addModule(url); URL.revokeObjectURL(url);
-      micNode = new AudioWorkletNode(ac, 'tap'); micNode.port.onmessage = e => onChunk(e.data);
-    } else {
-      micNode = ac.createScriptProcessor(1024, 1, 1); micNode.onaudioprocess = e => onChunk(e.inputBuffer.getChannelData(0).slice());
-    }
-    src.connect(micNode); micNode.connect(sink);
-    mode = 'mic'; noise = 1e-4; demo = null; wfHold = false; started1();
-    wfTag('🎙 Live: your microphone', true);
-    say.textContent = 'Say a word: bed, bird, cat, dog, house or tree. Try a whistle (a thin bright line) or a hum (low down).';
-    toast('Mic on. Say a word!');
-  } catch (err) {
-    micStream = null; micFailed = true; micBtn1.classList.remove('beckon');
-    toast('No microphone here. Use the built-in voices instead.', 3200);
-    say.textContent = 'The microphone is off or blocked. Tap the built-in words below: they work the same way.';
-  }
-  micBusy = false; paintMic();
-}
-function micOff() {
-  micStream?.getTracks().forEach(t => t.stop()); micStream = null;
-  try { micNode?.disconnect(); } catch {}
-  micNode = null; capture = null; mode = 'idle'; clock0 = performance.now(); clockBase = wTotal;
-  wfTag('Mic off', false); paintMic();
-}
-const micBtns = [];
-function paintMic() {
-  for (const b of micBtns) {
-    b.disabled = micBusy;
-    b.textContent = micBusy ? 'Asking for the mic…' : micStream ? '■ Stop the mic' : '🎙 Turn on the mic';
-    b.classList.toggle('active', !!micStream);
-  }
-  listenState.textContent = micStream ? 'Listening… say a word.' : micFailed ? 'No mic: play a built-in voice instead.' : 'Mic off.';
-  listenState.classList.toggle('on', !!micStream);
-}
-const micToggle = () => (micStream ? micOff() : micOn());
 
 /* ---------- Playing built-in clips ---------- */
 const voiceOf = [0, 0, 0, 0, 0, 0];
@@ -225,38 +146,36 @@ function playClip(c, { user = true, target = 'p1' } = {}) {
 }
 
 /* =====================================================================
-   Panel 1: see your voice (live spectrogram)
+   Panel 1: see a word (live spectrogram of the built-in recordings)
    ===================================================================== */
 const WFW = 380, WFH = 170;
 const wfCv = makeCanvas(WFW, WFH, { role: 'img', 'aria-label': 'Live spectrogram: time runs left to right over the last 2 seconds, pitch bottom to top, brightness is loudness.' });
 const wfOff = document.createElement('canvas'); wfOff.width = WF_COLS; wfOff.height = WF_ROWS;
 const wfImg = wfOff.getContext('2d').createImageData(WF_COLS, WF_ROWS);
-const wfTagEl = el('span', { class: 'wf-tag' }, 'Mic off');
+const wfTagEl = el('span', { class: 'wf-tag' }, 'Silence');
 function wfTag(t, live) { wfTagEl.textContent = t; wfTagEl.classList.toggle('live', !!live); }
 const wfStage = el('div', { class: 'stage wf-wrap' }, wfCv,
   el('div', { class: 'wf-axis', 'aria-hidden': 'true' }, el('span', {}, '↑ high'), el('span', {}, 'pitch'), el('span', {}, '↓ low')),
   wfTagEl, el('span', { class: 'wf-time', 'aria-hidden': 'true' }, '← 2 seconds →'));
-const wfHint = el('div', { class: 'overlay wf-hint' }, 'Tap a word below, or turn on the mic, to start');
+const wfHint = el('div', { class: 'overlay wf-hint' }, 'Tap a word below to start');
 const wfLoading = spinner('Loading voices…'); wfStage.append(wfHint, wfLoading);
-const micBtn1 = button('🎙 Turn on the mic', micToggle); micBtns.push(micBtn1);
-micBtn1.classList.add('beckon');
 const meterFill = el('span');
-const say = el('p', { class: 'say', 'aria-live': 'polite' }, 'Tap a built-in word below to hear it and see its picture, or turn on the mic and talk.');
+const say = el('p', { class: 'say', 'aria-live': 'polite' }, 'Tap a word below to hear a recording of someone saying it and see its picture.');
 const wordBtns = WORDS.map((w, c) => el('button', { type: 'button', class: 'wbtn', 'aria-label': `Play a recording of someone saying ${w}`, onclick: () => { playClip(c); } }, el('span', { 'aria-hidden': 'true' }, EMOJI[w]), w));
 const wordsRow1 = el('div', { class: 'words beckon', role: 'group', 'aria-label': 'Built-in voices' }, wordBtns);
-// Nothing plays on arrival: the first word tapped (or the mic) starts panel 1.
-function started1() { wfHint.remove(); micBtn1.classList.remove('beckon'); wordsRow1.classList.remove('beckon'); }
+// Nothing plays on arrival: the first word tapped starts panel 1.
+function started1() { wfHint.remove(); wordsRow1.classList.remove('beckon'); }
 const snapCv = picCanvas({ role: 'img', 'aria-label': 'The last word as a 32 by 32 picture: what the recogniser sees.' });
 const snapCap = el('p', { class: 'cap' }, 'Last word, as the recogniser sees it (1 second, 32×32).');
 T.main.append(el('section', { class: 'panel' },
-  el('div', { class: 'stage-head' }, el('h3', {}, 'See your voice'), el('span', { class: 'pill' }, 'spectrogram')),
+  el('div', { class: 'stage-head' }, el('h3', {}, 'See a word'), el('span', { class: 'pill' }, 'spectrogram')),
   el('div', { class: 'p1-grid' },
     el('div', { class: 'col' },
       wfStage,
       el('div', { class: 'wf-key', 'aria-hidden': 'true' }, 'quiet', el('span', { class: 'wf-grad' }), 'loud'),
-      el('div', { class: 'mic-row' }, micBtn1, el('div', { class: 'meter', role: 'meter', 'aria-label': 'Loudness' }, meterFill)),
+      el('div', { class: 'meter', role: 'meter', 'aria-label': 'Loudness' }, meterFill),
       say,
-      el('p', { class: 'note small' }, 'Built-in words (tap one to hear it):'),
+      el('p', { class: 'note small' }, 'Words (tap one to hear it):'),
       wordsRow1),
     el('div', { class: 'snap' }, snapCv, snapCap))));
 
@@ -274,7 +193,7 @@ function drawWaterfall() {
   meterFill.style.width = `${Math.min(100, Math.sqrt(level) * 260)}%`;
 }
 
-// Demo (unused now: nothing plays until the learner taps a word or turns on the mic).
+// Demo (unused now: nothing plays until the learner taps a word).
 let demo = null;
 function tickDemo(dt) {
   if (!demo || !CLIPS || playing) return;
@@ -283,7 +202,6 @@ function tickDemo(dt) {
 }
 
 const playedWords = new Set();
-let micWords = 0, lastMic = null;
 function heard(pcm, info) {
   const pic = F.wordPicture(pcm);
   paintPicture(snapCv, pic);
@@ -294,11 +212,6 @@ function heard(pcm, info) {
     say.textContent = sayFor(info.word);
     if (!done(0) && playedWords.size >= 3) { toast('Three words, three different pictures. Sound is now an image!', 3400); T.complete(0); }
     else if (!done(0) && info.target === 'p1') toast(`${playedWords.size}/3 different words`);
-  } else {
-    micWords++;
-    snapCap.textContent = `Your word #${micWords}: 1 second, 32×32.`;
-    lastMic = { pcm, pic };
-    if (!done(0)) { toast('That’s your voice as a picture!', 3000); T.complete(0); }
   }
   recognise(pic, info);
 }
@@ -318,10 +231,9 @@ function sayFor(c) {
    ===================================================================== */
 const BATCH = 16, LR = 0.003, EVAL_EVERY = 320;
 const REC_PAUSED = 'Mission done. Training is paused so you can see the result. Press ▶ Train to carry on.';
-let cnn, seed = 1, seen = 0, acc = null, best = 0, training = false, accum = 0, order = [], cursor = 0, burst = null;
-const mine = [];                                   // learner's own recordings: { x, y }
+let cnn, seed = 1, seen = 0, acc = null, best = 0, training = false, accum = 0, order = [], cursor = 0;
 const accPts = [];
-const sSeen = stat('Clips heard', '0'), sAcc = stat('Test score', '–'), sMine = stat('Your clips', '0');
+const sSeen = stat('Clips heard', '0'), sAcc = stat('Test score', '–');
 sAcc.title = 'Share of 300 recordings by people it never trained on that it names right.';
 const trainBtn = button('▶ Train', () => (training ? stopTrain() : startTrain()));
 const stepBtn = button('Step', () => { stopTrain(); stepOnce(); }, 'ghost');
@@ -334,7 +246,7 @@ const recNote = el('p', { class: 'note small', 'aria-live': 'polite' }, 'Six wor
 T.main.append(T.gate(1, el('section', { class: 'panel' },
   el('div', { class: 'stage-head' }, el('h3', {}, 'Train the word recogniser'), el('span', { class: 'pill' }, '1,200 voices · 6 words')),
   el('div', { class: 'col' },
-    el('div', { class: 'stat-row three' }, sSeen, sAcc, sMine),
+    el('div', { class: 'stat-row' }, sSeen, sAcc),
     el('div', { class: 'controls' }, trainBtn, stepBtn, resetBtn),
     el('div', { class: 'chart-head' }, el('h3', {}, 'Words labelled right'), el('span', { class: 'muted small' }, `300 recordings by new people · goal ${REC_GOAL * 100}%`)),
     chartBox, recNote))));
@@ -351,21 +263,15 @@ function resetCnn(newSeed) {
   if (lastPic) recognise(lastPic.pic, lastPic.info, true);
 }
 function startTrain() { if (!SPECS) { toast('Loading the recordings…'); return; } trainBtn.classList.remove('beckon'); training = true; trainBtn.textContent = '⏸ Pause'; trainBtn.classList.add('active'); }
-function stopTrain() { training = false; burst = null; trainBtn.textContent = '▶ Train'; trainBtn.classList.remove('active'); }
-// One training example: usually from the dataset; sometimes one of the learner's clips, shifted a little in time.
-const augR = rng(99);
+function stopTrain() { training = false; trainBtn.textContent = '▶ Train'; trainBtn.classList.remove('active'); }
+// One training example from the dataset.
 function example() {
-  if (mine.length && augR() < Math.min(0.3, 0.06 * mine.length + 0.1)) {
-    const m = mine[augR.int(mine.length)], sh = augR.int(7) - 3, x = new Float32Array(1024);
-    for (let r = 0; r < 32; r++) for (let t = 0; t < 32; t++) { const s = t - sh; if (s >= 0 && s < 32) x[r * 32 + t] = m.x[r * 32 + s]; }
-    return [x, m.y];
-  }
   if (cursor >= order.length) { rng(seed + seen).shuffle(order); cursor = 0; }
   const k = order[cursor++]; return [SPECS.trX[k], SPECS.trY[k]];
 }
 function trainOne() {
   const [x, y] = example(); C.accumulate(cnn, x, y);
-  if (++accum >= BATCH) { C.applyAdam(cnn, accum, LR); accum = 0; seen += BATCH; if (seen % EVAL_EVERY === 0 && !evalList) evalStart(); if (burst) { burst.left -= BATCH; if (burst.left <= 0) { const b = burst; burst = null; if (b.stop) { stopTrain(); if (done(1)) recNote.textContent = REC_PAUSED; } afterBurst(); } } }
+  if (++accum >= BATCH) { C.applyAdam(cnn, accum, LR); accum = 0; seen += BATCH; if (seen % EVAL_EVERY === 0 && !evalList) evalStart(); }
 }
 function stepOnce() { if (!SPECS) return; for (let i = 0; i < BATCH; i++) trainOne(); while (accum) trainOne(); evalStart(); sSeen.set(fmtN(seen)); }
 let evalList = null, evalPos = 0, evalOk = 0;
@@ -377,84 +283,45 @@ function evalChunk(deadline) {
     evalList = null; acc = evalOk / SPECS.teX.length;
     accPts.push(acc * 100); chart.set(0, accPts); chart.set(1, accPts.map(() => REC_GOAL * 100));
     sAcc.set(pct(acc));
-    if (acc >= REC_GOAL && !sAcc.classList.contains('hot')) { sAcc.classList.add('hot'); toast(`${pct(acc)} on voices it never heard. Now talk to it!`, 3200); if (T.stage() === 1) setTimeout(() => T.show(talkPanel), 4000); }
+    if (acc >= REC_GOAL && !sAcc.classList.contains('hot')) { sAcc.classList.add('hot'); toast(`${pct(acc)} on voices it never heard. Now test it below!`, 3200); if (T.stage() === 1) setTimeout(() => T.show(talkPanel), 4000); }
     if (acc > best + 0.05 && acc < REC_GOAL && seen > 0) toast(`New best: ${pct(acc)} of words labelled right.`, 1600);
     best = Math.max(best, acc);
-    recNote.textContent = acc >= REC_GOAL ? 'Trained! Now use Talk to it, just below.' : 'Six words, so random guessing scores about 17%.';
+    recNote.textContent = acc >= REC_GOAL ? 'Trained! Now use Test it on new voices, just below.' : 'Six words, so random guessing scores about 17%.';
     if (done(1) && !training) recNote.textContent = REC_PAUSED;
     if (lastPic) recognise(lastPic.pic, lastPic.info, true);
   }
 }
 
 /* =====================================================================
-   Panel 3: talk to it (recognise + teach your own voice)
+   Panel 3: test it on new voices (built-in recordings it never trained on)
    ===================================================================== */
-const micBtn2 = button('🎙 Turn on the mic', micToggle); micBtns.push(micBtn2);
-const listenState = el('p', { class: 'note small', 'aria-live': 'polite' }, 'Mic off.');
-const playBtns = WORDS.map((w, c) => el('button', { type: 'button', class: 'wbtn', 'aria-label': `Play a built-in recording of ${w} to the recogniser`, onclick: () => playClip(c, { target: 'p3' }) }, el('span', { 'aria-hidden': 'true' }, EMOJI[w]), w));
+const playBtns = WORDS.map((w, c) => el('button', { type: 'button', class: 'wbtn', 'aria-label': `Play a recording of ${w} by someone it never trained on`, onclick: () => playClip(c, { target: 'p3' }) }, el('span', { 'aria-hidden': 'true' }, EMOJI[w]), w));
 const lisCv = picCanvas({ role: 'img', 'aria-label': 'The word picture the recogniser is looking at.' });
-const lisCap = el('p', { class: 'cap' }, 'Nothing heard yet');
+const lisCap = el('p', { class: 'cap' }, 'Nothing played yet');
 const pRows = WORDS.map(w => { const f = el('span', { class: 'pf' }), v = el('span', { class: 'pv' }, '–'); const r = el('div', { class: 'prow' }, el('span', { class: 'pl' }, `${EMOJI[w]} ${w}`), el('span', { class: 'pt' }, f), v); r.f = f; r.v = v; return r; });
-const verdict = el('p', { class: 'verdict', 'aria-live': 'polite' }, 'Say a word, or play a built-in one.');
-const teachBtns = WORDS.map((w, c) => el('button', { type: 'button', class: 'wbtn', 'aria-label': `I said ${w}: add my recording`, onclick: () => teach(c) }, el('span', { 'aria-hidden': 'true' }, EMOJI[w]), w));
-const mineBox = el('div', { class: 'mine', 'aria-live': 'polite' }, el('span', { class: 'muted small' }, 'Your recordings appear here.'));
-const teachBox = el('div', { class: 'teach' }, el('p', { class: 'teach-head' }, 'What did you say? Tap it to add your recording, then it retrains.'), el('div', { class: 'words', role: 'group', 'aria-label': 'Tell it which word you said' }, teachBtns), mineBox);
-teachBox.hidden = true;
+const verdict = el('p', { class: 'verdict', 'aria-live': 'polite' }, 'Tap a word below to play it to the recogniser.');
 const talkPanel = T.main.appendChild(T.gate(1, el('section', { class: 'panel' },
-  el('div', { class: 'stage-head' }, el('h3', {}, 'Talk to it'), el('span', { class: 'pill' }, 'your voice')),
+  el('div', { class: 'stage-head' }, el('h3', {}, 'Test it on new voices'), el('span', { class: 'pill' }, 'never heard before')),
   el('div', { class: 'col' },
-    el('div', { class: 'mic-row' }, micBtn2, listenState),
+    el('p', { class: 'note small' }, 'Each tap plays a recording by a different person:'),
+    el('div', { class: 'words', role: 'group', 'aria-label': 'Recordings for the recogniser' }, playBtns),
     el('div', { class: 'listen-grid' },
       el('div', { class: 'pic' }, lisCv, lisCap),
-      el('div', { class: 'col' }, verdict, el('div', { class: 'pbars' }, pRows))),
-    el('p', { class: 'note small' }, 'Or play a built-in voice (people it never trained on):'),
-    el('div', { class: 'words', role: 'group', 'aria-label': 'Built-in voices for the recogniser' }, playBtns),
-    teachBox))));
+      el('div', { class: 'col' }, verdict, el('div', { class: 'pbars' }, pRows)))))));
 
-let lastPic = null, teachFor = null;
+let lastPic = null;
 function recognise(pic, info, quiet = false) {
   if (!cnn) return;
   lastPic = { pic, info };
   paintPicture(lisCv, pic);
   const p = softmax(C.forward(cnn, pic).z); let top = 0; for (let i = 1; i < 6; i++) if (p[i] > p[top]) top = i;
   pRows.forEach((r, i) => { r.classList.toggle('top', i === top); r.f.style.width = `${Math.round(p[i] * 100)}%`; r.v.textContent = pct(p[i]); });
-  const fromMic = info.source === 'mic';
-  lisCap.textContent = fromMic ? `Your word #${micWords}` : info.source === 'demo' ? `Demo: “${WORDS[info.word]}”` : `Built-in voice: “${WORDS[info.word]}”`;
+  lisCap.textContent = info.source === 'demo' ? `Demo: “${WORDS[info.word]}”` : `Recording: “${WORDS[info.word]}”, voice ${info.voice + 1}`;
   if (!seen) { verdict.className = 'verdict'; verdict.textContent = `Untrained, so it’s guessing: ${label(top)}? Train it first.`; }
-  else if (fromMic) { verdict.className = 'verdict'; verdict.textContent = `I heard: ${label(top)} (${pct(p[top])} sure)`; }
   else { const ok = top === info.word; verdict.className = 'verdict ' + (ok ? 'ok' : 'bad'); verdict.textContent = ok ? `✓ ${label(top)}, ${pct(p[top])} sure` : `✗ It thinks ${label(top)}. It was ${WORDS[info.word]}.`; }
-  if (fromMic && !quiet) { teachFor = { x: pic }; teachBox.hidden = false; }
   if (quiet) return;
   if (info.source === 'clip' && seen && acc != null && acc >= REC_GOAL && top === info.word && !done(1)) { toast('It understood a voice it never heard before!', 3400); T.complete(1); }
   else if (info.source === 'clip' && seen && (acc == null || acc < REC_GOAL) && !done(1) && info.target === 'p3') toast(`Train it to ${REC_GOAL * 100}% first (now ${acc == null ? '–' : pct(acc)}).`);
-}
-let retest = null;
-function teach(c) {
-  if (!teachFor) return;
-  mine.push({ x: teachFor.x, y: c });
-  const p = softmax(C.forward(cnn, teachFor.x).z); let top = 0; for (let i = 1; i < 6; i++) if (p[i] > p[top]) top = i;
-  retest = { x: teachFor.x, y: c, before: p[c] };
-  teachFor = null;
-  sMine.set(String(mine.length));
-  const cv = picCanvas({ 'aria-hidden': 'true' }); paintPicture(cv, mine[mine.length - 1].x);
-  if (mine.length === 1) mineBox.replaceChildren();
-  mineBox.append(el('span', { class: 'chip' }, cv, label(c)));
-  if (!SPECS) return;
-  const completing = acc != null && acc >= REC_GOAL && !done(1);
-  if (!completing) toast(top === c ? `Right! Added your “${WORDS[c]}”. Retraining…` : `Added your “${WORDS[c]}”. Retraining with your voice…`, 2600);
-  // A short retrain on the new clip; if this completes the mission, training stops when the retrain ends.
-  burst = { left: 640, stop: !training || completing }; if (!training) { training = true; trainBtn.classList.remove('beckon'); trainBtn.textContent = '⏸ Pause'; trainBtn.classList.add('active'); }
-  verdict.className = 'verdict'; verdict.textContent = `Retraining with your ${mine.length} clip${mine.length > 1 ? 's' : ''}…`;
-  if (completing) { toast(top === c ? 'It understood you! Your clip is added too.' : `It misheard, so your “${WORDS[c]}” goes into training.`, 3400); T.complete(1); }
-}
-function afterBurst() {
-  if (!retest) return;
-  const p = softmax(C.forward(cnn, retest.x).z), now = p[retest.y];
-  let top = 0; for (let i = 1; i < 6; i++) if (p[i] > p[top]) top = i;
-  verdict.className = 'verdict ' + (top === retest.y ? 'ok' : 'bad');
-  verdict.textContent = `After retraining, your “${WORDS[retest.y]}”: ${pct(retest.before)} → ${pct(now)} sure.`;
-  if (now > retest.before + 0.05) toast(`Adapted to your voice: ${pct(retest.before)} → ${pct(now)}`, 3000);
-  retest = null;
 }
 
 /* =====================================================================
@@ -710,24 +577,22 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) loop.
 
 tReset();
 tune = M.excerpt(THELD[0]); tune.stopped = true; tuneTitle = `Real jig: “${THELD[0].title}”`;
-paintZone(); paintMic();
+paintZone();
 loop.start();
 clipsReady.then(() => { wfLoading.remove(); }).catch(() => { wfLoading.textContent = 'Could not load the voices. Try reloading.'; });
 specsReady.then(() => { recLoading.remove(); resetCnn(false); }).catch(() => { recLoading.textContent = 'Could not load the recordings. Try reloading.'; });
 
 // When a mission completes, what is running pauses so the finished state stays on screen (owner request):
-// the mic and the scrolling spectrogram, and whichever network is training. A tune just made plays to its end
+// the scrolling spectrogram and whichever network is training. A tune just made plays to its end
 // (hearing it is the result). The talk panel still scrolls into view 4 s after the test score hits the goal.
 T.onComplete(i => {
   const was = [];
-  if (micStream) { micOff(); was.push('mic'); }
   wfHold = true; level = 0;
-  if (training && burst) { burst.stop = true; was.push('retrain'); }   // a retrain on your clip finishes, then stops
-  else if (training) { stopTrain(); was.push('training'); }
+  if (training) { stopTrain(); was.push('training'); }
   if (tTraining) { tStop(); was.push('training'); }
-  const note = `Mission done. ${was.includes('retrain') ? 'Training pauses once it has learned your clip,' : was.includes('training') ? 'Training is paused' : 'Paused'} so you can see the result.`;
-  if (i === 0) say.textContent = `${note} ${micFailed ? 'Tap a word' : 'Tap a word or turn on the mic'} to carry on.`;
-  else if (i === 1) recNote.textContent = was.includes('retrain') ? note : REC_PAUSED;
+  const note = `Mission done. ${was.includes('training') ? 'Training is paused' : 'Paused'} so you can see the result.`;
+  if (i === 0) say.textContent = `${note} Tap a word to carry on.`;
+  else if (i === 1) recNote.textContent = REC_PAUSED;
   else rollCap.textContent += ` ${note}`;
 });
 
@@ -739,7 +604,7 @@ T.onStage(s => {
 
 // Harmless test hook for automated checks.
 window.__audio = {
-  get acc() { return acc; }, get seen() { return seen; }, get tHit() { return tHit; }, get training() { return training; }, get tTraining() { return tTraining; }, get wfHold() { return wfHold; }, get tseen() { return tr.seen; }, get mic() { return !!micStream; }, get micWords() { return micWords; },
-  get mine() { return mine.length; }, get level() { return level; }, get mode() { return mode; },
-  playClip, teach, recognise: () => lastPic, makeTune, tuneSecs: () => (tune ? +(Math.max(0, ...tune.map(n => n.t + n.len)) * SIX).toFixed(1) : null), setTemp: v => { tempS.value = v; paintZone(); },
+  get acc() { return acc; }, get seen() { return seen; }, get tHit() { return tHit; }, get training() { return training; }, get tTraining() { return tTraining; }, get wfHold() { return wfHold; }, get tseen() { return tr.seen; },
+  get level() { return level; }, get mode() { return mode; },
+  playClip, recognise: () => lastPic, makeTune, tuneSecs: () => (tune ? +(Math.max(0, ...tune.map(n => n.t + n.len)) * SIX).toFixed(1) : null), setTemp: v => { tempS.value = v; paintZone(); },
 };
