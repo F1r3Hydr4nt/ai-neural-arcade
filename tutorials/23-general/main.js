@@ -14,7 +14,7 @@ const T = tutorialPage(23, {
   missions: [
     { concept: 'Narrow AI', title: 'Out of its depth',
       html: '<p>Narrow AI is good at one task and lost outside it. The doodle network has only seen white lines on black, and the Pong neuron only knows “up” or “down”.</p>',
-      try: 'Press ▶ Play and let the Pong neuron finish 3 Snake games. Then tap 3 photos.' },
+      try: 'Press ▶ Play and watch the Pong neuron lose 3 Snake games (it can’t win). Then tap 3 photos.' },
     { concept: 'AGI', title: 'Fill a whole row',
       html: '<p>Each row is one model, each column a task. Artificial general intelligence (AGI) means one system that can do the whole row, the way you can.</p>',
       try: 'Tap 3 model names in the grid, like 🏓 Pong, to test each one on every task.' },
@@ -197,6 +197,7 @@ function runPhoto(auto = false) {
   else if (right) photoCap.innerHTML = `Right this time, but only ${pct(conf)} sure. Try the other view: one change and it falls apart.`;
   else photoCap.innerHTML = `It’s a <b>${word(info.y)}</b>. Fur, feathers and shadows look nothing like the white pen lines it learned from.`;
   if (!auto) {
+    unbeckon(thumbs);
     tried.add(cur === 'you' ? 'you' + Date.now() : cur + mode);
     if (info && info.y != null) { if (right) rightSet.add(cur + mode); }
     const n = new Set([...tried].map(k => k.replace(/light|edges/, ''))).size;
@@ -205,8 +206,16 @@ function runPhoto(auto = false) {
   }
 }
 function photosTried() { return new Set([...tried].map(k => k.replace(/light|edges/, ''))).size; }
+let snakeShown = false;
 function checkMission1() {
   if (done(0)) return;
+  // The snake part ends after 3 games: the neuron never improves, so stop and point the learner at the photos.
+  if (games >= 3 && photosTried() < 3 && !snakeShown) {
+    snakeShown = true; snakeOn = false; pauseBtn.textContent = '▶ Play';
+    pongCap.append(el('span', { class: 'paused-note' }, ' That’s enough: it will never get better at Snake. Press ▶ Play to watch more.'));
+    toast('3 games, and the Pong neuron never wins: it was built for Pong, not Snake. Now tap 3 photos below.', 4200);
+    beckon(thumbs); setTimeout(() => T.show?.(thumbs, 'center'), 1200);
+  }
   if (photosTried() >= 3 && games >= 3) { toast('Brilliant at one thing, lost at anything else. That’s narrow AI.', 3800); T.complete(0); }
 }
 
