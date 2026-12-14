@@ -13,8 +13,8 @@ const T = tutorialPage(20, {
   intro: 'Bring a lander down gently on the pad. It must choose how much to burn, not just which way. Fly it by hand, hand over to a rule-based autopilot, then train a controller that learns from points alone, and see if it copes when gravity and wind change.',
   missions: [
     { concept: 'Control', title: 'You have the stick',
-      html: '<p>Fly by hand: burn the engine to slow down, nudge sideways to reach the pad. Then hand over. The autopilot reads height and speed ten times a second and corrects the throttle. That loop is called <b>control</b>.</p>',
-      try: 'Press ▶ Launch, then hold ▲ Burn (or ◀ ▶) for a second or two. Before you land, press 🤝 Hand over and let the autopilot land it.' },
+      html: '<p>Fly by hand: burn the engine to slow down, nudge sideways to reach the pad. Then hand over to the autopilot. It is ready to fly: nobody trained it, a person wrote its rules. It reads height and speed ten times a second and corrects the throttle. That loop is called <b>control</b>.</p>',
+      try: 'Press ▶ Launch and land on the pad yourself (hold ▲ Burn to slow down, ◀ ▶ to steer). Then press 🤝 Hand over and watch the autopilot land it too.' },
     { concept: 'Learning continuous actions', title: 'Throttle by trial and error',
       html: '<p>Snake picked one of three moves. This controller picks <b>amounts</b>: how hard to burn, and which way to push. It wobbles each amount a little and keeps the wobbles that earned more points.</p><p>The Fuel cost and Soft-landing bonus sliders set the points. Change one any time and keep training to see its habits change.</p>',
       try: `Press ▶ Train in Teach a controller and let it run (×5 speeds it up) until Landed reaches ${GOAL * 100}%.` },
@@ -205,7 +205,7 @@ function setPilot(p, user) {
 }
 function paintWho() {
   who.innerHTML = pilot === 'hand' ? '<b>You are flying.</b> Hold Burn to slow your fall. Too much and you climb away; too little and you crash.'
-    : pilot === 'auto' ? '<b>Autopilot:</b> hand-written rules. It wants to fall slower the lower it gets, and steers toward the pad. Every 0.1 s it compares and corrects.'
+    : pilot === 'auto' ? '<b>Autopilot:</b> ready to fly, no training needed: a person wrote its rules. It wants to fall slower the lower it gets, and steers toward the pad. Every 0.1 s it compares and corrects.'
       : `<b>Learner:</b> the neural controller from below${learner.batches ? `, after ${learner.flights.toLocaleString()} practice flights` : ', untrained so far'}. It trained on ${worldName(trainWorld)}.`;
 }
 function control(f) {
@@ -238,11 +238,17 @@ function onLand() {
   endT = res === 'landed' ? 2.6 : 2.2;
   if ((res === 'crashed' || res === 'lost') && !reduced && f.y <= 0) boom = Array.from({ length: 26 }, () => ({ x: px(f.x), y: py(0) - 14, vx: (Math.random() - 0.5) * 220, vy: -Math.random() * 220, t: 0.8 + Math.random() * 0.6 }));
   if (pilot === 'hand' && !handedOver) {
-    if (res === 'landed') { handLandings++; toast(handLandings === 1 ? '🧑‍🚀 You landed it by hand! Now try handing over mid-flight.' : 'Another hand landing. Smooth!', 2800); }
-    else if (!handCrashTip && res === 'crashed' && handTime > 0) { handCrashTip = true; toast('Ouch! Next time press Hand over before the ground comes up.', 3000); }
+    if (res === 'landed') {
+      handLandings++;
+      if (!done(0)) { toast(handLandings === 1 ? '🧑‍🚀 You landed it by hand! Now press 🤝 Hand over and watch the autopilot land.' : 'Another hand landing. Smooth! Now press 🤝 Hand over.', 3600); beckon(handBtn); }
+      else toast('Another hand landing. Smooth!', 2800);
+    }
+    else if (!handCrashTip && res === 'crashed' && handTime > 0) { handCrashTip = true; toast(`Ouch! Burn earlier and in short bursts: touch down slower than ${L.SAFE_VY} m/s.`, 3200); }
     if (handTime === 0 && ++idleFlights === 2 && !done(0)) { setTimeout(() => { if (pilot === 'hand') { setPilot('auto', false); toast('Demo: the autopilot flies until you press a control.', 3000); } }, 2300); }
   }
-  if (handedOver && res === 'landed' && handTime >= 0.5 && !done(0)) {
+  // Mission 1: you land it once by hand, then the autopilot lands it.
+  if (pilot === 'auto' && res === 'landed' && handLandings > 0 && !done(0)) {
+    unbeckon(handBtn);
     setTimeout(() => toast('Sense → compare → correct, many times a second: that loop is control.', 3600), 2600);
     T.complete(0);
   }
