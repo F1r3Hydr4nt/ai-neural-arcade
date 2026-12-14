@@ -86,7 +86,7 @@ export const MODELS = [
   { n: 13, icon: '💬', name: 'Story writer', short: 'Stories', can: { sense: 38 }, why: 'It reads and writes letters. It has no digits, can’t see a board, can’t hear.' },
   { n: 14, icon: '🧮', name: 'Adder', short: 'Adder', can: { add: 100 }, why: 'Its alphabet is the digits, + and =. Words are not in it.' },
   { n: 17, icon: '🔊', name: 'Word hearer', short: 'Hearer', can: { speech: 87 }, why: 'It only takes a 1-second sound picture.' },
-  { n: 18, icon: '🗣️', name: 'Say it, see it', short: 'Say+see', can: { speech: 65, doodle: 65 }, why: 'It maps sounds and drawings to one map, and nothing else.' },
+  { n: 18, icon: '🗣️', name: 'Play it, see it', short: 'Play+see', can: { speech: 65, doodle: 65 }, why: 'It maps sounds and drawings to one map, and nothing else.' },
   { n: 20, icon: '🚀', name: 'Lander', short: 'Lander', can: { land: 80 }, why: 'Four numbers in (position, speed), two engine settings out.' },
 ];
 export const YOU = { icon: '🧑', name: 'You', why: 'You can try every task here, though not best at each.' };

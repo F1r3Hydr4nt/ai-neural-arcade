@@ -60,7 +60,7 @@ export const TUTORIALS = [
   { n: 17, part: 4, slug: '17-audio', title: 'Speech and audio', icon: '🔊', io: 'both', ready: true,
     tagline: 'A six-word recogniser and a melody generator.',
     concepts: ['Spectrograms', 'Speech comprehension', 'Audio generation'] },
-  { n: 18, part: 4, slug: '18-say-see', title: 'Say it, see it', icon: '🗣️', io: 'both', ready: true,
+  { n: 18, part: 4, slug: '18-say-see', title: 'Play it, see it', icon: '🗣️', io: 'both', ready: true,
     tagline: 'Spoken words and doodles in one model.',
     concepts: ['Shared embeddings', 'Multimodal comprehension', 'Multimodal generation'] },
   { n: 19, part: 4, slug: '19-recommend', title: 'Recommending and forecasting', icon: '🎬', io: 'both', ready: true,

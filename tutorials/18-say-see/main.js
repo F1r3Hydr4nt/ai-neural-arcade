@@ -1,4 +1,4 @@
-// Level 18: Say it, see it. Two small encoders, one that listens (Level 17's word pictures) and one that
+// Level 18: Play it, see it. Two small encoders, one that listens (Level 17's word pictures) and one that
 // looks (Level 4's doodles), learn to put matching words and drawings on ONE map. Then the map is used
 // both ways (word → drawings, drawing → word) and to steer Level 16's doodle generator.
 import { tutorialPage, el, button, stat, makeCanvas, LineChart, Loop, toast, beckon, unbeckon } from '../../assets/js/arcade.js';
@@ -21,12 +21,12 @@ const T = tutorialPage(18, {
     { concept: 'Shared embeddings', title: 'One map, two senses',
       html: '<p>Each network turns its input into a point on the same map: ◆ for spoken words, ● for drawings.</p><p>Training pulls every spoken word toward drawings of the same thing and pushes it away from the rest.</p>',
       try: `Press ▶ Train and let it run until Match passes ${GOAL * 100}%.` },
-    { concept: 'Multimodal comprehension', title: 'Say it, find it',
+    { concept: 'Multimodal comprehension', title: 'Play it, find it',
       html: '<p>Your word lands on the map, and the drawings closest to it are its picks.</p><p>It works backwards too: a drawing lands on the map and finds the nearest spoken word.</p>',
-      try: 'Tap a word under Say it, find it until pick 1 is right, then tap a drawing.' },
-    { concept: 'Multimodal generation', title: 'Say it, see it',
+      try: 'Tap a word under Play it, find it until pick 1 is right, then tap image 1.' },
+    { concept: 'Multimodal generation', title: 'Play it, see it',
       html: '<p>Where your word lands tells Level 16’s generator what to draw. Near the cats it draws a cat; between cats and dogs, a bit of both.</p>',
-      try: 'Tap a word under Say it, see it and watch it get drawn.' },
+      try: 'Tap a word under Play it, see it and watch it get drawn.' },
   ],
 });
 
@@ -144,7 +144,7 @@ function finishEval() {
     if (!done(0) && score.both >= GOAL) T.complete(0);
   }
   refreshMarks();
-  // A word said earlier gets re-picked by the improved map (no mission credit: say it again).
+  // A word said earlier gets re-picked by the improved map (no mission credit: play it again).
   if (lastFind && !marks.tap && gridItems.length) findHeard(lastFind.x, lastFind.info, true);
 }
 let pausedNote = '';
@@ -261,7 +261,7 @@ function refreshMarks() {
 }
 
 /* =====================================================================
-   Panel 2: say it, find it (and the reverse)
+   Panel 2: play it, find it (and the reverse)
    ===================================================================== */
 const grid = el('div', { class: 'dgrid', role: 'group', 'aria-label': 'Twelve drawings to pick from' });
 let gridItems = [];
@@ -269,7 +269,7 @@ const findVerdict = el('p', { class: 'verdict', 'aria-live': 'polite' }, 'Tap a 
 const checks = { fwd: el('li', {}, 'A word finds a right drawing'), rev: el('li', {}, 'A drawing finds its spoken word') };
 const newGridBtn = button('New drawings', () => newGrid(), 'ghost small');
 T.main.append(T.gate(1, el('section', { class: 'panel' },
-  el('div', { class: 'stage-head' }, el('h3', {}, 'Say it, find it'), el('span', { class: 'pill' }, 'word ⇄ drawing')),
+  el('div', { class: 'stage-head' }, el('h3', {}, 'Play it, find it'), el('span', { class: 'pill' }, 'word ⇄ drawing')),
   el('div', { class: 'col' },
     voiceBar('find'),
     grid,
@@ -321,14 +321,14 @@ function reverse(it) {
   gridItems.forEach(g => { g.btn.classList.remove('pick', 'ok', 'bad', 'tapped'); g.badge.textContent = ''; });
   it.btn.classList.add('tapped', cl.c === it.c ? 'ok' : 'bad');
   findVerdict.className = 'verdict ' + (cl.c === it.c ? 'ok' : 'bad');
-  findVerdict.textContent = `This ${EMOJI[WORDS[it.c]]} → closest voice says “${WORDS[cl.c]}” (voice ${cl.v + 1}).` + (cl.c === it.c ? ' ✓' : untrainedHint());
+  findVerdict.textContent = `This ${EMOJI[WORDS[it.c]]} → closest voice says “${WORDS[cl.c]}” (voice ${cl.v + 1}).` + (cl.c === it.c ? ' ✓' : untrainedHint() || ' Tap another word, then its image 1.');
   if (cl.c === it.c && !revDone) { revDone = true; toast('A drawing found its spoken word!'); }
   paintChecks(); checkFind();
 }
 function checkFind() { if (fwdDone && revDone && !done(1)) T.complete(1); }
 
 /* =====================================================================
-   Panel 3: say it, see it (the map steers Level 16's generator)
+   Panel 3: play it, see it (the map steers Level 16's generator)
    ===================================================================== */
 const GS = 3, GSZ = 28 * 3;
 const genCvs = [0, 1, 2].map(i => makeCanvas(GSZ, GSZ, { role: 'img', 'aria-label': `Generated drawing ${i + 1}` }));
@@ -344,7 +344,7 @@ const genCap = el('p', { class: 'verdict', 'aria-live': 'polite' }, 'Say or play
 let lastDraw = null;
 const againBtn = button('✏️ Draw it again', () => { if (lastDraw) generate(lastDraw, true); }, 'ghost'); againBtn.disabled = true;
 T.main.append(T.gate(2, el('section', { class: 'panel' },
-  el('div', { class: 'stage-head' }, el('h3', {}, 'Say it, see it'), el('span', { class: 'pill' }, 'voice → map → generator')),
+  el('div', { class: 'stage-head' }, el('h3', {}, 'Play it, see it'), el('span', { class: 'pill' }, 'voice → map → generator')),
   el('div', { class: 'col' },
     voiceBar('draw'),
     el('div', { class: 'p3-grid' },
