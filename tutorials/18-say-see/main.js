@@ -8,7 +8,6 @@ import { pool } from '../04-doodles/recog.js';
 import * as F from '../17-audio/features.js';
 import { loadDecoder, decode } from '../16-vision/gen.js';
 import * as E from './embed.js';
-import { makeMic } from './mic.js';
 
 const WORDS = CATEGORIES;                     // bed, bird, cat, dog, house, tree
 const GOAL = 0.65;                            // matching score for mission 1
@@ -17,17 +16,17 @@ const COL = ['#6FB7FF', '#FFB84D', '#FF6F91', '#5EE6C9', '#B18CFF', '#9BE36B'];
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const T = tutorialPage(18, {
-  intro: 'One model that both hears and sees. A listening network and a looking network learn one shared map, so the spoken word “cat” lands next to drawings of cats. Closeness on the map means the same meaning, so you can find drawings just by saying a word.',
+  intro: 'One model that both hears and sees. A listening network and a looking network learn one shared map, so the spoken word “cat” lands next to drawings of cats. Closeness on the map means the same meaning, so a spoken word can find its drawings.',
   missions: [
     { concept: 'Shared embeddings', title: 'One map, two senses',
       html: '<p>Each network turns its input into a point on the same map: ◆ for spoken words, ● for drawings.</p><p>Training pulls every spoken word toward drawings of the same thing and pushes it away from the rest.</p>',
       try: `Press ▶ Train and let it run until Match passes ${GOAL * 100}%.` },
     { concept: 'Multimodal comprehension', title: 'Say it, find it',
       html: '<p>Your word lands on the map, and the drawings closest to it are its picks.</p><p>It works backwards too: a drawing lands on the map and finds the nearest spoken word.</p>',
-      try: 'Tap a word under Say it, find it (or press 🎙 Use my mic) until pick 1 is right, then tap a drawing.' },
+      try: 'Tap a word under Say it, find it until pick 1 is right, then tap a drawing.' },
     { concept: 'Multimodal generation', title: 'Say it, see it',
       html: '<p>Where your word lands tells Level 16’s generator what to draw. Near the cats it draws a cat; between cats and dogs, a bit of both.</p>',
-      try: 'Tap a word under Say it, see it (or press 🎙 Use my mic and say one) and watch it get drawn.' },
+      try: 'Tap a word under Say it, see it and watch it get drawn.' },
   ],
 });
 
@@ -65,7 +64,7 @@ const clipsReady = fetchBin('../17-audio/clips.bin').then(buf => {
 const decReady = fetch(new URL('../16-vision/gen.json', import.meta.url)).then(r => r.json()).then(j => { dec = loadDecoder(j); });
 
 /* =====================================================================
-   Sound: built-in voices and the microphone
+   Sound: built-in voices (recordings of real people)
    ===================================================================== */
 let ac = null;
 function getAC() { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); return ac; }
@@ -75,7 +74,6 @@ function playPcm(pcm) {
     const a = getAC(), ab = a.createBuffer(1, pcm.length, F.SR); ab.copyToChannel(pcm, 0);
     const s = a.createBufferSource(), g = a.createGain(); g.gain.value = 0.8; s.buffer = ab; s.connect(g); g.connect(a.destination); s.start();
   } catch {}
-  mic.mute(pcm.length / F.SR * 1000 + 400);
 }
 // Play a built-in voice saying word c, and send what was "heard" to a panel.
 function playWord(c, target) {
@@ -84,33 +82,12 @@ function playWord(c, target) {
   const clip = CLIPS[c * 3 + v]; playPcm(clip.pcm);
   setTimeout(() => heard(clip.x, { word: c, voice: v, target }), reduced ? 0 : 450);
 }
-let micFailed = false, micBusy = false, micWords = 0;
-const micBtns = [], meters = [];
-const mic = makeMic(getAC, {
-  onWord: pcm => { micWords++; const x = F.wordPicture(pcm); if (T.stage() >= 1) heard(x, { word: null, target: 'find' }); if (T.stage() >= 2) heard(x, { word: null, target: 'draw' }); },
-  onLevel: v => { for (const m of meters) m.style.width = `${Math.min(100, Math.sqrt(v) * 260)}%`; },
-});
-async function micToggle() {
-  if (mic.on) { mic.stop(); paintMic(); return; }
-  micBusy = true; paintMic();
-  try { await mic.start(); toast('Mic on. Say bed, bird, cat, dog, house or tree!'); }
-  catch { micFailed = true; toast('No microphone here. The built-in voices work just the same.', 3200); }
-  micBusy = false; paintMic();
-}
-function paintMic() {
-  for (const b of micBtns) { b.disabled = micBusy; b.textContent = micBusy ? 'Asking…' : mic.on ? '■ Stop mic' : '🎙 Use my mic'; b.classList.toggle('active', mic.on); }
-  for (const n of micNotes) n.textContent = mic.on ? 'Listening… say one of the six words.' : micFailed ? 'No mic: tap a built-in voice instead.' : 'Or tap a built-in voice:';
-}
-const micNotes = [], wordRows = {};
+const wordRows = {};
 function voiceBar(target) {
-  const b = button('🎙 Use my mic', micToggle, 'ghost'); micBtns.push(b);
-  const fill = el('span'); meters.push(fill);
-  const note = el('p', { class: 'note small vb-note' }, 'Or tap a built-in voice:'); micNotes.push(note);
+  const note = el('p', { class: 'note small vb-note' }, 'Tap a word to hear a recording of someone saying it:');
   const words = WORDS.map((w, c) => el('button', { type: 'button', class: 'wbtn', 'aria-label': `Play a recording of someone saying ${w}`, onclick: () => playWord(c, target) }, el('span', { 'aria-hidden': 'true' }, EMOJI[w]), w));
   const row = wordRows[target] = el('div', { class: 'words', role: 'group', 'aria-label': 'Built-in voices' }, words);
-  return el('div', { class: 'voicebar' },
-    el('div', { class: 'mic-row' }, b, el('div', { class: 'meter', role: 'meter', 'aria-label': 'Microphone loudness' }, fill)),
-    note, row);
+  return el('div', { class: 'voicebar' }, note, row);
 }
 
 /* =====================================================================
@@ -288,7 +265,7 @@ function refreshMarks() {
    ===================================================================== */
 const grid = el('div', { class: 'dgrid', role: 'group', 'aria-label': 'Twelve drawings to pick from' });
 let gridItems = [];
-const findVerdict = el('p', { class: 'verdict', 'aria-live': 'polite' }, 'Tap a word above (or use your mic) to start: the map picks the drawings closest to it.');
+const findVerdict = el('p', { class: 'verdict', 'aria-live': 'polite' }, 'Tap a word above to start: the map picks the drawings closest to it.');
 const checks = { fwd: el('li', {}, 'A word finds a right drawing'), rev: el('li', {}, 'A drawing finds its spoken word') };
 const newGridBtn = button('New drawings', () => newGrid(), 'ghost small');
 T.main.append(T.gate(1, el('section', { class: 'panel' },
@@ -328,18 +305,11 @@ function findHeard(x, info, quiet = false) {
   marks.find = { kind: 'word', x, pos: E.embedAudio(model, x) }; lastFind = { x, info };
   const picks = rankGrid();
   const em = picks.map(p => EMOJI[WORDS[p.c]]).join(' ');
-  if (info.word != null) {
-    const right = picks.filter(p => p.c === info.word).length;
-    picks.forEach(p => p.btn.classList.add(p.c === info.word ? 'ok' : 'bad'));
-    findVerdict.className = 'verdict ' + (picks[0].c === info.word ? 'ok' : 'bad');
-    findVerdict.textContent = `Heard “${WORDS[info.word]}” → picks ${em}: ${right} of 3 right.` + (picks[0].c === info.word ? '' : untrainedHint());
-    if (picks[0].c === info.word && !fwdDone && !quiet) { fwdDone = true; toast('Your word found its drawing!'); }
-  } else {
-    const guess = E.nearestIdx(marks.find.pos, cD);
-    findVerdict.className = 'verdict';
-    findVerdict.textContent = `Heard you → picks ${em}. The map thinks you said “${WORDS[guess]}”.` + untrainedHint();
-    if (!fwdDone && !quiet && score && score.both >= 0.5) { fwdDone = true; toast('Your own voice found drawings!'); }
-  }
+  const right = picks.filter(p => p.c === info.word).length;
+  picks.forEach(p => p.btn.classList.add(p.c === info.word ? 'ok' : 'bad'));
+  findVerdict.className = 'verdict ' + (picks[0].c === info.word ? 'ok' : 'bad');
+  findVerdict.textContent = `Heard “${WORDS[info.word]}” → picks ${em}: ${right} of 3 right.` + (picks[0].c === info.word ? '' : untrainedHint());
+  if (picks[0].c === info.word && !fwdDone && !quiet) { fwdDone = true; toast('Your word found its drawing!'); }
   paintChecks(); checkFind();
 }
 function reverse(it) {
@@ -382,7 +352,7 @@ T.main.append(T.gate(2, el('section', { class: 'panel' },
       el('div', { class: 'col' }, el('p', { class: 'teach-head' }, 'Level 16’s generator draws:'), genStage)),
     genCap,
     el('div', { class: 'controls' }, againBtn)))));
-T.main.append(el('p', { class: 'credit' }, 'Drawings: Google’s Quick, Draw! dataset (CC BY 4.0 licence, Creative Commons Attribution: free to reuse with credit). Voices: Google’s Speech Commands dataset (Warden 2018, CC BY 4.0), turned into 32×32 word pictures by Level 17’s code. The generator is Level 16’s. Both encoders train in your browser; nothing you say leaves your device.'));
+T.main.append(el('p', { class: 'credit' }, 'Drawings: Google’s Quick, Draw! dataset (CC BY 4.0 licence, Creative Commons Attribution: free to reuse with credit). Voices: Google’s Speech Commands dataset (Warden 2018, CC BY 4.0), turned into 32×32 word pictures by Level 17’s code. The generator is Level 16’s. Both encoders train in your browser; nothing leaves your device.'));
 
 let sharp = 4;
 function drawHeard(x, info) {
@@ -405,12 +375,12 @@ function generate(info, again) {
   reveal = { imgs, t: 0 };
   const mix = w.map((v, c) => [v, c]).sort((a, b) => b[0] - a[0]);
   const desc = mix[1][0] > 0.2 ? `mostly ${WORDS[mix[0][1]]}, a bit ${WORDS[mix[1][1]]}` : WORDS[top];
-  const who = info.word != null ? `“${WORDS[info.word]}”` : 'Your word';
-  const ok = info.word == null || top === info.word;
-  genCap.className = 'verdict ' + (info.word == null ? '' : ok ? 'ok' : 'bad');
+  const who = `“${WORDS[info.word]}”`;
+  const ok = top === info.word;
+  genCap.className = 'verdict ' + (ok ? 'ok' : 'bad');
   genCap.textContent = `${who} landed near the ${WORDS[top]} drawings, so it draws: ${desc}.` + (ok ? '' : untrainedHint());
-  if (!again && ok && !done(2) && (info.word != null || (score && score.both >= 0.5))) { T.complete(2); }
-  else if (!again && ok && info.word != null && done(2)) toast(`${EMOJI[WORDS[top]]} Drawn from a voice!`);
+  if (!again && ok && !done(2)) { T.complete(2); }
+  else if (!again && ok && done(2)) toast(`${EMOJI[WORDS[top]]} Drawn from a voice!`);
 }
 function drawReveal(dt) {
   if (!reveal) return;
@@ -444,26 +414,23 @@ const loop = new Loop(dt => {
   fitView(dt); easePoints(dt); drawMap(t0); drawReveal(dt);
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) loop.stop(); else loop.start(); });
-loop.start(); paintMic(); paintChecks();
+loop.start(); paintChecks();
 trainBtn.classList.add('beckon'); // no auto-start: the learner presses Train to begin mission 1
 
 // Missions 2 and 3 start with the learner's own word: nothing listens or draws until they tap one.
-// The mic is switched off when mission 3 appears, so a stray sound can't draw (and pass it) by itself.
-// When a mission completes, training (and the mic) pause so the finished map stays on screen (owner request).
+// When a mission completes, training pauses so the finished map stays on screen (owner request).
 T.onComplete(i => {
   if (training) {
     stopTrain();
     pausedNote = ' Paused so you can see the result. Press ▶ Keep training to go on.';
     if (score) mapNote.textContent = mapNote.textContent.replace(/ Paused so.*$/, '') + pausedNote;
   }
-  if (mic.on) { mic.stop(); paintMic(); }
 });
 T.onStage(st => {
   if (st === 1) beckon(wordRows.find);
   if (st === 2) {
-    if (mic.on) { mic.stop(); paintMic(); }
     unbeckon(wordRows.find); beckon(wordRows.draw);
-    genCap.className = 'verdict'; genCap.textContent = 'Tap a word above (or press 🎙 Use my mic) to start. Where it lands on the map decides what gets drawn.';
+    genCap.className = 'verdict'; genCap.textContent = 'Tap a word above to start. Where it lands on the map decides what gets drawn.';
   }
 });
 
@@ -475,7 +442,7 @@ clipsReady.catch(() => toast('Could not load the built-in voices.'));
 // Harmless test hook for automated checks.
 window.__saysee = {
   get ready() { return !!(model && CLIPS && dec); }, get score() { return score; }, get steps() { return model?.steps ?? 0; },
-  get training() { return training; }, get micWords() { return micWords; }, get mic() { return mic.on; },
+  get training() { return training; },
   get grid() { return gridItems.map(i => i.c); }, get fwd() { return fwdDone; }, get rev() { return revDone; },
   playWord, tapGrid: i => reverse(gridItems[i]), train: startTrain, stop: stopTrain,
   bestTap() { // index of a grid drawing whose nearest voice is right, if any
