@@ -4,9 +4,7 @@ Most of today's AI is built from simple artificial neurons, loosely inspired by 
 
 AI: Neural Arcade is a series of 23 interactive tutorials that teach how AI learns, reasons, creates and fails. Each tutorial builds one small working model that trains (or runs) in the learner's browser. Learners use buttons, sliders and drawing. They never write code.
 
-**Play it:** https://f1r3hydr4nt.github.io/ai-neural-arcade/
-
-**Development conversation:** https://claude.ai/code/session_01YGvqVBkUTDdeiX1GE3SGW9 (the Claude Code session where this was planned, built and revised)
+**[Start here: Meet your first neuron](https://f1r3hydr4nt.github.io/ai-neural-arcade/#first-neuron)**
 
 ## The five parts
 
