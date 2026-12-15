@@ -1,0 +1,56 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>20. Lunar lander · AI: Neural Arcade</title><meta name="theme-color" content="#0E1024">
+<link rel="stylesheet" href="../../assets/css/arcade.css">
+<style>
+  .stage-head { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .stage-head h3 { margin: 0; }
+  .col { display: grid; gap: 12px; align-content: start; min-width: 0; }
+  .note.small { font-size: .82rem; color: var(--ink); margin: 0; }
+  .grid-a { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 720px) { .grid-a { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); } }
+  .stat-row.four { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .stat-row.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .stat-row .stat { padding: 8px 10px; min-width: 0; }
+  .stat-row .stat .k { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .68rem; letter-spacing: .6px; }
+  .stat-row .stat .v { font-size: 1.2rem; white-space: nowrap; }
+  .stat.hot { box-shadow: inset 0 0 0 2px var(--mint); }
+  .stat.warn { box-shadow: inset 0 0 0 2px var(--pink); }
+  .stat.warn .v { color: var(--pink); }
+  @media (max-width: 420px), (min-width: 720px) { .stat-row.four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  /* hand controls */
+  .stick { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 10px; }
+  .hold { min-height: 64px; border: 0; border-radius: 18px; background: var(--panel-2); color: var(--ink); font: 700 1.05rem var(--font-body); box-shadow: inset 0 0 0 2px var(--line), 0 4px 0 #15183a; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: none; -webkit-touch-callout: none; }
+  .hold .big { display: block; font-size: 1.5rem; line-height: 1; }
+  .hold.on { background: var(--accent); color: #1a1030; box-shadow: 0 0 0 2px var(--accent), 0 0 18px color-mix(in srgb, var(--accent) 60%, transparent); transform: translateY(2px); }
+  .hold[disabled] { opacity: .4; cursor: not-allowed; }
+  .pilot-row { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; }
+  .pilot-row .seg { flex-wrap: nowrap; }
+  .pilot-row .seg button { padding: 6px 11px; white-space: nowrap; }
+
+  /* throttle gauges */
+  .gauges { display: grid; gap: 8px; background: #0a0c1c; border-radius: var(--radius-sm); box-shadow: inset 0 0 0 2px var(--line); padding: 10px 12px; }
+  .gauges .k { font-weight: 800; font-size: .7rem; letter-spacing: 1px; text-transform: uppercase; color: var(--ink-3); }
+  .grow { display: grid; grid-template-columns: 5.8em minmax(0, 1fr) 3.6em; gap: 8px; align-items: center; font: 600 .85rem var(--font-body); color: var(--ink-2); }
+  .gt { position: relative; height: 12px; border-radius: 6px; background: var(--bg-2); overflow: hidden; }
+  .gt.mid::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--ink-3); }
+  .gf { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: var(--accent); }
+  .gf.fuel { background: var(--amber); }
+  .gv { text-align: right; font: 600 .8rem var(--font-mono); }
+  .who { margin: 0; font-size: .9rem; color: var(--ink-2); min-height: 2.8em; }
+  .who b { color: var(--ink); }
+
+  .speed { display: flex; align-items: center; gap: 8px; font-size: .85rem; color: var(--ink-3); font-weight: 700; flex-wrap: wrap; }
+  .chart-head { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; justify-content: space-between; margin: 14px 0 6px; }
+  .chart-head h3 { margin: 0; font-size: 1.05rem; }
+  .muted.small { font-size: .78rem; }
+  .cap { margin: 0; font-size: .92rem; color: var(--ink); min-height: 3em; }
+  .cap b { color: var(--ink); }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .8rem; color: var(--ink); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend .dot { width: 14px; height: 4px; border-radius: 2px; flex: none; }
+  .credit { font-size: .82rem; color: var(--ink-3); margin-top: 18px; }
+</style>
+</head>
+<body><script type="module" src="main.js"></script></body></html>

@@ -1,0 +1,85 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>16. Vision · AI: Neural Arcade</title><meta name="theme-color" content="#0E1024">
+<link rel="stylesheet" href="../../assets/css/arcade.css">
+<style>
+  .stage-head { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .stage-head h3 { margin: 0; }
+  .col { display: grid; gap: 10px; align-content: start; min-width: 0; }
+  .col.center { justify-items: center; }
+  .col.center .controls { width: 100%; justify-content: center; }
+  figure { margin: 0; }
+  figcaption { font-size: .8rem; color: var(--ink-3); text-align: center; margin-top: 4px; }
+  .mini-head { font-size: .85rem; font-weight: 700; color: var(--ink-2); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; }
+  .mini-head .muted { font-weight: 600; font-size: .75rem; }
+  .note.small { font-size: .8rem; color: var(--ink); margin: 0; }
+  .overlay.loading { position: absolute; inset: 0; display: flex; gap: 10px; align-items: center; justify-content: center; pointer-events: none; font: 600 1rem var(--font-display); color: var(--ink-2); background: rgba(10,12,28,.6); border-radius: inherit; text-align: center; padding: 8px; }
+  .spinner { width: 22px; height: 22px; flex: none; border-radius: 50%; border: 3px solid var(--panel-2); border-top-color: var(--accent); animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Panel 1: scanner */
+  .scan-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; max-width: 520px; margin: 0 auto; }
+  .scan-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin: 8px 0 0; font-size: .78rem; color: var(--ink-3); }
+  .scan-key span { display: inline-flex; align-items: center; gap: 5px; }
+  .scan-key i { width: 10px; height: 10px; border-radius: 3px; background: #0a0c1c; box-shadow: inset 0 0 0 1px var(--line); }
+  .scan-key i.pos { background: var(--accent); box-shadow: none; } .scan-key i.neg { background: var(--sky); box-shadow: none; }
+  .kkey { display: block; margin-top: 6px; font-size: .75rem; color: var(--ink-3); text-align: center; }
+  .scan-read { margin: 10px 0 12px; font-size: .8rem; color: var(--ink-2); text-align: center; min-height: 2.6em; }
+  .filter-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: start; }
+  .kwrap { display: grid; gap: 6px; justify-items: center; }
+  .kwrap .mini-head { font-size: .75rem; }
+  .kgrid { display: grid; grid-template-columns: repeat(3, 44px); gap: 4px; }
+  .kcell { width: 44px; height: 44px; border: 0; border-radius: 8px; background: var(--bg-2); color: var(--ink-2); font: 700 .85rem var(--font-mono); cursor: pointer; box-shadow: inset 0 0 0 1px var(--line); }
+  .kside { display: grid; gap: 8px; min-width: 0; }
+  .preset-seg button { min-height: 44px; padding: 6px 10px; }
+  .scan-say { margin: 0; font-size: .9rem; color: var(--ink-2); min-height: 2.8em; }
+  @media (max-width: 560px) { .filter-row { grid-template-columns: minmax(0, 1fr); justify-items: stretch; } .kwrap { justify-self: center; } }
+
+  /* Panel 2: race */
+  .stat-row.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .stat-row .stat { padding: 8px 10px; min-width: 0; }
+  .stat-row .stat .k { line-height: 1.25; min-height: 2.5em; letter-spacing: .5px; }
+  .stat-row .stat .v { font-size: 1.25rem; }
+  .stat.hl .v { color: var(--accent); }
+  .wbars { display: grid; gap: 6px; }
+  .wrow { display: grid; grid-template-columns: 62px 1fr 52px; gap: 8px; align-items: center; font-size: .85rem; }
+  .wrow .mono { text-align: right; color: var(--ink-2); }
+  .wbar { height: 12px; border-radius: 99px; background: var(--bg-2); overflow: hidden; }
+  .wbar span { display: block; height: 100%; background: #6FB7FF; border-radius: inherit; }
+  .wrow.cnn .wbar span { background: var(--accent); }
+  .wrow.cnn .wlab { color: var(--accent); font-weight: 800; }
+  .arch { margin: 0; font-size: .74rem; color: var(--ink-3); }
+  .chart-wrap { position: relative; }
+  .race-intro { margin: -4px 0 12px; font-size: .86rem; color: var(--ink-2); }
+  .race-note { margin: 0; font-size: .88rem; font-weight: 700; color: var(--ink-2); }
+  .filters-head { margin: 16px 0 8px; }
+  .filters { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+  .fbtn { padding: 4px; border: 0; border-radius: 10px; background: var(--bg-2); cursor: pointer; box-shadow: inset 0 0 0 1px var(--line); min-height: 44px; }
+  .fbtn:hover { box-shadow: inset 0 0 0 2px var(--accent); }
+  .fbtn canvas { width: 100%; max-width: 60px; margin: 0 auto; }
+
+  /* Panel 3: generator */
+  .gen-pick { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-bottom: 12px; }
+  .gen-pick .note { margin: 0; font-weight: 700; }
+  .cat-seg button { min-height: 44px; padding: 6px 11px; }
+  #gen-stage, .col.center > .stage { width: 100%; max-width: 220px; }
+  .gen-cap { margin: 0; font-size: .9rem; color: var(--ink-2); text-align: center; min-height: 2.8em; }
+  .gallery { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; min-height: 40px; }
+  .gallery canvas { width: 40px; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--line); }
+  .morph-row { display: grid; grid-template-columns: 1fr 2fr 1fr; gap: 10px; align-items: center; }
+  .morph-row canvas { width: 100%; border-radius: 10px; background: #0a0c1c; box-shadow: inset 0 0 0 1px var(--line); }
+  .morph-row figure.big canvas { box-shadow: 0 0 0 2px var(--accent); }
+  .zone-note { margin: 0; font-size: .85rem; color: var(--ink-2); white-space: pre-wrap; min-height: 1.6em; }
+
+  /* Panel 4: sketch */
+  .col.center > .pad-stage { max-width: 320px; }
+  .legend { display: flex; gap: 16px; font-size: .82rem; color: var(--ink); }
+  .legend .dot { display: inline-block; width: 18px; height: 5px; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
+  .legend .dot.you { background: var(--ink); }
+  .legend .dot.model { background: var(--accent); }
+  .sk-info { margin: 0; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--bg-2); color: var(--ink-2); font-size: .92rem; min-height: 3.4em; }
+  .tok-strip { margin: 0; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--bg-2); color: var(--ink-3); font-size: .74rem; line-height: 1.6; overflow-wrap: anywhere; min-height: 3.4em; }
+  .credit { font-size: .82rem; color: var(--ink-3); margin-top: 18px; }
+</style>
+</head>
+<body><script type="module" src="main.js"></script></body></html>

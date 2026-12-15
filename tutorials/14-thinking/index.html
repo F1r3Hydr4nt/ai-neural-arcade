@@ -1,0 +1,68 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>14. Thinking before answering · AI: Neural Arcade</title><meta name="theme-color" content="#0E1024">
+<link rel="stylesheet" href="../../assets/css/arcade.css">
+<style>
+  .stage-head { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .stage-head h3 { margin: 0; }
+  .lead-note { margin: 0 0 10px; font-size: .9rem; color: var(--ink); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+  .row .lbl { font-weight: 700; font-size: .88rem; color: var(--ink-2); }
+  .duo { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); margin-top: 8px; }
+  @media (min-width: 720px) { .duo { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); } }
+  .col { display: grid; gap: 10px; align-content: start; min-width: 0; }
+  .credit { font-size: .82rem; color: var(--ink-3); margin-top: 4px; }
+
+  /* Column addition */
+  .paper { position: relative; padding: 14px 12px 12px; border-radius: var(--radius); background: #0a0c1c; box-shadow: inset 0 0 0 2px var(--line); min-height: 196px; display: grid; place-items: center; }
+  .sum { display: grid; gap: 0 2px; font: 600 clamp(1.35rem, 6.2vw, 2rem)/1.25 var(--font-mono); font-variant-numeric: tabular-nums; }
+  .sum .cell { width: 1.05em; text-align: center; color: var(--ink); }
+  .sum .op { color: var(--ink-3); }
+  .sum .carry { font-size: .5em; line-height: 1.6; color: var(--accent); font-weight: 800; height: 1.6em; }
+  .sum .carry.pop, .sum .ans.pop { animation: pop .35s ease-out; }
+  .sum .rule { grid-column: 1 / -1; height: 3px; background: var(--ink-3); border-radius: 2px; margin: 4px 0 6px; }
+  .sum .ans.memo { color: var(--ink-3); }
+  .sum .ans.ok { color: var(--mint); }
+  .sum .ans.bad { color: var(--pink); text-decoration: underline wavy; text-underline-offset: 5px; text-decoration-thickness: 2px; }
+  .sum .cell.hot { background: color-mix(in srgb, var(--accent) 22%, transparent); border-radius: 6px; }
+  @keyframes pop { 0% { transform: scale(1.6); } 100% { transform: scale(1); } }
+  .think-tag { position: absolute; top: 8px; left: 10px; font: 800 .72rem var(--font-body); letter-spacing: 1px; text-transform: uppercase; color: var(--ink-3); }
+  .pad { margin: 0; min-height: 2.4em; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--bg-2); font: 600 .9rem/1.9 var(--font-mono); color: var(--ink-2); overflow-wrap: anywhere; }
+  .pad .stp { display: inline-block; padding: 0 6px; margin: 0 4px 0 0; border-radius: 6px; background: var(--panel-2); color: var(--ink); line-height: 1.6; }
+  .pad .cut { color: var(--amber); font-weight: 800; }
+  .pad .an { color: var(--ink); font-weight: 800; }
+  .pad .lbl0 { font-family: var(--font-body); font-size: .75rem; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--ink-3); margin-right: 6px; }
+  .cur { display: inline-block; width: .5em; height: 1em; margin-left: 2px; vertical-align: -.12em; background: var(--accent); border-radius: 2px; animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .verdict { font: 700 .95rem var(--font-body); margin: 0; min-height: 1.4em; }
+  .verdict.ok { color: var(--mint); } .verdict.bad { color: var(--pink); }
+
+  /* Accuracy bars */
+  .bars { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: end; padding: 10px 10px 8px; border-radius: var(--radius); background: var(--bg-2); }
+  .vb { display: grid; gap: 6px; justify-items: center; text-align: center; min-width: 0; }
+  .vb .tube { position: relative; width: min(84px, 100%); height: 150px; border-radius: 14px; background: #0a0c1c; box-shadow: inset 0 0 0 2px var(--line); overflow: hidden; }
+  .vb .fill { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: var(--sky); border-radius: 12px 12px 0 0; transition: height .25s ease; }
+  .vb.work .fill { background: var(--accent); }
+  .vb.on .tube { box-shadow: inset 0 0 0 2px var(--ink); }
+  .vb .pc { font: 600 1.5rem/1 var(--font-display); }
+  .vb .nm { font: 800 .82rem/1.2 var(--font-body); color: var(--ink-2); }
+  .vb .sub { font-size: .76rem; color: var(--ink-3); min-height: 1.2em; }
+  .pad-key { margin: -4px 0 0; font-size: .8rem; color: var(--ink-3); }
+  .bars-title { font-weight: 800; color: var(--ink-2); }
+  .bars-cap { grid-column: 1 / -1; margin: 0; font-size: .8rem; color: var(--ink-3); text-align: center; }
+
+  /* Budget chart */
+  .plot { width: 100%; height: 230px; border-radius: var(--radius-sm); background: var(--bg-2); touch-action: pan-y; }
+  .stat-row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .stat-row3 .stat { padding: 8px 10px; min-width: 0; }
+  .stat-row3 .stat .k { line-height: 1.25; min-height: 2.5em; letter-spacing: .5px; }
+  .stat-row3 .stat .v { font-size: 1.25rem; }
+  .insight { margin: 0; font-size: .9rem; color: var(--ink); min-height: 2.6em; }
+  .insight b { color: var(--ink); }
+  .prog { height: 6px; border-radius: 3px; background: var(--panel-2); overflow: hidden; }
+  .prog > span { display: block; height: 100%; width: 0; background: var(--accent); }
+  .skeleton { color: var(--ink-3); animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .4; } }
+</style>
+</head>
+<body><script type="module" src="main.js"></script></body></html>

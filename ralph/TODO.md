@@ -1,0 +1,27 @@
+# Ralph loop task list
+Pick the first unchecked task. One task per iteration.
+
+- [x] 1. One-neuron Pong (tutorials/01-pong)
+- [x] 2. Teaching a network to paint (tutorials/02-paint)
+- [x] 3. Evolving Flappy Bird (tutorials/03-flappy)
+- [x] 4. Doodle recogniser (tutorials/04-doodles)
+- [x] 5. Doodles with no labels (tutorials/05-no-labels)
+- [x] 6. Doodles with 100 labels (tutorials/06-few-labels)
+- [x] 7. Inventing dinosaur names (tutorials/07-dino-names)
+- [x] 8. Snake by trial and error (tutorials/08-snake-rl)
+- [x] 9. Whodunnit solver (tutorials/09-whodunnit)
+- [x] 10. Unreliable witnesses (tutorials/10-witnesses)
+- [x] 11. Snake by lookahead (tutorials/11-snake-search)
+- [x] 12. Drawn clues (tutorials/12-drawn-clues)
+- [x] 13. Language (tutorials/13-language)
+- [x] 14. Thinking before answering (tutorials/14-thinking)
+- [x] 15. The pet-naming machine (tutorials/15-pet-names)
+- [x] 16. Vision (tutorials/16-vision)
+- [x] 17. Speech and audio (tutorials/17-audio)
+- [x] 18. Say it, see it (tutorials/18-say-see)
+- [x] 19. Recommending and forecasting (tutorials/19-recommend)
+- [x] 20. Lunar lander (tutorials/20-lander)
+- [x] 21. Rediscovering gravity (tutorials/21-gravity)
+- [x] 22. Opening the black boxes (tutorials/22-black-boxes)
+- [x] 23. How general is it? (tutorials/23-general)
+- [x] 24. Polish pass (also: in tutorial 2, make the single neuron's straight dividing line visibly cross the canvas, e.g. better init or show the line explicitly): run every page at 390px and 1366px, fix console errors, overflow, inconsistent styling; check every next/prev link. Known issues reported by earlier iterations to fix: tutorial 2 single neuron's line should visibly cross the canvas; tutorial 9 graph edge labels crowd nodes on narrow screens; tutorial 12 clue picker wraps "sausages" awkwardly on phones; tutorial 17 piano-roll notes too small on phones; tutorial 23 grid task-icon buttons below 44px wide on phones. Also: every page that uses third-party data credits it in its footer; update README.md to describe the site (live URL https://f1r3hydr4nt.github.io/ai-neural-arcade/, folder layout, how to run locally with python -m http.server); confirm .github/workflows/pages.yml copies every file the site needs (run its assemble step into /tmp and serve that copy to test a few pages). Capture a full-page phone screenshot of every page and look at each one.

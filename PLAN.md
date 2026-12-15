@@ -14,10 +14,11 @@ The series teaches the main methods and applications of AI through 23 interactiv
 | 4. Applications | 13 to 21 | Language, vision, speech, audio, multimodal, decision and action, science |
 | 5. Cross-cutting fields | 22 and 23 | Interpretability, safety, fairness, human-AI interaction, generality |
 
-Three design decisions run through the whole series:
+Four design decisions run through the whole series:
 
 - **Controls only.** Learners never write code. Every tutorial uses train, pause, step and reset buttons plus sliders.
 - **Six doodle categories.** The drawings are bed, bird, cat, dog, house and tree, because these words appear in both the Quick, Draw! doodle dataset and the Speech Commands audio dataset.
+- **Comprehension (input) and Generation (output).** Every model is tagged by direction: comprehension takes an input and works out what it means, generation makes a new output, and some models do both. The pair is introduced on the landing page, with generation first named in tutorial 2 (painting), comprehension in tutorial 4 (naming doodles), and both joined in tutorial 5 (squeeze and redraw). Tutorials 13, 16, 17 and 18 then split their concepts along the same line.
 - **A pet whodunnit.** The mystery in tutorials 9, 10 and 12 has the cat, the dog and the bird as suspects and the bed, the house and the tree as locations, so the doodle recogniser can read drawn clues.
 
 Under each tutorial, every new concept is followed by a note in brackets saying how the tutorial introduces it.
@@ -30,10 +31,10 @@ Parts 1 and 2 are taken in order. Parts 3 and 4 can follow in either order, exce
 
 A single neuron learns paddle control from recordings of a perfect player, then plays live.
 
-- **Weights and bias** (shown as dials the learner first sets by hand, trying to make the paddle follow the ball)
+- **Weights and bias** (shown as sliders the learner first sets by hand, trying to make the paddle follow the ball)
 - **Error** (a counter of how often the neuron's move disagrees with the recorded player's)
-- **Gradient descent** (each press of Step nudges the dials in the direction that lowers the error, and a loss chart falls as it repeats)
-- **Training versus inference** (a switch freezes the dials and hands the paddle to the neuron for a live game)
+- **Gradient descent** (each press of Step nudges the sliders in the direction that lowers the error, and a loss chart falls as it repeats)
+- **Training versus inference** (a switch freezes the sliders and hands the paddle to the neuron for a live game)
 
 ### 2. Teaching a network to paint
 
@@ -99,7 +100,7 @@ An agent learns Snake from rewards, then meets a rival.
 
 ### 9. Whodunnit solver
 
-A rule engine works out which pet stole the sausages.
+A rule engine works out which pet stole the cake.
 
 - **Symbolic reasoning** (nothing is trained; the facts and if-then rules are written on screen in plain sentences)
 - **Deduction** (each press of Step fires one rule and adds one new fact until a single suspect remains, with every conclusion traceable to its rules)
@@ -211,7 +212,7 @@ A model recovers the law of gravitation from simulated orbits.
 
 The earlier models are examined for what they learned and how they fail.
 
-- **Interpretability** (the Pong neuron's dials read directly as "follow the ball", then the doodle network shows no such readable neuron and needs a heatmap of which pixels mattered)
+- **Interpretability** (the Pong neuron's sliders read directly as "follow the ball", then the doodle network shows no such readable neuron and needs a heatmap of which pixels mattered)
 - **Safety** (a reward slider on Snake switches from eating to surviving, the snake circles forever, and this is linked back to the collapsed names in tutorial 15)
 - **Fairness** (a slider skews the training doodles toward one drawing style, and an accuracy table by style shows who the model now fails)
 - **Human-AI interaction** (the learner bets on whether the classifier is right, with and without its confidence shown, and the score reveals over-trust in confident mistakes)
